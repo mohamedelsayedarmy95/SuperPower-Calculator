@@ -1,9 +1,9 @@
 # INITIAL SECURITY THREAT MODEL
 
 **Document ID:** SEC-TM-001  
-**Mission:** CAL-SOVEREIGN-FOUNDATION-01  
-**Status:** INITIAL / PROPOSED — covers both the existing web prototype (as-is audit) and the target Android platform (to-be design). No Android attack surface exists yet.  
-**Reference frameworks (listed in execution order; NOT INSPECTED in this mission):** OWASP MASVS (https://mas.owasp.org/MASVS/), OWASP MASTG (https://mas.owasp.org/MASTG/), Android platform security guidance, secure supply-chain practices.
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01; educational/adaptive and P01 repository scope consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02  
+**Status:** INITIAL / PROPOSED — covers the preserved legacy web prototype (as-is audit), the target Android platform (to-be design), and planned Tutor/adaptive capabilities. No Android attack surface or tutor implementation exists yet.  
+**Reference frameworks (listed in execution order; NOT INSPECTED in this or the P01 mission):** OWASP MASVS (https://mas.owasp.org/MASVS/), OWASP MASTG (https://mas.owasp.org/MASTG/), Android platform security guidance, secure supply-chain practices, Google Play Families/audience privacy policies.
 
 Framework mapping below uses commonly published MASVS v2 category names (STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE, RESILIENCE, PRIVACY). Exact control identifiers and test procedures must be verified against the official MASVS/MASTG versions at P02 and P12 before claiming compliance. No certification or compliance claim is made here.
 
@@ -12,15 +12,17 @@ Framework mapping below uses commonly published MASVS v2 category names (STORAGE
 ## 1. Scope and Assets
 
 ### 1.1 In scope
-- Current web prototype in `D:\Job\calculator` (static files, browser execution, localStorage, external fonts, clipboard).
+- Preserved legacy web prototype in `D:\Job\calculator` (static files, browser execution, localStorage, external fonts, clipboard) — **LEGACY REFERENCE PROTOTYPE — NON-PRODUCTION — NOT RELEASE QUALIFIED**, never deployed.
 - Planned offline Android scientific calculator (Kotlin/Compose, local persistence, expression parser, math engines, history, notebook, future recognition/import/export).
-- Development and release supply chain (Git, dependencies, build tooling, signing, publication).
+- Planned Intelligent Tutor and adaptive experience (structured derivations/explanations, profile/level presentation, hints, student-step checking, local practice/exam generation, local learning progress, English/Arabic output). None of these exist in P01; requirements are design-time only.
+- Development and release supply chain (Git, private repository, dependencies, build tooling, signing, publication, CI resource governance).
 
 ### 1.2 Assets
 | Asset | Why it matters |
 |---|---|
 | Mathematical correctness of results | Wrong results can cause financial, academic, engineering, or safety harm; trust is the product's core value |
 | User-entered expressions, history, notes, variables | May contain personal, academic, or proprietary engineering data |
+| Learning profile, explanation preferences, learning progress, and student-entered steps | May contain student/minor data, academic performance, or personal learning difficulties; must remain local and minimal |
 | Local app integrity and availability | User relies on offline computation; crashes/corruption destroy work |
 | Device privacy | No exfiltration of input/history; no tracking; minimal permissions |
 | Source and build integrity | Tampered dependencies/builds can inject code or steal signing keys |
@@ -99,6 +101,18 @@ Severity reflects potential impact and realistic exploitability in the product c
 | TM-F04 | Stale/currency data misrepresentation | No live currency data without verified source; offline tables must show date/source; no claim of live rates. |
 | TM-F05 | Engine isolation failures | If a third-party symbolic/numeric library cannot enforce cancellation/timeouts, it must not run unbounded on UI thread; isolate in worker/process with termination budget before production approval. |
 
+### 3.4 Educational, adaptive, and child/student privacy threats (planned capabilities; design-time)
+
+| ID | Threat | Attack vector | Target controls (not implemented yet) |
+|---|---|---|---|
+| TM-A17 | **Explanation/derivation spoofing or depth overclaim** | UI/presentation invents steps, hides assumptions/conditions at concise levels or Teacher Mode, or shows fake “verified”/AI-quality labels | Explanation consumes only structured derivation steps with input/output/rule/conditions/assumptions/verification/limitations; `TRACE_UNAVAILABLE` honest; L0–L6/profile invariance tests; zero-fake-feature audit; no LLM-generated explanations |
+| TM-A18 | **Child/student privacy violation or misclassified audience** | Learning profiles/progress or student work collected via account/tracker/analytics, leaked through backup/logs, or app distributed to children without required Play Families/audience review | Local-only validated progress/preferences; no accounts, telemetry, ads, trackers, or external AI APIs; minimal data, user clear/delete; backup rules reviewed; child privacy and Google Play audience/families requirements verified from current official sources before any release |
+| TM-A19 | **Student-step/hint/check bypass or input attack** | Malicious/pathological student-entered steps exploit parser, checker, bidi/HTML rendering, or mark invalid work accepted | Student input treated as untrusted bounded input; Compose text only, no HTML; checker validates against real rule/condition records; reports mismatch/unsupported/inconclusive truthfully; fuzz/resource tests |
+| TM-A20 | **Practice/exam generator emits wrong or poisoned exercises** | Unvalidated generator parameters, unverified or tampered local exercise bank/answer keys, unsafe imported question packs | Deterministic bounded local generators; validated parameters; independently verified answer keys; versioned/validated local content; reject corrupt/oversized imports; no dynamic code |
+| TM-A21 | **AI/LLM/model or paid-service supply-chain creep** | Bundling DeepSeek/Nemotron/other model, downloading AI weights, calling external AI/OCR/math APIs, or adding tracking/paid SDK to deliver “intelligence” | Zero-cost policy; no mandated `INTERNET` permission; dependency register; review rejects model binaries/downloads and external AI APIs; deterministic local classification/strategy/explanation only; no unrestricted conversational claims |
+| TM-A22 | **Localization/bidi mathematical spoofing** | Bidi control characters, RTL mirroring, or faulty Arabic/English strings reorder operators/signs or drop conditions/limitations | Structured math rendering with bidi isolation; resource keys tied to steps/rules; bilingual parity tests; control-character policy; never render untrusted bidi text as authoritative math |
+| TM-A23 | **Optional platform text-to-speech data leakage** | Device TTS engine sends explanation text off-device or depends on non-local voices | Only if P10 explicitly approves optional TTS; verify local/offline voice behavior and platform terms before enabling; no explanation text sent to external services; otherwise TTS remains unimplemented |
+
 ---
 
 ## 4. Required Controls (Design Requirements)
@@ -134,8 +148,17 @@ Severity reflects potential impact and realistic exploitability in the product c
 
 ### 4.6 Privacy
 - No telemetry, analytics, ads, trackers, or data collection.
+- Learning profiles, academic level, explanation preference, local progress, and practice results are local-only, minimal, validated, and user-clearable. No account, cloud sync, classroom sync, external AI API, or student-data collection.
+- Child/student privacy and Google Play audience/Families requirements (including data safety declarations, content/ads/account rules, and teacher/student use) are evaluated from current official sources before any student-facing release; no assumption that current policies are static.
 - Privacy policy and Play Data Safety declaration must be written only when distribution is prepared and must match actual behavior (P14/P15).
-- Google Play registration/identity requirements are external obligations, not application telemetry; any expense requires Director approval.
+- Google Play registration/identity requirements are external obligations, not application telemetry; any expense requires Director approval and is separate from any assumed closed-testing fee.
+
+### 4.7 Educational and adaptive subsystem
+- No LLM or external AI/API/model download; all problem classification, solution strategy, derivations, explanation selection, hints, student-step checks, and practice generation use bounded deterministic rules backed by the kernel.
+- Every explanation step is trace-linked and carries limitations; concise profiles/levels (`L0–L6`) preserve essential conditions/assumptions/uncertainty/safety limitations and the same mathematical result.
+- Student-entered steps, imported question sets, teacher exports, and local progress files are untrusted on read: bounded validation, no dynamic execution, no HTML/WebView, size/type limits.
+- Practice/exam generators have validated parameters, explicit supported scope, resource budgets, and independently verified answer keys; answer keys cannot be supplied by unverified external content.
+- Teacher Mode and Student Mode change presentation/interaction only; they are not authentication/authorization controls and must not expose hidden admin privileges or data collection.
 
 ---
 
@@ -145,10 +168,11 @@ Map to `docs/quality/VERIFICATION_STANDARD.md` and `docs/release/RELEASE_GATES.m
 
 - Static review evidence: confirm no `eval`/dynamic code patterns in production modules; permission manifest diff (core must have no INTERNET/dangerous permissions); exported-component audit; dependency verification logs.
 - Dynamic/security tests: parser fuzz corpus (deep nesting, huge input, Unicode/bidi, malformed numbers), resource-budget tests (CPU/memory limits, cancellation), malformed persistence/import tests, UI text-injection tests, accessibility/bidi rendering checks.
+- Planned Tutor/adaptive verification: derivation-step fidelity tests, profile/level result and essential-condition invariance tests, hint/student-check negative tests, practice answer-key verification, English/Arabic bidi parity, local-only progress and privacy review, and static/dependency scans for forbidden model/AI/network artifacts.
 - Tooling: use locally available tools first; CodeQL/OWASP MASTG procedures only if available under free/licensed terms without paid infrastructure and with Director approval for any new tooling. No dynamic instrumentation on production builds without authorization.
-- Release evidence: signed AAB verification, checksum/hash record, dependency list/SBOM, test reports with versions, independent review sign-off by Architecture Authority/Director.
+- Release evidence: signed AAB verification, checksum/hash record, dependency list/SBOM, test reports with versions, child/student privacy and Play audience assessment, independent review sign-off by Architecture Authority/Director.
 
-**Current status:** No Android build exists; no security verification of an Android artifact has been performed. Web baseline was source-audited and behaviorally tested in a Node VM harness only (no real-browser/security testing; marked `NOT RUN` for browser CSP/XSS execution beyond innerHTML evidence).
+**Current status:** No Android build exists; no security verification of an Android artifact has been performed. Web baseline was source-audited and behaviorally tested in a Node VM harness only (no real-browser/security testing; marked `NOT RUN` for browser CSP/XSS execution beyond innerHTML evidence). P01 repository security and Actions/secret checks are recorded in continuity and the Mission 02 report; no Tutor/adaptive component exists to test.
 
 ---
 
@@ -160,3 +184,5 @@ Map to `docs/quality/VERIFICATION_STANDARD.md` and `docs/release/RELEASE_GATES.m
 4. "Zero fake features" depends on continuous enforcement; release gates must re-audit every visible control.
 5. Google Play policies and MASVS/MASTG versions evolve; verification must occur at release time against current official sources (not inspected in P00).
 6. No network permission means no remote updates/telemetry; future optional features could reintroduce privacy/network threats and require re-review.
+7. Child/student privacy, Google Play Families/audience, and AI-disclosure policies are time-sensitive and were not inspected; they must be verified from official sources before any student-facing release. Any future attempt to add an LLM/API/model download is prohibited by policy and requires structural re-review rather than incremental plugin addition.
+8. The repository is private, but preserved legacy files still contain unsafe patterns; access control, no-deployment policy, and no-porting rules are necessary. Repository-level Actions state and publication facts are verified in continuity/report; no claim is made about other repositories or account-wide settings.

@@ -1,9 +1,9 @@
 # FEATURE TRUTH REGISTRY
 
 **Document ID:** FEAT-REG-001  
-**Mission:** CAL-SOVEREIGN-FOUNDATION-01  
-**Baseline inspected:** 2026-12-19, four files in `D:\Job\calculator` (web prototype + Python script). No Android features exist.  
-**Purpose:** Record what actually exists versus what is claimed, inferred, broken, dead, or planned. This registry implements the Zero Fake Features Policy.
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01; Mission 02 planned Tutor/educational/adaptive capabilities added under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
+**Baseline inspected:** 2026-12-19, four files in `D:\Job\calculator` (web prototype + Python script). No Android features exist. P01 added documentation/registry entries only; no legacy or product code changed.  
+**Purpose:** Record what actually exists versus what is claimed, inferred, broken, dead, or planned. This registry implements the Zero Fake Features Policy (`docs/governance/ZERO_FAKE_FEATURES_POLICY.md`).
 
 ---
 
@@ -533,11 +533,34 @@ All entries below are **PLANNED** roadmap capabilities or **UNSUPPORTED** in eve
 | F-124 | Scientific Dependency Graph, Reverse Physics Solver, Proof-Carrying Solutions | PLANNED | P08/P10 | Differentiators proposed; only claim what is implemented and verified |
 | F-125 | Currency conversion | PLANNED (deferred) | Post-P08 if approved | Never stale/unverified data as live rates; no paid API |
 
+### 4.1 Planned Tutor, Educational, and Adaptive Capability Expansion (P01 — refines F-118/F-121/F-123)
+
+All entries below are **PLANNED only** (docs/architecture/roadmap), **not implemented, not authorized for implementation in P01, and not exposed in any UI**. They expand F-118, F-121, and F-123; they do not create separate competing math engines or duplicate implementation claims.
+
+| ID | Capability | Current status | Target phase | Planned behavior / truth constraint |
+|---|---|---|---|---|
+| F-126 | Intelligent Tutor as first-class product pillar | PLANNED | P06/P10 | Pipeline `Kernel → Problem Classification → Solution Strategy → Structured Derivation → Verification → Explanation → Adaptive Presentation`; every transformation carries input, output, rule, conditions, assumptions, verification status, limitations; no fabricated steps; numeric checks never labeled proofs |
+| F-127 | Quick Answer, Step-by-Step, and Deep Explanation presentation modes | PLANNED | P10 | Modes select explanation depth from real kernel/trace data; unsupported depth is labeled unavailable; no fake explanations |
+| F-128 | Interactive Teacher mode and Hint Mode | PLANNED | P10 | Guided hints/interaction from verified rule records; hints do not alter results/verification; concise Teacher Mode never drops essential conditions/safety limitations |
+| F-129 | Check My Solution with student-entered steps | PLANNED | P10 | Student input treated as untrusted; checked against real rule/condition records; reports genuine mismatch/unsupported/inconclusive honestly; no false acceptance |
+| F-130 | Multiple Methods / alternative solution strategies | PLANNED | P06/P10 | Listed only when genuinely implemented and independently verified; no invented alternative methods |
+| F-131 | Visual Learning with relevant graphs | PLANNED | P07/P10 | Only verified graphing capabilities from P07; no decorative/fake plots; accessibility/text alternatives; sampling limits disclosed |
+| F-132 | Practice Mode (local exercise generation) | PLANNED | P10 | Deterministic bounded generation with validated parameters and independently verified answer keys; explicit scope; local-only progress |
+| F-133 | Exam Practice Mode | PLANNED | P10/P11 | Locally generated/presented practice sets within verified scope; no official exam-equivalence claim, no paid content/API, no guaranteed exam outcomes |
+| F-134 | Full-screen expandable learning workspace and timeline | PLANNED | P10 | Large expandable/full-screen solution area, scrollable solution timeline, structured notation, expandable rule-linked steps with reasons, rule references, assumptions/conditions, verification, alternative methods, graphs, student-entered steps, English/Arabic explanations |
+| F-135 | Three independent presentation dimensions | PLANNED | P10 | User profile (Everyday, Student, Teacher, University, Engineer, Scientist, Programmer, Custom); academic level (Elementary, Preparatory/Middle, Secondary, Undergraduate, Postgraduate, Advanced, Custom); explanation preference L0–L6; same input/context yields consistent mathematical results; essential conditions/uncertainty/safety limitations never omitted; profiles are not security roles |
+| F-136 | Teacher Mode planned capabilities | PLANNED | P10 | Concise solution presentation, alternative methods, worksheet/answer-key generation, difficulty/multiple-version configuration, step-visibility configuration, common-mistake guidance, supported solution grading, classroom presentation, PDF export, local question bank, custom formula library, interactive graph/physics demonstrations, exam-preparation tools — only as individually implemented/verified; no student data collection or cloud service |
+| F-137 | Student Mode planned capabilities | PLANNED | P10 | Detailed steps, reasons, prerequisite concepts, interactive hints, step-by-step participation, mistake detection, supported solution checking, local progress, adaptive difficulty only when deterministic/verified, practice generation, visual math, physics explanations, notebook support, local progress summaries, optional local TTS only if offline behavior verified; no accounts/trackers/telemetry/external AI |
+| F-138 | Adaptive explanation selection and local learning progress | PLANNED | P10/P11 | Validated local preferences/progress only; no account/cloud sync/trackers/external AI; deterministic bounded selection rules; child/student privacy and Google Play audience/Families requirements verified from official sources before any release |
+| F-139 | Local deterministic scientific intelligence and practice adaptation | PLANNED | P11 | Local rule-backed problem interpretation/supported word-problem guidance/practice adaptation within bounded verified scope; no DeepSeek/Nemotron/LLM weights or downloads, no paid AI/OCR/math APIs; no unrestricted conversational claims |
+| F-140 | Bilingual educational explanations and RTL math presentation | PLANNED | P10 | English and Arabic explanations tied to structured rule/step records; tested bidi math/RTL parity; translation must preserve rule meaning, conditions, assumptions, and limitations |
+
 ---
 
 ## 5. Registry Integrity Notes
 
 - Every existing visible control was mapped: function bar (12 controls: sin, cos, tan, log, ln, sqrt, pow, factorial, pi, e, percent, backspace) and keypad (40 controls incl. digits, operators, memory, AC/CE, backspace, equals, scientific shortcuts). All are accounted for in F-001–F-032; the only user-visible controls lacking a distinct working behavior are the advertised keyboard shortcuts documented in F-016/F-017.
+- P01 added F-126–F-140 as planned Tutor/educational/adaptive capabilities only. They refine F-118/F-121/F-123 and have **no implementation, controls, assets, or runtime evidence**. Legacy F-001–F-032 statuses are unchanged because the four legacy files were preserved untouched.
 - No feature is classified `VERIFIED` except the negative security property F-031 (no dynamic code execution in inspected files).
 - Harness evidence validates JavaScript logic in Node `vm` with stub DOM; browser DOM/CSS/clipboard/font/dialog behavior and all TalkBack/device testing remain `NOT RUN`.
-- Update rule: any status change requires added evidence in `docs/quality/VERIFICATION_STANDARD.md` or its successor test records and an update to this registry + continuity document.
+- Update rule: any status change requires added evidence in `docs/quality/VERIFICATION_STANDARD.md` or its successor test records and an update to this registry + continuity document. Planned entries never become `VERIFIED` through documentation, compilation, or a passing mock test.

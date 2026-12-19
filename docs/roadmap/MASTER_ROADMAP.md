@@ -1,8 +1,9 @@
-# MASTER ROADMAP — CALCULATOR / CALCURA
+# MASTER ROADMAP — SUPERPOWER CALCULATOR
 
 **Document ID:** ROADMAP-001  
 **Mission of origin:** CAL-SOVEREIGN-FOUNDATION-01  
-**Status:** PROPOSED long-term roadmap; phase boundaries and content are subject to Director revision after evidence-based architectural review. Only P00 has been executed (foundation mission). **No phase below P00 has started.**
+**Consolidated under:** CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
+**Status:** PROPOSED long-term roadmap; phase boundaries/content remain subject to Director revision after evidence-based review. P00 (foundation) and P01 (preserved repository/governance baseline) have been executed; **no product phase P02 or later has started, and P02 is not authorized.** Product identity: **SUPERPOWER CALCULATOR** — “Calculate. Understand. Learn. Teach. Discover.”
 
 This roadmap maps the Director's product vision to bounded, evidence-gated phases. Feature names here are **not implementation claims**. Every roadmap capability is tracked as `PLANNED`/`UNSUPPORTED` in `docs/features/FEATURE_REGISTRY.md` until a later mission completes acceptance criteria and independent review.
 
@@ -11,32 +12,32 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 ## 1. How to Read This Roadmap
 
 - **Phase IDs:** P00–P16 as directed.
-- **Status values:** `DONE (PENDING ACCEPTANCE)`, `NOT STARTED`, `REVISION PROPOSED`, `DEFERRED`.
-- **Exit rule:** a phase closes only when its acceptance criteria are evidenced, Documentation + continuity are updated, and Director/Architecture Authority accepts the phase. No phase may silently absorb scope from a later phase.
-- **Financial rule:** any phase step needing a paid service, trial, billing profile, or non-free SDK requires prior explicit Director authorization. Google Play registration/publishing fees are external obligations and are not authorized in P00.
-- **Quality rule:** each phase inherits `docs/quality/VERIFICATION_STANDARD.md`, `docs/mathematics/MATHEMATICAL_CORRECTNESS_STANDARD.md`, and `docs/governance/ENGINEERING_CONSTITUTION.md`.
+- **Status values:** `DONE (PENDING ACCEPTANCE)`, `DONE IN MISSION (PENDING INDEPENDENT INSPECTION/ACCEPTANCE)`, `NOT STARTED`, `REVISION PROPOSED`, `DEFERRED`.
+- **Exit rule:** a phase closes only when its acceptance criteria are evidenced, documentation + continuity are updated, and Director/Architecture Authority accepts the phase. No phase may silently absorb scope from a later phase.
+- **Financial rule:** `docs/governance/ZERO_COST_POLICY.md` is binding. Any phase step needing a paid service, trial, billing profile, or non-free SDK requires prior explicit Director authorization. No paid AI/math/OCR APIs, model downloads, paid hosting, billing activation, or GitHub paid security/CI products. Google Play registration fees are external obligations requiring separate explicit approval and are not authorized in P00/P01; closed testing is not assumed to necessarily require a fee.
+- **Quality/governance rule:** each phase inherits `docs/quality/VERIFICATION_STANDARD.md`, `docs/quality/PHYSICAL_DEVICE_TESTING_POLICY.md`, `docs/mathematics/MATHEMATICAL_CORRECTNESS_STANDARD.md`, `docs/governance/ENGINEERING_CONSTITUTION.md`, `ANTI_VIBE_CODING_POLICY.md`, `HUMAN_GRADE_ENGINEERING_STANDARD.md`, `CLEAN_CODE_STANDARD.md`, `ARCHITECTURE_INTEGRITY_POLICY.md`, `TECHNICAL_DEBT_POLICY.md`, `ZERO_FAKE_FEATURES_POLICY.md`, `CI_RESOURCE_GOVERNANCE.md`, and `STORAGE_AND_TOOLCHAIN_POLICY.md`.
 
 ---
 
 ## 2. Phase Plan
 
 ### P00 — Foundation Discovery and Governance
-**Status:** DONE in this mission — PENDING DIRECTOR ACCEPTANCE (foundation acceptance is not product acceptance).  
+**Status:** DONE in Mission 01 — provisionally accepted architecturally; independent repository inspection by GPT-6.2 remains pending (foundation acceptance is not product acceptance).  
 **Scope executed:** Read-only baseline verification; source audit; feature truth registry; target architecture; ADRs; threat model; security baseline; mathematical correctness standard; engine contract; dependency/license register; verification standard; engineering constitution; roadmap; release gates; audit; canonical continuity; final report.  
 **Acceptance criteria:** All 15 required docs exist with substantive project-specific content; four original files preserved with identical SHA-256; no dependency installed; no cloud resource created; no Git init/commit/push; blocker list and Director decisions documented; continuity ends with `CURRENT RESUME HERE`.  
 **Evidence:** `docs/reports/CAL-SOVEREIGN-FOUNDATION-01-REPORT.md`, `docs/audits/INITIAL_BASELINE_AUDIT.md`.
 
 ### P01 — Git Baseline and Repository Establishment
-**Status:** NOT STARTED — requires explicit Director authorization (ADR-0011).  
-**Scope:** Initialize Git repository in `D:\Job\calculator` on default branch `main`; author `.gitignore` (build outputs, IDE files, `local.properties`, keystores, signing material, temp); keep original files in place; commit baseline legacy source + P00 documentation as controlled first commit; create private GitHub repository only if Director approves and `gh` authentication is already user-authorized (no paid plan required); configure `origin` without embedding credentials; push `main`; record commit SHA and remote (credential-redacted) in continuity. Define process for Architecture Authority corrections (PR/fetch + reviewed merge; no force push/reset).
-**Acceptance criteria:** `git status` clean; baseline commit exists; SHA-256 of legacy files unchanged from P00; remote configured and reachable (if remote creation authorized); no secrets in tree or history; `.gitignore` verified; continuity §L updated with commit/remote; no force operations.  
-**Prerequisites:** Director approval; GitHub identity/repo name decision; authentication handled by user/approved tooling.
+**Status:** DONE IN MISSION 02 (CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02) — pending independent repository inspection and Director acceptance.  
+**Scope executed:** Initialized project-local Git on `main`; preserved original files byte-identically (`.gitattributes -text`) and verified committed blob SHA-256; committed preserved legacy + P00 foundation baseline; established root `AGENTS.md`, `README.md`, `.gitignore`, `.gitattributes`; authored binding governance policies and Tutor/adaptive architectures; updated existing foundation docs and feature/roadmap/release/verification registers; created one private GitHub repository `SuperPower-Calculator` under verified Director account; pushed `main` non-force with sanitized remote; disabled and verified repository-level Actions where permitted; no workflows or Actions runs; recorded evidence/continuity/report.  
+**Acceptance criteria:** Clean worktree; baseline and distinct governance commit history; legacy bytes/SHA-256 unchanged; private remote reachable and local/remote `main` verified; no secrets/workflows/CI runs; `.gitignore`/`.gitattributes` verified; continuity updated with exact known commit identities and current resume; C:/D: disk before/after measured; no installs/emulators/paid services.  
+**Evidence:** `docs/reports/CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02-REPORT.md`, `docs/continuity/CALCULATOR_CONTINUE_CHAT.md`.
 
 ### P02 — Verified Android Toolchain and Application Foundation
-**Status:** NOT STARTED.  
-**Scope:** Verify/complete local toolchain (Gradle wrapper pinned; Android Studio/AGP/Kotlin/Compose versions compatible with installed JDK and SDK; emulator/device availability; resolve missing `emulator.exe` or use approved physical device/alternative for tests). Create minimal `:app` Compose project with ADR-0004 structure (only needed modules). Configure version catalog, dependency locking, Gradle dependency verification, license register updates (verified from authoritative sources before adding any dependency). Manifest baseline: no `INTERNET` permission, no dangerous permissions, components non-exported except launcher. Set up unit test task and build verification. No product features yet beyond verified build/smoke screen.
-**Acceptance criteria:** Reproducible local debug build (`./gradlew :app:assembleDebug` or approved equivalent) and unit test task pass from clean checkout with pinned wrapper; dependency verification enabled; merged manifest audit shows zero dangerous/INTERNET permissions; minimal app launches on approved emulator/device; toolchain versions and commands recorded; no secrets committed; continuity updated.  
-**Prerequisites:** P01 complete; Director authorization; any needed SDK/toolchain components installed only with authorization (no paid services); device/emulator test capability confirmed.
+**Status:** NOT STARTED — requires GPT-6.2 repository inspection and explicit Director authorization for this next mission.  
+**Scope:** Verify/reuse installed local toolchain (cached Gradle wrapper 9.4.1, JDK 17.0.18, Android SDK `D:\Development\Android\Sdk`, Android Studio 2025.3.4; verify AGP/Kotlin/Compose compatibility from official docs at that time; no duplicate installs/upgrades or shared-cache changes). Create minimal `:app` Compose project with ADR-0004 direction (only needed modules), version catalog/dependency locking/Gradle dependency verification, license register updates from authoritative sources before adding any dependency, manifest baseline: no `INTERNET`/dangerous permissions, components non-exported except launcher. Configure local unit test task and build verification. No product features beyond a verified build/smoke screen.  
+**Acceptance criteria:** Reproducible local debug build (`./gradlew :app:assembleDebug` or approved equivalent) and JVM unit test task pass from clean checkout with pinned wrapper; dependency verification enabled; merged manifest audit shows zero dangerous/INTERNET permissions; minimal app launches on an authorized **physical Android device via USB/ADB** (no emulator/AVD/system image); actual device identity, commands, results, and limitations recorded; toolchain versions recorded; no secrets committed; continuity/report updated.  
+**Prerequisites:** P01 inspected/accepted; Director authorization; physical device test capability confirmed; any needed SDK/toolchain components installed only with explicit authorization (no paid services).
 
 ### P03 — Mathematical Kernel and Expression Execution Contracts
 **Status:** NOT STARTED.  
@@ -44,10 +45,10 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 **Acceptance criteria:** Contract tests pass across engines; baseline math cases meet `ENGINE_CONTRACT` §5.1 semantics (e.g., `1000×1000+1` exact `1,000,001`; `2÷3×3` exact `2`; `1÷0` → `UNDEFINED`; deep input returns `RESOURCE_LIMIT`, not stack overflow; cancellation works within budget); parser has no eval/dynamic code; verification report records commands/output and limitations; dependency additions verified and registered; Architecture Authority review.  
 **Prerequisites:** P02 build/test infrastructure; numeric engine choice/licensing decision (BigInteger/BigDecimal vs approved library).
 
-### P04 — Everyday Calculator and Premium Design-System Foundation
+### P04 — Everyday Calculator and Accessible Design-System Foundation
 **Status:** NOT STARTED.  
 **Scope:** Compose design system (`:core:designsystem`) with tokens, light/dark (AMOLED optional), typography, responsive compact/medium/expanded layouts, restrained motion respecting system settings; UDF/MVI presentation for everyday calculator + initial scientific keypad backed by P03 kernel; immutable UI state; structured error/assumption display; editable history with undo/redo, variables, memory, multiple result representations (exact fraction/decimal where justified); local validated persistence; keyboard parity; TalkBack semantics; English + Arabic/RTL foundation; no fake shortcuts/buttons.
-**Acceptance criteria:** Everyday operations & chaining pass automated UI + kernel tests; display formatting never mutates values; history typed persistence survives valid/corrupt storage tests; accessibility checks (semantics, TalkBack script, focus order, minimum touch targets, large font) pass on device/emulator; keyboard map tested 1:1 with visible actions; Arabic RTL smoke verified; performance targets (keypress→display latency) measured; independent review sign-off.  
+**Acceptance criteria:** Everyday operations & chaining pass automated UI + kernel tests; display formatting never mutates values; history typed persistence survives valid/corrupt storage tests; accessibility checks (semantics, TalkBack script, focus order, minimum touch targets, large font) pass on **physical device(s)**; keyboard map tested 1:1 with visible actions; Arabic RTL smoke verified; performance targets (keypress→display latency) measured; independent review sign-off. No emulator/AVD execution or system-image downloads.  
 **Prerequisites:** P03 accepted; branding/trademark working-title decision (ADR-0015); design tokens approved.
 
 ### P05 — Advanced Scientific Calculation
@@ -58,9 +59,9 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 
 ### P06 — Symbolic Algebra, Equations, and Verified Solution Traces
 **Status:** NOT STARTED.  
-**Scope:** Simplify/expand/factor, polynomial manipulation, equation/inequality solving (single/multiple/systems), derivatives, integrals, limits, series, supported differential equations; assumptions/domain tracking; step traces rule-linked where real; extraneous-root checks; `NO_SOLUTION` vs `INCONCLUSIVE` discipline; multi-method solver where legitimate; error localization for supported user steps.
-**Acceptance criteria:** Solver completeness/state tests (no-solution, infinite, multiple, conditional, non-convergence, singular systems); differential verification against approved dev-time oracle with recorded versions; no fabricated steps/explanations; performance/resource budgets enforced with cancellation; UI labels exact/symbolic/approximate/conditional correctly; independent review.  
-**Prerequisites:** P03/P05; symbolic engine build-vs-adopt decision (license, size, cancellation verified); trace schema approved.
+**Scope:** Simplify/expand/factor, polynomial manipulation, equation/inequality solving (single/multiple/systems), derivatives, integrals, limits, series, supported differential equations; assumptions/domain tracking; step traces rule-linked where real; extraneous-root checks; `NO_SOLUTION` vs `INCONCLUSIVE` discipline; multi-method solver where legitimate; error localization for supported user steps. Establish the structured derivation trace contract (`ENGINE_CONTRACT.md` §7.1): every transformation identifies input, output, rule/version, conditions, assumptions, verification status/method, and limitations; derivative/strategy traces are captured during real solving; multiple methods only where genuinely implemented and verified.
+**Acceptance criteria:** Solver completeness/state tests (no-solution, infinite, multiple, conditional, non-convergence, singular systems); differential verification against approved dev-time oracle with recorded versions; derivation trace tests prove each step maps to real transformation rules and that unsupported depth returns honest limitations; no numeric residual labeled formal proof; no fabricated steps/explanations or alternative methods; performance/resource budgets enforced with cancellation; UI labels exact/symbolic/approximate/conditional correctly; independent review.  
+**Prerequisites:** P03/P05; symbolic engine build-vs-adopt decision (license, size, cancellation verified); derivation trace schema approved.
 
 ### P07 — Graphing and Mathematical Visualization
 **Status:** NOT STARTED.  
@@ -80,17 +81,17 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 **Acceptance criteria:** Engineering templates have explicit assumptions, unit checks, and scope limitations (not certified approval); statistics results verified with hand/oracle cases and seeded reproducibility; programmer bit-level tests; singular matrix/ill-conditioning tests; accessibility/keyboard efficient data entry; performance/resource budgets; independent review.  
 **Prerequisites:** P08 units/constants; linear algebra engine selection/verification; dependency approvals.
 
-### P10 — Scientific Notebook and Differentiated Computation Capabilities
+### P10 — Scientific Notebook, Intelligent Tutor, and Adaptive Learning Experience
 **Status:** NOT STARTED.  
-**Scope:** Structured scientific notebook (expressions, results, graphs, variables, assumptions, notes), reproducible computation records with Calculation Passport, solution replay (version-aware), What-If Laboratory, adaptive precision controls, multi-representation outputs, versioned export/import (JSON/document schema validated), undo/redo/links; Scientific Dependency Graph UI; Error Localization (supported scope); Proof-Carrying Solutions only where an actual proof/trace mechanism exists.
-**Acceptance criteria:** Notebook persistence/import/export round-trips with corrupt/malicious file rejection; replay reproduces or explicitly reports version divergence; passport completeness/accuracy audit; export formats documented; no fake proof/verification badges; resource limits for large notebooks; UI/accessibility/RTL verified; independent review.  
-**Prerequisites:** P04–P09 accepted; notebook schema/versioning ADR; export/import threat-model update.
+**Scope:** Structured scientific notebook (expressions, results, graphs, variables, assumptions, notes), reproducible computation records with Calculation Passport, version-aware solution replay, What-If Laboratory, adaptive precision controls, multi-representation outputs, versioned validated export/import, undo/redo/links; Scientific Dependency Graph UI; Error Localization within supported scope; Proof-Carrying Solutions only where a real proof/trace mechanism exists. **Intelligent Tutor as a first-class pillar** (`INTELLIGENT_TUTOR_ARCHITECTURE.md`): Quick Answer, Step-by-Step, Deep Explanation, Interactive Teacher, Hint Mode, Check My Solution, Multiple Methods, Visual Learning, Practice Mode, Exam Practice Mode; large expandable/full-screen solution area, scrollable timeline, structured notation, expandable rule-linked steps with reasons/rule references/assumptions/conditions/verification, alternative verified methods, relevant verified graphs, student-entered steps, local practice/exam generation with validated parameters and independently verified answer keys, English/Arabic explanations with bidi/RTL parity. **Adaptive presentation** (`ADAPTIVE_EXPERIENCE_ARCHITECTURE.md`): three independent dimensions — user profile (Everyday, Student, Teacher, University, Engineer, Scientist, Programmer, Custom), academic level (Elementary, Preparatory/Middle, Secondary, Undergraduate, Postgraduate, Advanced, Custom), explanation preference L0–L6. Planned Teacher Mode (concise solution presentations, worksheets/answer keys, difficulty/multiple versions, step visibility, common mistakes, supported grading, classroom presentation, PDF export, local question bank, custom formula library, interactive demos, exam-preparation tools) and Student Mode (detailed steps/reasons/prerequisite concepts, hints, student participation, mistake detection, supported checking, local progress, practice, visual/physics explanations, notebook support, local summaries, optional local TTS only if offline verified). All capabilities are local-only, deterministic, and rendered only when implemented/verified; local profile/progress storage validated, no accounts/trackers/telemetry/external AI APIs/LLM/model downloads.
+**Acceptance criteria:** Notebook persistence/import/export round-trips with corrupt/malicious file rejection; replay reproduces or explicitly reports version divergence; passport completeness/accuracy audit; derivation steps map to actual engine rules with mandatory fields and honest limitations; same input/context yields identical results and essential conditions across all user profiles, academic levels, and L0–L6; concise modes never hide assumptions/uncertainty/safety conditions; hints/check-my-solution negative cases truthful; practice/exam answer keys independently verified and scopes explicit; English/Arabic RTL/bidi parity; local-only progress/privacy and child/student audience/Play requirements reviewed before release; no fake proof/verification/AI badges; UI/accessibility/physical-device tests; resource limits for notebooks/practice/generation; independent review.  
+**Prerequisites:** P04–P09 accepted; notebook/trace/learning-progress schema and versioning ADRs; export/import and local-storage threat-model updates; P06 derivation trace foundations; child/student privacy review planned before any student-facing release.
 
-### P11 — Supported Recognition and Local Scientific Intelligence
+### P11 — Supported Recognition and Local Deterministic Scientific Intelligence
 **Status:** NOT STARTED — feasibility and licensing unresolved.  
-**Scope:** Local-only camera/handwriting recognition for supported notation (e.g., basic printed expressions/handwriting math) with explicit supported-scope disclosure; local deterministic interpretation/guided explanations/word-problem support only where genuinely implemented and verified; offline scientific intelligence without paid AI/cloud APIs.
-**Acceptance criteria:** No paid API/billing/cloud dependency; license/privacy review approved (including proprietary SDK trade-offs if any); recognition evaluated on representative dataset with measured accuracy/limitations disclosed; OCR output treated as untrusted input to bounded parser; camera permission only if approved and runtime-requested; fallback/error UX honest; device performance/battery benchmarks; independent security/privacy review.  
-**Prerequisites:** P04/P05/P10; Director decision on recognition technology and permissions; feasibility spike evidence.
+**Scope:** Local-only camera/handwriting recognition for supported notation (e.g., basic printed expressions/handwriting math) with explicit supported-scope disclosure; deterministic local scientific intelligence: rule-backed problem interpretation, guided explanations, supported word-problem guidance, hint/practice adaptation, and exercise-difficulty selection only where genuinely implemented and verified within bounded local rules (`INTELLIGENT_TUTOR_ARCHITECTURE.md`). No DeepSeek/Nemotron/LLM weights or model downloads, no paid AI/OCR/math APIs, no external AI services, no unrestricted conversational capability claims.
+**Acceptance criteria:** No paid API/billing/cloud dependency or bundled/downloaded model; license/privacy review approved (including proprietary SDK trade-offs if any); recognition evaluated on representative dataset with measured accuracy/limitations disclosed; OCR output treated as untrusted input to bounded parser; camera permission only if approved and runtime-requested; deterministic intelligence/practice adaptation backed by explicit rule records and independently verified results/answer keys with supported-scope limitations; child/student privacy review; physical-device performance/battery benchmarks; independent security/privacy review.  
+**Prerequisites:** P04/P05/P10; Director decision on recognition technology and permissions; feasibility spike evidence; zero-cost/storage compliance.
 
 ### P12 — Integrated Security, Mathematical, and Feature Qualification
 **Status:** NOT STARTED.  
@@ -101,12 +102,12 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 ### P13 — Performance, Accessibility, and Android Compatibility Qualification
 **Status:** NOT STARTED.  
 **Scope:** Performance profiling/benchmarks on low/mid/high device classes; startup, keypad latency, computation latency, graphing frame rate, memory/battery; accessibility qualification (TalkBack, Switch Access, keyboard, large fonts, contrast); Arabic/RTL/bidi math validation; tablet/foldable/portrait/landscape compatibility matrix.
-**Acceptance criteria:** Measured budgets met or documented exceptions; a11y issues resolved to approved level; device matrix results recorded; no critical rendering/input defects; performance regression baselines stored.  
-**Prerequisites:** P12 (or parallel evidence feeding it); test devices/emulators available.
+**Acceptance criteria:** Measured budgets met or documented exceptions; a11y issues resolved to approved level; physical-device matrix results recorded with actual device identities/API levels and untested classes disclosed; no critical rendering/input defects; performance regression baselines stored. Emulators/AVDs/system images are not used.  
+**Prerequisites:** P12 (or parallel evidence feeding it); authorized physical Android test devices available over USB/ADB.
 
 ### P14 — Signed Release Artifact Qualification
 **Status:** NOT STARTED — signing keys and release artifacts deliberately not created in P00.  
-**Scope:** Generate/install release signing key under Director control outside repo (or Play App Signing plan); release build config; R8/optimization verification; produce signed AAB; artifact hash/signature check; permission/manifest diff; privacy policy & Data Safety declaration drafted from actual behavior; Google Play policy/technical requirements verified from official sources at that time (target API, native library 16 KB page compatibility, testing requirements, etc. — time-sensitive); release candidate install smoke test.
+**Scope:** Generate/install release signing key under Director control outside repo (or Play App Signing plan); release build config; R8/optimization verification; produce signed AAB; artifact hash/signature check; permission/manifest diff; privacy policy & Data Safety declaration drafted from actual behavior; Google Play policy/technical requirements verified from official sources at that time (target API, native library 16 KB page compatibility, testing requirements, etc. — time-sensitive); release candidate install/smoke test on physical device.
 **Acceptance criteria:** Signed AAB verified; all release gates G0–G11 satisfied; no debug flags/logging leaks; no secrets in repo; policies verified against current official Play documentation; independent sign-off; cost authorization for any Play fees recorded separately.  
 **Prerequisites:** P12/P13 accepted; Director authorization for signing and any Play costs; developer account status.
 
@@ -130,12 +131,14 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 |---|---|---|
 | Everyday arithmetic, percent, fractions, memory, history, undo/redo, variables | P03–P04 | Legacy prototype partial/broken; Android none |
 | Scientific functions, high precision, angle modes, complex | P05 | Legacy partial/inaccurate; Android none |
-| CAS, equations, inequalities, systems, polynomials, calculus, ODEs | P06 | None |
+| CAS, equations, inequalities, systems, polynomials, calculus, ODEs, structured derivation traces | P06 | None |
+| Intelligent Tutor, solution timeline, explanation workspace, Teacher/Student modes, practice/exam practice | P06/P10–P11 | None — planned only (F-126–F-140) |
+| Adaptive profiles (user profile, academic level, explanation preference L0–L6), local learning progress | P10–P11 | None — planned only; local-only, no accounts/trackers/external AI |
 | Graphing 2D/3D, implicit/polar/parametric, sliders, export | P07 | None |
 | Physics labs, units/dimensions, constants, uncertainty | P08 | None |
 | Engineering labs, statistics/probability, programmer calculator, linear algebra | P08–P09 | None |
 | Scientific notebook, Calculation Passport, replay, what-if, dependency graph | P10 | None |
-| Recognition, local scientific intelligence, guided explanations | P11 | None (local-only feasibility pending) |
+| Recognition, local deterministic scientific intelligence, guided explanations | P11 | None (local-only feasibility pending; no LLM/model downloads/paid AI APIs) |
 | Currency conversion | Deferred (post-P08, requires approved data source; never unverified "live") | None |
 | Verification badges, multi-method solver, proof-carrying solutions | P03/P06/P10/P12 (only where real) | None |
 
@@ -143,15 +146,16 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 
 ## 4. Cross-Phase Non-Negotiables
 
-1. No phase may introduce a paid service/SDK/trial/billing profile without prior Director authorization.
-2. No phase may display unimplemented controls, fake verification, or unsupported shortcut claims; remove/mark instead.
-3. No phase may ship without updating continuity, evidence log, and feature registry.
-4. No phase may bypass license/dependency verification; no phase may commit secrets/signing keys.
-5. No phase may reintroduce `eval`/dynamic code execution or DOM/HTML injection surfaces.
-6. Each phase's scope is a ceiling, not a quota: if correctness work requires narrowing scope, narrow it rather than shipping superficial features.
+1. No phase may introduce a paid service/SDK/trial/billing profile, paid AI/OCR/math API, model download, or paid GitHub feature without prior explicit Director authorization; core computation stays local/offline (`ZERO_COST_POLICY.md`).
+2. No phase may display unimplemented controls, fake verification, fake educational/AI output, or unsupported shortcut claims; remove/mark instead (`ZERO_FAKE_FEATURES_POLICY.md`). Same input/context must give consistent math across all profiles/levels without hiding essential conditions.
+3. No phase may ship without updating continuity, evidence log, and feature registry; no fabricated evidence or `NOT RUN` promoted to `PASS`.
+4. No phase may bypass license/dependency verification; no phase may commit secrets/signing keys; no workflow/CI may be added without explicit approval and `CI_RESOURCE_GOVERNANCE.md` compliance.
+5. No phase may reintroduce `eval`/dynamic code execution, DOM/HTML injection surfaces, bundled/downloaded LLM models, external AI APIs, accounts/trackers/telemetry for learning, or unvalidated storage.
+6. No phase may install/run emulators, create AVDs, download system images, duplicate toolchains/SDKs/JDKs/Studio, modify shared caches, or place large artifacts on C:; Android runtime verification uses authorized physical devices over USB/ADB (`STORAGE_AND_TOOLCHAIN_POLICY.md`, `PHYSICAL_DEVICE_TESTING_POLICY.md`).
+7. Each phase's scope is a ceiling, not a quota: if correctness/security work requires narrowing scope, narrow it rather than shipping superficial features. Any shortcut/debt must be recorded per `TECHNICAL_DEBT_POLICY.md`.
 
 ---
 
 ## 5. Immediate Next Step
 
-Execute only after Director acceptance of P00: **P01 — Git Baseline and Repository Establishment** (see continuity `CURRENT RESUME HERE`). No subsequent phase is authorized by this roadmap alone.
+After GPT-6.2 inspects the actual private GitHub repository and the Director separately authorizes the next mission, the proposed stage is **P02 — Verified Android Toolchain and Application Foundation** (see continuity `CURRENT RESUME HERE`). P02 is **not authorized or started** by this roadmap. P01 is complete only within its authorized repository/governance scope; no release eligibility exists.

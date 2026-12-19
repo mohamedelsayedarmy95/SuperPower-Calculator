@@ -1,8 +1,10 @@
-# ENGINEERING CONSTITUTION — CALCULATOR (Calcura / Sovereign Engineering Directorate)
+# ENGINEERING CONSTITUTION — SUPERPOWER CALCULATOR (Sovereign Engineering Directorate)
 
 **Document ID:** ENG-CONST-001  
 **Mission of origin:** CAL-SOVEREIGN-FOUNDATION-01  
-**Status:** FOUNDATION GOVERNANCE — effective for all subsequent missions pending Director ratification  
+**Consolidated under:** CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
+**Status:** BINDING GOVERNANCE — effective for all subsequent missions; P01 text consolidates Director-approved direction without rewriting P00 audit history
+**Product working identity:** SUPERPOWER CALCULATOR — “Calculate. Understand. Learn. Teach. Discover.” (“Calcura” identifies the unqualified legacy prototype only; no trademark or uniqueness claim is made.)
 **Authority:** Project Director (product and final decision authority); GPT-6.2 (Architecture Authority and independent reviewer)  
 **Primary implementation agent at adoption:** DeepSeek (OpenCode)
 
@@ -65,6 +67,26 @@ The core constitutional principle is therefore:
 27. **No repeated investigation loops without new evidence.** Re-examine a failed approach only with a new hypothesis, instrument, or evidence.
 28. **Every meaningful engineering milestone must update continuity.** Completed milestones, modified files, tests, blockers, and resume instructions are recorded before handoff or session end. No resource expenditure on speculative work outside the approved mission.
 
+### F. Implementing Standards (Binding Cross-References)
+
+The following policies are binding extensions of this constitution. They hold detailed controls in their own documents; this constitution does not duplicate them:
+
+| Policy | Authoritative subject |
+|---|---|
+| `ZERO_COST_POLICY.md` | Zero additional expenditure, local-first computation, prohibited paid/metered services and billing, Google Play fees separation |
+| `ANTI_VIBE_CODING_POLICY.md` | Prohibited low-intent/unverifiable engineering, root-cause fixes, reviewable increments, honest reporting |
+| `HUMAN_GRADE_ENGINEERING_STANDARD.md` | Professional quality of source, architecture, docs, educational content, UI, localization, and handoffs |
+| `CLEAN_CODE_STANDARD.md` | Naming, cohesion, boundaries, errors, resource safety, tests, and change discipline |
+| `ARCHITECTURE_INTEGRITY_POLICY.md` | Approved architecture direction, dependency rules, one source of mathematical truth, ADR discipline |
+| `TECHNICAL_DEBT_POLICY.md` | Visible debt register, impact/trigger fields, no hidden or compounding debt, legacy findings remain open |
+| `ZERO_FAKE_FEATURES_POLICY.md` | User-visible truthfulness, controlled feature statuses, no placeholders or fake educational/AI/verification claims |
+| `GITHUB_ENGINEERING_POLICY.md` | Repository identity, authority roles, correction handoffs, commit/branch/access/licensing rules |
+| `CI_RESOURCE_GOVERNANCE.md` | Local-first verification, zero unauthorized Actions spending, future manual/batched CI conditions |
+| `REPOSITORY_SYNCHRONIZATION_POLICY.md` | Pre-sync verification, fast-forward-only integration, correction reconciliation, prohibited Git operations |
+| `STORAGE_AND_TOOLCHAIN_POLICY.md` | Disk/toolchain conservation, no emulators/installations/duplicate caches, physical-device-first testing, measurement |
+
+Legacy files (`app.js`, `index.html`, `styles.css`, `Untitled-1.py`) are **LEGACY REFERENCE PROTOTYPE — NON-PRODUCTION — NOT RELEASE QUALIFIED**. Their P00 findings stay open; preservation is required, publication/deployment as a product is prohibited, and copying legacy logic into the target product violates this constitution.
+
 ---
 
 ## 3. Authority and Separation of Duties
@@ -73,8 +95,8 @@ The core constitutional principle is therefore:
 |---|---|---|---|
 | Project Director | Director (user) | Product scope, final acceptance, spending, publication, phase authorization | Cannot delegate final acceptance to the implementing agent |
 | Architecture Authority | GPT-6.2 | Architecture review, corrections, independent engineering review | Changes must be reconciled into canonical workspace through controlled synchronization |
-| Primary Implementation Agent | DeepSeek (OpenCode) | Authorized mission execution, evidence collection, documentation | Cannot expand approved scope, accept own work independently, spend funds, initialize Git, or publish during foundation |
-| Supporting Agent | Nemotron 3 Ultra | Bounded algorithm analysis, review, math verification when explicitly assigned | Not invoked in CAL-SOVEREIGN-FOUNDATION-01; no work may be attributed to it |
+| Primary Implementation Agent | DeepSeek (OpenCode) | Authorized mission execution, evidence collection, documentation, and explicitly authorized repository publication | Cannot expand approved scope, accept own work independently, spend funds, or publish outside an authorized mission |
+| Supporting Agent | Nemotron 3 Ultra | Bounded algorithm analysis, review, or math verification only when explicitly assigned | Not invoked in CAL-SOVEREIGN-FOUNDATION-01 or CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02; no work may be attributed to it |
 | Reserved specialists | Sonnet, Neon | Future specialist missions | Not authorized for this foundation mission |
 
 No agent may approve its own security-critical or production-facing work. The Architecture Authority or Director performs independent review before merge/release.
@@ -105,7 +127,9 @@ A mission verdict is not production acceptance, certification, or release approv
 
 ---
 
-## 6. Current Baseline Compliance Snapshot (Web Prototype, 2026-12-19)
+## 6. Current Baseline Compliance Snapshot (Web Prototype, 2026-12-19 — P00 Historical Audit)
+
+> This section is preserved as P00 audit evidence. It describes the legacy prototype only and is not a statement about a release artifact. Under P01 the prototype is quarantined as **LEGACY REFERENCE PROTOTYPE — NON-PRODUCTION — NOT RELEASE QUALIFIED**; every finding below remains open because the files were intentionally not modified.
 
 | Rule | Status in existing web prototype | Evidence |
 |---|---|---|
@@ -123,6 +147,8 @@ This snapshot is an audit of legacy prototype quality, not a release certificati
 
 ---
 
-## 7. Ratification
+## 7. Ratification and P01 Consolidation
 
-This constitution was prepared under CAL-SOVEREIGN-FOUNDATION-01. It takes effect for subsequent missions upon Director ratification. Until ratified, the Director's execution orders and the Architecture Authority remain the controlling instructions.
+This constitution was prepared under CAL-SOVEREIGN-FOUNDATION-01. Mission 02 (P01) applies the Director's governance consolidation without altering the 28 mandatory rules or the P00 compliance snapshot. It takes effect for subsequent missions together with the implementing standards in §2.F. Independent repository inspection by the Architecture Authority and formal Director acceptance remain required; no agent self-accepts.
+
+**P01 baseline state:** Initial local Git baseline is committed; the legacy files remain byte-identical and the governance policies above are documentation, not product implementation. No Android application, dependency, or release artifact exists. Actual repository, CI, storage, and evidence facts are recorded in `docs/continuity/CALCULATOR_CONTINUE_CHAT.md` and `docs/reports/CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02-REPORT.md`.

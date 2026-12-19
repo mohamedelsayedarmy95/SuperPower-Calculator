@@ -1,10 +1,10 @@
 # SECURITY BASELINE
 
 **Document ID:** SEC-BASE-001  
-**Mission:** CAL-SOVEREIGN-FOUNDATION-01  
-**Status:** Baseline assessment of existing web prototype + security requirements baseline for the future Android product. No Android product exists; no compliance, certification, or "secure" claim is made.
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01; P01 repository/educational security baseline consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02  
+**Status:** Baseline assessment of the preserved legacy web prototype + security requirements baseline for the future Android product and planned Tutor/adaptive capabilities. No Android product exists; no compliance, certification, or "secure" claim is made.
 
-Companion documents: `docs/security/THREAT_MODEL.md`, `docs/release/RELEASE_GATES.md`, `docs/audits/INITIAL_BASELINE_AUDIT.md`.
+Companion documents: `docs/security/THREAT_MODEL.md`, `docs/release/RELEASE_GATES.md`, `docs/audits/INITIAL_BASELINE_AUDIT.md`, `docs/governance/ZERO_COST_POLICY.md`, `docs/governance/GITHUB_ENGINEERING_POLICY.md`, `docs/governance/CI_RESOURCE_GOVERNANCE.md`, `docs/architecture/INTELLIGENT_TUTOR_ARCHITECTURE.md`.
 
 ---
 
@@ -38,7 +38,9 @@ The project adopts OWASP MASVS/MASTG as reference frameworks as directed. **The 
 
 ### 2.2 Verified findings and gaps
 
-| Finding | Location | Security impact | Status in P00 |
+> **P01 classification:** The four legacy files are preserved byte-identical as **LEGACY REFERENCE PROTOTYPE — NON-PRODUCTION — NOT RELEASE QUALIFIED**. All findings below remain **OPEN** because the source was not modified. They must not be ported, wrapped, deployed, or enabled on GitHub Pages.
+
+| Finding | Location | Security impact | Status in P00/P01 |
 |---|---|---|---|
 | Unescaped `entry.result` (and unescaped `entry.id` in attribute) injected into `historyList.innerHTML`; `aria-label` also contains raw result | `app.js:525-548` (`renderHistory`), `app.js:151-157` (storage load) | Stored DOM XSS if localStorage/history is attacker-controlled; unsafe sink pattern; violates "never insert untrusted HTML" | OPEN in legacy; must not be ported |
 | No validation/type checks on `calcura-state` JSON | `app.js:148-161` | Corrupt/tampered storage causes runtime TypeError / potential logic corruption; memory string coercion | OPEN in legacy |
@@ -68,7 +70,8 @@ These are normative requirements for future phases; none are implemented or veri
 - No dangerous permissions (camera, storage, location, contacts, microphone, accounts) for core calculator. Camera/permission only within an approved recognition phase (P11) with runtime permission and local-only processing; no paid OCR API.
 - No telemetry, crash reporting SDKs, advertising IDs, or analytics libraries.
 - No account/authentication system for core; no collection of personal identifiers.
-- Data-eafety form and privacy policy prepared only at release stage from actual verified behavior.
+- Learning preferences, profiles, local progress, and practice results stay local and minimal; no student accounts, trackers, telemetry, external AI APIs, or student-data collection. Child/student privacy and Google Play audience/Families requirements must be verified before any student-facing release.
+- Data Safety form and privacy policy prepared only at release stage from actual verified behavior.
 
 ### 3.2 Application components and platform hardening (release inputs)
 - Single main Activity exported only as launcher; all other components non-exported unless justified and reviewed; no exported services/providers/receivers.
@@ -89,16 +92,26 @@ These are normative requirements for future phases; none are implemented or veri
 - Long computations budgeted and cancellable; results labeled exact/approximate/conditional; verification claims backed by evidence (directly prevents TM-A13).
 - Privacy-safe logging; no mathematical expression text in logs/crash outputs.
 
+### 3.5 Educational, adaptive, and student-privacy baseline (planned)
+- **No bundled/downloaded LLM or external AI API.** Deterministic local classification/strategy/explanation/practice rules only; no DeepSeek, Nemotron, generative model weights, or paid AI/OCR/math endpoint. Unrestricted conversational claims remain prohibited.
+- **Trace truthfulness:** explanations derive from real kernel transformation records carrying input, output, rule, conditions, assumptions, verification status, and limitations. Shorter presentations (L0–L6, Teacher Mode, any profile/academic level) never hide essential conditions, uncertainty, or safety limitations.
+- **Local-only learning data:** profile, level, preferences, progress, and practice results are private, minimal, validated, user-clearable, and excluded from cloud sync; backups explicitly reviewed. No accounts or classroom cloud sync.
+- **Student input and local content:** student-entered steps, teacher exports, exercise/question packs, and progress files are untrusted: bounded validation, no executable serialization, no HTML/WebView, no path traversal.
+- **Practice/exam integrity:** deterministic validated generators and independently verified answer keys; explicit scope; no claim of official exam equivalence or certified tutoring.
+- **Child/student release review:** Google Play audience/Families policy, data safety, permissions, ads/accounts rules, and applicable child-privacy requirements verified from current official sources before any release available to students; no compliance claimed now.
+- **Repository/release hygiene:** private repository; legacy headers preserved but never deployed; repository Actions disabled/verified where permitted; no workflows or automated CI in P01; no secrets/signing material in repository (`GITHUB_ENGINEERING_POLICY.md`, `CI_RESOURCE_GOVERNANCE.md`).
+
 ---
 
 ## 4. Security Baseline Gates Going Forward
 
 | Phase | Security evidence required |
 |---|---|
-| P01 (Git baseline) | `.gitignore` excludes keys/local properties/build outputs; history of baseline hashes in continuity; no secrets committed; branch protection/process defined when remote created |
+| P01 (Git baseline/publication) | Repository/private visibility verified; `.gitignore`/`.gitattributes` protect secrets/build artifacts and legacy bytes; baseline/governance commits checked for secrets and staged content; Actions workflows/runs zero and repository-level Actions state recorded; C:/D: disk measurements recorded; legacy files byte-identical |
 | P02 (Android foundation) | Manifest inspection (no INTERNET/dangerous permissions for core; exported components reviewed); dependency verification enabled; toolchain/SDK versions verified against official docs; no debug/release config leaks |
 | P03 (Kernel/parser) | Parser fuzz/resource tests pass; no eval/dynamic code; contract error-state tests; cancellation/budget tests; static scan for unsafe API usage |
 | P04+ (Features) | Each feature review against threat model, zero-fake-feature audit, accessibility/privacy checks, safe storage migration tests |
+| P10/P11 (Tutor/adaptive/practice) | Trace/explanation truthfulness tests, profile/level invariance, local-only progress audit, student input validation/fuzz tests, practice answer-key verification, English/Arabic bidi parity, no-LLM/no-network/no-tracker checks, child/student privacy review |
 | P12 (Integrated security qualification) | Full review vs current MASVS/MASTG (official versions fetched then); dependency CVE/license scan with approved tools; parser/storage/import fuzzing; manifest/component audit; privacy/data-flow audit |
 | P14 (Release qualification) | Signed release AAB/APK verification, no debug flags, artifact checksum, permission diff, secrets scan, known-vulnerability gate, signing-key handling evidence |
 
@@ -110,4 +123,7 @@ These are normative requirements for future phases; none are implemented or veri
 2. Whether the legacy web prototype will be archived, kept internal, or remediated for any public demo; current prototype is unsafe to publish as-is because of TM-W01 (stored XSS pattern) and TM-W03/TM-W05 — PENDING Director.
 3. Secure storage mechanism for future variables/notebooks if sensitive engineering data is expected (plain app-private storage vs optional encrypted container using Android Keystore) — PENDING; no custom crypto.
 4. Exact local recognition approach and SDK privacy/security review (proprietary Play Services ML Kit vs OSS local model) — PENDING P11.
-5. Signing/key custody approach (local keystore, hardware token, Play App Signing) — PENDING P14; no keys generated in P00.
+5. Signing/key custody approach (local keystore, hardware token, Play App Signing) — PENDING P14; no keys generated in P00/P01.
+6. Child/student audience classification and Google Play Families/teacher-student policy applicability — PENDING before any student-facing release; official sources not inspected yet.
+7. Optional local text-to-speech: platform TTS engine offline behavior and terms must be verified before enabling; otherwise not implemented — PENDING P10.
+8. Future repository branch protection or review settings — not modified in P01; requires explicit Director authorization and must not create paid features. P01 evidence (private repo, branch, commits, Actions state) is recorded in `docs/continuity/CALCULATOR_CONTINUE_CHAT.md` and the Mission 02 report.

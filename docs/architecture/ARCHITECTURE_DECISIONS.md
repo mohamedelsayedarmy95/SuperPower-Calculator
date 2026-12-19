@@ -1,10 +1,11 @@
 # ARCHITECTURE DECISIONS REGISTER
 
-**Project:** Calculator / Calcura — Android Scientific Computing Platform  
-**Mission:** CAL-SOVEREIGN-FOUNDATION-01  
-**Status key:** `PROPOSED` (awaiting Director / Architecture Authority), `PENDING DIRECTOR APPROVAL`, `ACCEPTED` (directed in execution order), `REJECTED`, `SUPERSEDED`.
+**Project:** SUPERPOWER CALCULATOR — Android Scientific Computing Platform  
+**Mission of origin:** CAL-SOVEREIGN-FOUNDATION-01  
+**Consolidated under:** CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
+**Status key:** `PROPOSED` (awaiting decision), `ACCEPTED DIRECTION` (approved for subsequent technical qualification; implementation not started), `ACCEPTED` (binding policy), `EXECUTED` (performed with evidence in continuity/report), `REJECTED`, `SUPERSEDED`.
 
-This register records foundation-level decisions. No decision marked `PROPOSED` has been implemented. No Android code, Gradle build, or dependency exists yet in `D:\Job\calculator`.
+This register records foundation and governance decisions. No decision marked as a direction or proposal has been implemented. No Android code, Gradle build, or dependency exists yet in `D:\Job\calculator`; P01 established only the preserved initial Git baseline, governance documentation, and private repository publication.
 
 ---
 
@@ -14,10 +15,11 @@ This register records foundation-level decisions. No decision marked `PROPOSED` 
 - **Context:** Workspace `D:\Job\calculator` contains four user-owned files (`app.js`, `index.html`, `styles.css`, `Untitled-1.py`). No Git repository exists.
 - **Decision:** Treat `D:\Job\calculator` as the sole canonical workspace. Existing web files are preserved unchanged during foundation. Future migration must be incremental, with the legacy prototype retained in place until the Director approves a structured transition (e.g., moving web prototype to a `legacy/` archive in a dedicated, approved Git commit or keeping it as a reference directory).
 - **Consequences:** No source modification, no rename, no deletion during P00. Future Android modules must not sit in a way that overwrites existing files. Baseline SHA-256 identities are recorded in the continuity document.
+- **P01 execution note:** Baseline commit `0ab56143cccc8a0ae09fcb85587c49229f2dbe36` records all four legacy files at root with blob SHA-256 equal to disk/original identities. `.gitattributes` disables line-ending normalization for them. The mission classification is **LEGACY REFERENCE PROTOTYPE — NON-PRODUCTION — NOT RELEASE QUALIFIED**; all open findings remain open.
 
 ## ADR-0002 — Do Not Shrink the Product to the Prototype, and Do Not Assume a WebView Wrapper
 
-- **Status:** PROPOSED (technical recommendation)
+- **Status:** ACCEPTED DIRECTION (Director order CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02); implementation not started
 - **Context:** Existing prototype is a single-page DOM calculator with direct state mutation and no expression parser. It has UX assets (dark/light palette, responsive keypad, history panel, shortcuts modal) but a correctness-unsafe computation core. A WebView wrapper would preserve every baseline defect and add web-runtime attack surface and lifecycle complexity.
 - **Decision:** The target Android product should be native Kotlin + Jetpack Compose. A WebView wrapper is not an acceptable production architecture for the mathematical workspace. Reusable assets from the prototype (visual tokens, interaction inventory, keyboard mapping intent) may be re-implemented natively after audit; no code is migrated blindly.
 - **Alternatives considered:** (a) PWA-only web app (rejected for production because of web DOM/storage exposure, weaker local-compute isolation, and no native scientific input/sensor/rendering integration); (b) WebView hybrid (rejected as above); (c) full clean-room rewrite without audit (rejected because useful UX intent and pitfalls must inform the new design).
@@ -25,14 +27,14 @@ This register records foundation-level decisions. No decision marked `PROPOSED` 
 
 ## ADR-0003 — Native Android with Kotlin and Jetpack Compose
 
-- **Status:** PROPOSED (preferred technology direction per Director order)
-- **Context:** Android-first platform, premium UX, offline computation, no paid infrastructure.
+- **Status:** ACCEPTED DIRECTION (Director order Mission 02); versions and compatibility pending P02 qualification
+- **Context:** Android-first platform, high-craft accessible UX, offline computation, no paid infrastructure.
 - **Decision:** Use Kotlin, Jetpack Compose, AndroidX libraries, Gradle with dependency locking/verification, and a recent stable Android Gradle Plugin compatible with the installed toolchain at the time of P02. Exact versions must be resolved at P02 against installed SDK/JDK and official release notes; they are deliberately not hardcoded here because Google Play and AGP requirements are time-sensitive.
 - **Consequences:** Requires Gradle wrapper and verified JDK/SDK alignment in P02 (current environment has JDK 17.0.18 and Android SDK API 35–37 installed; Android Studio 2025.3.4; cached Gradle 9.4.1 wrapper distribution). Toolchain verification is NOT YET RUN.
 
 ## ADR-0004 — Modular Monolith, Clean Dependency Direction
 
-- **Status:** PROPOSED
+- **Status:** ACCEPTED DIRECTION (modular monolith/pragmatic Clean Architecture); concrete module boundaries pending P02/P03
 - **Context:** A scientific platform must isolate mathematical kernels from UI and Android APIs while avoiding distributed-system overhead.
 - **Decision:** Build a modular monolith with Gradle modules introduced only when justified. Conceptual dependency direction:
   `:app` → feature/presentation modules → use-case/application layer → pure Kotlin/JVM math contract modules ← engine implementation modules; infrastructure adapters (:data, :platform) implement domain-defined interfaces.
@@ -42,14 +44,14 @@ This register records foundation-level decisions. No decision marked `PROPOSED` 
 
 ## ADR-0005 — Pure-JVM Mathematical Kernel and Explicit Execution Contract
 
-- **Status:** PROPOSED
+- **Status:** ACCEPTED DIRECTION (pure Kotlin/JVM kernel and explicit domain contracts); contract parameters pending P03
 - **Context:** The legacy prototype has no separation between display formatting and numeric state, causing the critical state-corruption defects (C-01/C-02 in the audit). A contract is required before any engine implementation.
 - **Decision:** All mathematical work flows through the pipeline defined in `docs/mathematics/ENGINE_CONTRACT.md`: normalization → lexing → grammar validation → AST → semantic/domain/assumption validation → resource-budget validation → engine selection → computation → result verification → trace → structured result. Engines return structured states (`EXACT`, `APPROXIMATE`, `CONDITIONALLY_VALID`, `NO_SOLUTION`, `INFINITE_SOLUTIONS`, `UNDEFINED`, `INCONCLUSIVE`, `UNSUPPORTED`, `RESOURCE_LIMIT`, `CANCELLED`, `ERROR`) with assumptions, domain, precision, units, and provenance. No engine throws raw user-facing strings; no UI string parsing feeds numeric state.
 - **Consequences:** P03 must implement contracts and an initial parser/evaluator with tests before UI wiring in P04. Result display formatting becomes a pure presentation adapter. Verification is explicitly separated (`VERIFIED` requires independent evidence).
 
 ## ADR-0006 — Numeric Representation Policy: No Silent Binary-Float Exactness
 
-- **Status:** PROPOSED (policy); exact engine selection PENDING P03
+- **Status:** ACCEPTED DIRECTION (policy); exact engine selection PENDING P03
 - **Context:** The prototype uses JavaScript double precision for all arithmetic, formats to at most 10 fraction digits, and re-parses locale-grouped strings. Examples: `2 ÷ 3 × 3` yields `2.0000000001`; `0.1 + 0.2` is silently rounded to `0.3` without indicating approximation; `tan(90°)` yields `1.633124e+16` instead of undefined.
 - **Decision:**
   1. Exact integer/rational results use arbitrary-precision integer/rational arithmetic (e.g., BigInteger/BigDecimal or a reviewed arbitrary-precision library) where inputs are exact and operations are exact.
@@ -65,6 +67,7 @@ This register records foundation-level decisions. No decision marked `PROPOSED` 
 - **Context:** Non-negotiable financial and privacy constraints in the execution order.
 - **Decision:** No paid backend, database, cloud compute, AI API, OCR API, Render/Neon/Railway/Vercel/Firebase paid services, AWS, Azure, or commercial SDK requiring recurring payment. Core functionality is fully offline. No ads, analytics, trackers, crash-reporting SDKs, or account system are introduced without a separately approved mission. The Android app must not request `INTERNET` permission for core functionality; network-using optional features, if ever approved, must be isolated, permission-scoped, user-initiated, and privacy-reviewed. Google Play registration fees (if publishing) are a separate unavoidable expense requiring explicit Director authorization and must not be committed in this mission.
 - **Consequences:** Recognition, currency conversion, and "scientific intelligence" must be local-first; currency data cannot be represented as live without approved verified sourcing. OCR via proprietary Play-services SDKs or paid APIs requires explicit review and is not pre-approved.
+- **P01 consolidation:** Detailed controls live in `docs/governance/ZERO_COST_POLICY.md` and `CI_RESOURCE_GOVERNANCE.md`. No paid GitHub security products, Actions spending, billing activation, paid AI/OCR/math APIs, model downloads, or account-wide billing changes are permitted. Google Play registration fees require separate explicit Director authorization; closed testing is not assumed to impose a mandatory fee.
 
 ## ADR-0008 — No `eval`, No Dynamic Code Execution for Mathematics
 
@@ -75,52 +78,89 @@ This register records foundation-level decisions. No decision marked `PROPOSED` 
 
 ## ADR-0009 — Resource Governance Model
 
-- **Status:** PROPOSED
+- **Status:** ACCEPTED DIRECTION (policy); budget parameters PENDING P03
 - **Context:** CAS operations, factorization, high-precision arithmetic, graph sampling, and solvers can consume unbounded time/memory. The legacy prototype has no input length guard (accepts 200+ digit strings) and silent timeouts that reset state.
 - **Decision:** Every request carries a budget: max input characters, max tokens, max AST depth, max precision digits, max iterations, wall-clock deadline, memory soft ceiling, and cancellation token propagated to long-running loops. Violations return `RESOURCE_LIMIT` or `CANCELLED` — never a fabricated result or a crash. UI remains responsive through coroutine dispatchers and cancellation; timeout never silently clears user data. Where an engine cannot honor cancellation, it must run in an isolated worker/process with hard termination before production adoption.
 - **Consequences:** P03 defines budget data structures; P07+ graphing/solvers implement sampling/iteration caps; tests include resource-exhaustion cases.
 
 ## ADR-0010 — Persistence and Privacy Boundary
 
-- **Status:** PROPOSED
+- **Status:** ACCEPTED DIRECTION; persistence technology and schema PENDING P02/P04
 - **Context:** Prototype uses browser `localStorage` under key `calcura-state` with no schema validation or versioning, unescaped rendering of stored results, and memory non-restoration bug.
 - **Decision:** On Android use local private storage (Room/DataStore or equivalent reviewed AndroidX components) with schema versioning, migration, validation (treat stored data as untrusted), and no cloud sync by default. History retention is capped and user-clearable. No sensitive data collection. Backups follow Android data-extraction rules (explicitly configured; secrets/signing material never stored). Logging must not contain user expressions at info level and no analytics.
-- **Consequences:** P02 establishes storage contracts; P04 history module implements validated serialization.
+- **Consequences:** P02 establishes storage contracts; P04 implements history settings; P10 may add local-only learning preferences/progress under the same validated local boundary, with no account/cloud sync and child-privacy review before release.
 
-## ADR-0011 — Git Initialization and Publication Deferred
+## ADR-0011 — Git Initialization and Private Repository Publication
 
-- **Status:** PENDING DIRECTOR APPROVAL (P01)
-- **Context:** Workspace is not a Git repository; no remote; no commits. Foundation mission forbids `git init`, commit, push, and GitHub repo creation.
-- **Decision (recommended plan, not executed):** In P01, with Director authorization: initialize `main` locally, add `.gitignore` for Gradle/IDE/build artifacts and local properties, commit baseline source + foundation docs as the first commit, create a private GitHub repository via approved method, configure `origin`, and push `main`. Never commit keystores, `local.properties`, tokens, or `.env` files. GitHub corrections by Architecture Authority are reconciled via controlled sync (fetch + reviewed cherry-pick/PR, no force push, no reset of local work).
-- **Consequences:** Until P01, no history or remote exists. Continuity document records state `NOT INITIALIZED`.
+- **Status:** EXECUTED under Director order CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01); publication verification recorded in continuity/report
+- **Context:** At P00 the workspace was not a Git repository and publication was prohibited. Mission 02 explicitly authorized local Git initialization, a preserved baseline, and creation of one private GitHub repository under the verified Director account `mohamedelsayedarmy95`.
+- **Decision:**
+  1. Initialize local Git on branch `main` with project-local identity/configuration only; no global Git config changes; no open-source license added without further authorization.
+  2. Preserve the four legacy files byte-for-byte; `.gitattributes` marks them `-text`; `.gitignore` excludes build caches, IDE/machine settings, `local.properties`, signing keys, env secrets, temp/device logs, Python/Node caches, and SDK/emulator artifacts without hiding sources, wrappers, lockfiles, or meaningful docs.
+  3. Commit atomic history: baseline preserving legacy files + P00 foundation docs, then distinct governance commit(s) for Mission 02.
+  4. Create only the private repository `SuperPower-Calculator` under `mohamedelsayedarmy95`; add sanitized `origin` without embedded credentials; verify local and remote `main` match after ordinary non-force push.
+  5. Disable repository-level Actions where permissions allow, use no workflow files, trigger no Actions runs, and touch no other repository/account settings. No Pages, webhooks, deploy keys, repository secrets, extra apps/integrations, paid security products, or extra branches/PRs.
+  6. Future Architecture Authority corrections are synchronized only by `docs/governance/REPOSITORY_SYNCHRONIZATION_POLICY.md` (pre-sync verification, fast-forward-only, stop on divergence; no force push/reset/rebase/clean/automatic stash).
+- **Consequences:** Baseline commit `0ab56143cccc8a0ae09fcb85587c49229f2dbe36` exists before governance changes. Exact governance and checkpoint commits, remote URL, Actions state, and verification results are recorded in `docs/continuity/CALCULATOR_CONTINUE_CHAT.md` §L/§Q and the Mission 02 report without attempting to embed a commit's own future SHA.
 
 ## ADR-0012 — Dependency, License, and Supply-Chain Gate
 
-- **Status:** ACCEPTED (policy); candidate approvals PENDING
-- **Context:** Candidate math libraries have differing licenses and transitive effects; no licenses were verified from authoritative sources in P00.
+- **Status:** ACCEPTED (policy); candidate approvals PENDING; no dependency installed in P00 or P01
+- **Context:** Candidate math libraries have differing licenses and transitive effects; no licenses were verified from authoritative sources in P00/P01.
 - **Decision:** No dependency is installed or approved in P00. Candidate register in `docs/dependencies/DEPENDENCY_AND_LICENSE_REGISTER.md` lists purpose, verification status, and constraints. Before adoption: verify license from upstream text, record transitive dependencies and notices, verify signatures/checksums where feasible (Gradle dependency verification), pin versions with lockfiles, maintain SBOM, and assess CVEs. Copyleft/proprietary candidates need explicit Director legal/distribution decision. JVM platform classes (`BigInteger`/`BigDecimal`) are the only obvious standard-library options and still require target-runtime confirmation at P02/P03.
 - **Consequences:** P03 may start with pure Kotlin/JVM custom bounded rational/big-decimal adapters or standard library only; external libraries wait for verification.
 
 ## ADR-0013 — Import/Export and Untrusted Content Policy
 
-- **Status:** PROPOSED
+- **Status:** ACCEPTED DIRECTION (P10–P11 implementation details pending)
 - **Context:** Future notebooks, import/export, and possible camera recognition introduce untrusted files/images.
 - **Decision:** All file/URI input is treated as untrusted: size limits, content-type/format sniffing, bounded parsing, no path traversal, no execution of serialized code, no embedded HTML rendering without sanitization. Exports use explicit versioned formats (documented schema) with validation on import. Recognition runs locally only.
 - **Consequences:** P10/P11 must specify formats and security tests before enabling.
 
 ## ADR-0014 — Verification and Independent Oracles
 
-- **Status:** PROPOSED
+- **Status:** ACCEPTED DIRECTION (oracle tooling not installed; each candidate requires P02/P03 license and environment approval)
 - **Context:** Self-referential tests cannot validate math correctness. Development-time oracles are permitted only under their licenses and without runtime/paid dependency.
 - **Decision:** Build a verification harness with hand-derived cases, known mathematical identities, differential testing against independent development-time tools (e.g., SymPy/mpmath used only if license and environment permit, never as mandatory Android runtime), property-based tests, metamorphic tests, and fuzzing for parser/resource safety. Oracles remain out of the release APK unless individually approved. No claim of "formal proof" without an actual formal method.
 - **Consequences:** P03 defines test fixtures; each scientific feature declares its oracle, tolerance, and assumptions.
 
 ## ADR-0015 — Branding and Legacy Asset Status
 
-- **Status:** PROPOSED / PENDING DIRECTOR
-- **Context:** HTML title uses "Calcura | Premium Calculator" and "Precision Engine". The brand "Calcura" has no verified trademark clearance. The marketing label "Precision Engine" is unsupported by the current double-precision, 10-fraction-digit implementation and cannot be carried into production as a precision claim without evidence.
-- **Decision:** Treat "Calcura" as working title pending Director/trademark review. Do not reuse "Precision Engine" or similar claims unless matched by documented product behavior (precision, verification). Reuse only audited design tokens/interaction ideas in native Compose.
-- **Consequences:** Marketing copy and naming decisions are deferred; no legal clearance is asserted.
+- **Status:** DECIDED under Director order CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)
+- **Context:** Legacy HTML uses "Calcura | Premium Calculator" and "Precision Engine". No trademark clearance exists; "Precision Engine" overclaims the legacy binary-double implementation.
+- **Decision:**
+  1. Product working identity is **SUPERPOWER CALCULATOR**, vision **“Calculate. Understand. Learn. Teach. Discover.”** No trademark, uniqueness, or global-leadership claim is made.
+  2. "Calcura" identifies the legacy prototype only; "Precision Engine" / "Premium" claims are not carried forward without evidence.
+  3. The four legacy files are preserved byte-for-byte and classified **LEGACY REFERENCE PROTOTYPE — NON-PRODUCTION — NOT RELEASE QUALIFIED**; they must not be deployed, enabled on GitHub Pages, or represented as the product. README carries the warning.
+- **Consequences:** Reuse only audited design/interaction ideas in native Compose after P04 approval; marketing copy remains evidence-gated.
+
+---
+
+## ADR-0016 — Intelligent Tutor and Adaptive Experience as First-Class Pillars
+
+- **Status:** ACCEPTED DIRECTION (Director order Mission 02); phase-gated implementation P06/P10/P11
+- **Context:** SUPERPOWER CALCULATOR is intended as both a scientific calculator and an intelligent tutor. Explanations must be mathematically truthful and come from actual engine transformations, not invented prose or external AI services.
+- **Decision:**
+  1. Adopt the educational pipeline `Mathematical Kernel → Problem Classification → Solution Strategy → Structured Mathematical Derivation → Verification Engine → Educational Explanation Engine → Adaptive Presentation`.
+  2. Every transformation carries input, output, rule, conditions, assumptions, verification status, and limitations. Derivations come from real solving; unsupported traces are labeled honestly; numeric sampling is never called proof.
+  3. Tutor/learning workspace and presentation modes are planned: Quick Answer, Step-by-Step, Deep Explanation, Interactive Teacher, Hint Mode, Check My Solution, Multiple Methods, Visual Learning, Practice Mode, Exam Practice Mode; large expandable/full-screen solution area, scrollable timeline, structured notation, expandable rule-linked steps, reasons, rule references, assumptions/conditions, verification, alternative methods, graphs, student-entered steps, local practice generation, English/Arabic explanations.
+  4. Experience is configured by three independent dimensions: user profile (Everyday, Student, Teacher, University, Engineer, Scientist, Programmer, Custom), academic level (Elementary, Preparatory/Middle, Secondary, Undergraduate, Postgraduate, Advanced, Custom), and explanation preference L0–L6.
+  5. Same input/mathematical context yields the same mathematical result across profiles/levels; concise presentations never omit essential conditions, uncertainty, or safety limitations. Profiles are not security roles.
+  6. Teacher Mode and Student Mode are planned presentation/interaction configurations, not separate engines. Learning progress/preferences stay local-only; no accounts, trackers, telemetry, or external AI APIs. Child privacy and Google Play audience requirements must be evaluated before any student-facing release.
+  7. Scientific intelligence is deterministic/local only; no DeepSeek/Nemotron/other LLM or AI model is bundled or downloaded; unrestricted conversational capability is never advertised without implementation and qualification.
+- **Consequences:** Detailed design lives in `docs/architecture/INTELLIGENT_TUTOR_ARCHITECTURE.md` and `ADAPTIVE_EXPERIENCE_ARCHITECTURE.md`; trace contract extends `docs/mathematics/ENGINE_CONTRACT.md`; capacities are `PLANNED` in `FEATURE_REGISTRY.md` (F-126+) and mapped to P06/P10/P11 in `MASTER_ROADMAP.md`. No implementation is authorized by this ADR.
+
+## ADR-0017 — Repository Governance, Local-First CI, and Device-First Toolchain Conservation
+
+- **Status:** ACCEPTED / EXECUTED under Director order Mission 02 (P01)
+- **Context:** The project must preserve legacy evidence, keep costs at zero, protect limited C: space and shared toolchains, avoid accidental CI consumption, and establish truthful verification.
+- **Decision:**
+  1. Repository governance follows `GITHUB_ENGINEERING_POLICY.md`: private single repository, `main` only for normal publication, atomic commits, correction handoffs from GPT-6.2 carrying exact SHAs/scope/root causes/evidence/risks/next mission, no force push/history rewrite/reset/clean/automatic stash, no secrets/signing keys.
+  2. CI follows `CI_RESOURCE_GOVERNANCE.md`: no workflow files or Actions runs in P01; repository-level Actions disabled where permitted and verified; future CI only via explicitly approved manual/batched manual-dispatch jobs with least privilege, pinned actions, timeouts, concurrency control, sparse caching/retention, and zero unauthorized spending.
+  3. Toolchain/storage follows `STORAGE_AND_TOOLCHAIN_POLICY.md`: reuse existing JDK 17.0.18, Android SDK `D:\Development\Android\Sdk`, Android Studio 2025.3.4, cached Gradle 9.4.1; no emulators, AVDs, system images, duplicate tools, large AI models, extra clones/worktrees, Docker/WSL, or shared-cache changes; measure C:/D: free space.
+  4. Runtime qualification is physical-device-first over USB/ADB per `PHYSICAL_DEVICE_TESTING_POLICY.md`; pure Kotlin/JVM logic is tested locally; no claim of universal Android compatibility from one device.
+  5. Governance standards in `ANTI_VIBE_CODING_POLICY.md`, `HUMAN_GRADE_ENGINEERING_STANDARD.md`, `CLEAN_CODE_STANDARD.md`, `ARCHITECTURE_INTEGRITY_POLICY.md`, `TECHNICAL_DEBT_POLICY.md`, `ZERO_FAKE_FEATURES_POLICY.md`, and `ZERO_COST_POLICY.md` govern future code and evidence; documentation alone is not enforcement and future code requires automated and independent checks.
+- **Consequences:** P02 must verify toolchain compatibility and foundation hygiene before any product code; P01 evidence (Git state, Actions verification, disk measurements) is recorded in continuity and the Mission 02 report.
 
 ---
 
@@ -129,14 +169,18 @@ This register records foundation-level decisions. No decision marked `PROPOSED` 
 1. **Exact value architecture:** custom rational/big-decimal core vs reviewed libraries (Apfloat, etc.) — requires license verification and performance benchmarks on target Android devices.
 2. **Symbolic engine choice:** build-vs-adopt (Symja vs custom) — license, APK size, method count, startup, cancellation behavior, and correctness all unverified.
 3. **Graphing rendering stack:** Compose Canvas vs dedicated engine — deferred to P07 after 2D correctness/budget design.
-4. **Minimum Android API / target API:** must be chosen at P02/P14 against official Google Play requirements at that time; not frozen in P00.
-5. **Default module granularity:** avoid premature module explosion; confirm at P02 with real code and build-time measurements.
+4. **Minimum Android API / target API:** must be chosen at P02/P14 against official Google Play requirements at that time; not frozen in P00/P01.
+5. **Default module granularity:** avoid premature module explosion; confirm at P02/P03 with real code and build-time measurements; education module splits (`:education:*`, `:feature:tutor`) only when justified by real trace/practice functionality.
 6. **Recognition scope:** any camera/OCR capability requires local-only technical and license validation (proprietary ML Kit vs open-source alternatives); PENDING.
-7. **Persistence engine:** Room vs DataStore vs custom file format for history/notebooks; decide with schema requirements at P02/P04.
-8. **Git hosting identity and repository name:** not created; Director decision in P01.
+7. **Persistence engine:** Room vs DataStore vs custom file format for history/notebooks/learning progress; decide with schema requirements at P02/P04/P10.
+8. **Git hosting identity and repository name:** RESOLVED — private `SuperPower-Calculator` under verified Director account `mohamedelsayedarmy95`, branch `main`; exact commit/publication/Actions evidence in continuity §L/§Q and report.
+9. **Educational trace schema and content authoring:** exact structured derivation fields beyond the mandatory envelope, rule-ID registry, English/Arabic content organization/versioning, and explanation-quality evaluation — PENDING P06/P10 design with independent review.
+10. **Practice/exam generation scope:** which problem classes allow deterministic validated generation, parameter constraints, verification of answer keys, and exam-practice presentation — PENDING P10/P11 approval.
+11. **Adaptive behavior scope:** deterministic presentation selection and local progress algorithms must be specified and tested; no opaque/LLM personalization — PENDING P10/P11.
+12. **Child/student privacy and Google Play audience classification:** families/teacher/student declarations and required safeguards must be verified against current official Play policies before any student-facing release — PENDING release privacy review.
 
 ---
 
 ## Decision Traceability
 
-Every `PROPOSED` ADR above is referenced by the roadmap phase that must ratify it: ADR-0002/0003/0004 at P01–P02; ADR-0005/0006/0009 at P03; ADR-0010 at P02/P04; ADR-0012 continuously; ADR-0013 at P10–P11; ADR-0014 at P03+; ADR-0015 before P04 UI branding.
+ADRs marked `ACCEPTED DIRECTION` authorize qualification, not product claims. Their ratifying/implementation phases are: ADR-0002/0003/0004 at P02 (module granularity) and P04+; ADR-0005/0006/0008/0009 at P03 (parameters/engines); ADR-0010 at P02/P04 (P10 for learning progress); ADR-0007/0012 continuously and at release gate G2; ADR-0013 at P10–P11; ADR-0014 at P03+; ADR-0015 before P04 UI branding; ADR-0016 at P06/P10/P11; ADR-0017 throughout and P02+ for toolchain/device evidence. ADR-0011 is executed in P01; remaining open questions must be resolved in their named phases before implementation is accepted.

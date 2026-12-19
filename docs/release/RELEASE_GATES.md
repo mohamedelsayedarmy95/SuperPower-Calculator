@@ -1,48 +1,50 @@
 # RELEASE GATES AND ANDROID RELEASE STRATEGY
 
 **Document ID:** REL-GATES-001  
-**Mission of origin:** CAL-SOVEREIGN-FOUNDATION-01  
-**Status:** Proposed release governance for future Android releases. **Current release eligibility: NOT ELIGIBLE — no Android application, build, or release artifact exists; P00 is a foundation mission, not product acceptance.**
+**Mission of origin:** CAL-SOVEREIGN-FOUNDATION-01; consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
+**Product identity:** SUPERPOWER CALCULATOR — “Calculate. Understand. Learn. Teach. Discover.”  
+**Status:** Proposed release governance for future Android releases. **Current release eligibility: NOT ELIGIBLE — no Android application, build, or release artifact exists; P00/P01 governance work is not product acceptance or release qualification.**  
+**Governing standards:** `docs/governance/` (constitution, zero-cost, anti-vibe, human-grade, clean code, architecture integrity, technical debt, zero fake features, GitHub, CI resource, sync, storage/toolchain), `docs/quality/VERIFICATION_STANDARD.md`, `docs/quality/PHYSICAL_DEVICE_TESTING_POLICY.md`, `docs/mathematics/MATHEMATICAL_CORRECTNESS_STANDARD.md`, `docs/architecture/INTELLIGENT_TUTOR_ARCHITECTURE.md`, `ADAPTIVE_EXPERIENCE_ARCHITECTURE.md`.
 
-Google Play requirements (target API level, testing-track rules for new personal developer accounts, data safety, native library page-size compatibility, billing policies, etc.) are **time-sensitive**. They were NOT fetched in this mission and must be verified from official Google Play Developer Help / Play Console policy pages at P02, P14, and P15 before any decision or declaration. No assumed requirement is frozen here.
+Google Play requirements (target API level, testing-track rules for new personal developer accounts, data safety, child/family/student audience rules, native library page-size compatibility, billing/payment policies, etc.) are **time-sensitive**. They were NOT fetched in P00/P01 and must be verified from official Google Play Developer Help / Play Console policy pages at P02, P10, P14, and P15 before any decision or declaration. No assumed requirement is frozen here. Google Play registration fees require separate explicit Director authorization; closed testing is not assumed to necessarily impose a mandatory testing fee.
 
 ---
 
 ## 1. Release Pipeline (Future, P14/P15)
 
 ```
-Verified commit (clean Git worktree, no secrets)
-  → Reproducible/traceable release build (pinned toolchain, locked/verified dependencies, SBOM)
-  → Automated test evidence (unit, contract, math oracle, property/fuzz, UI, a11y, security scans)
+Verified commit (clean Git worktree, governed branch history, no secrets/unapproved workflows)
+  → Local reproducible/traceable release build (pinned toolchain, locked/verified dependencies, SBOM)
+  → Test evidence (pure JVM unit/contract/math/property/fuzz, derivation-trace/profile invariance, Compose UI, a11y, security, physical-device USB/ADB tests, performance)
   → Independent review (Architecture Authority / GPT-6.2) + Director approval
   → Release signing (key outside repo; secure custody; Play App Signing plan if approved)
   → Signed Android App Bundle (.aab) + optional universal APK for internal verification
-  → Artifact verification (signature, manifest/permissions, no debuggable, no secrets, hash recorded)
-  → Store listing & declarations (privacy policy, Data Safety, truthful screenshots/copy)
-  → Required Play testing tracks (as applicable at that time) → production eligibility
+  → Artifact verification (signature, manifest/permissions, no debuggable, no secrets/LLM/AI models, hash recorded)
+  → Child/student privacy + Data Safety + store listing/declarations (truthful tutor/feature claims, screenshots, copy)
+  → Required Play testing tracks verified from current official rules → production eligibility
   → Director production approval → controlled rollout
 ```
 
-No release may skip gates or self-approve. Implementing agents produce evidence; independent reviewer/director accept.
+No release may skip gates, use an emulator as runtime evidence, deploy the legacy prototype, or self-approve. Implementing agents produce evidence; independent reviewer/Director accept.
 
 ---
 
 ## 2. Gate Definitions
 
-| Gate | Name | Requirements / Evidence | Current P00 Status |
+| Gate | Name | Requirements / Evidence | Current P01 Status |
 |---|---|---|---|
-| G0 | Governance & Scope Compliance | Approved mission/scope; continuity updated; no unapproved modifications; Engineering Constitution compliance; Director authorization for prior phase | P00 only; release gate chain `NOT MET` |
-| G1 | Toolchain & Build Integrity | Pinned Gradle wrapper; verified JDK/SDK/AGP/Kotlin/Compose compatibility against official docs at build time; dependency locking + Gradle dependency verification; SBOM generated; clean build from documented commands; no snapshot/dynamic deps; no unreviewed plugins (`FAIL — no Android build exists` is expected; `NOT MET`) | NOT MET (no build) |
-| G2 | Dependency & License Compliance | Every shipped dependency in register with verified license text; transitive graph reviewed; obligations/notices included; no unapproved GPL/AGPL/LGPL/proprietary/ambiguous components; no paid/metered SDK/API requiring billing; known CVE review performed; replacement/mitigation plans where applicable | NOT MET (register is candidate-only) |
-| G3 | Mathematical Correctness Qualification | Per-feature mathematical verification evidence: hand-derived/golden cases, domain/branch/assumption tests, precision/exactness labels, solver completeness semantics (`NO_SOLUTION` only when proven; non-convergence → `INCONCLUSIVE`/`RESOURCE_LIMIT`), differential oracle results with versions, precision/rounding evidence, no display-string round-trip; declared limitations documented | NOT MET (no Android product; legacy web FAILs correctness) |
-| G4 | Feature Truth Qualification (Zero Fake Features) | Audit of every visible control/menu/shortcut/mode/badge against Feature Registry: no fake buttons, no placeholder success, no unverified "verified" badges, no misleading precision/security claims, no hidden demo data, unsupported states clearly reported; help/shortcuts match actual behavior; marketing copy substantiated | NOT MET (legacy prototype has confirmed false shortcut claims & defect findings) |
-| G5 | Security Qualification | Threat model current; MASVS/MASTG current official versions reviewed with evidence; parser/input fuzzing and resource-budget tests pass; no `eval`/dynamic code; manifest audit (no `INTERNET` permission for core, no dangerous permissions, exported components minimized, `usesCleartextTraffic` false/no network config); storage validation tests; import/export validation; secrets scan clean; no debug flags/log sinks; signing key not in repo; independent security review by Architecture Authority or designated reviewer | NOT MET (no Android artifact; legacy web has open findings) |
-| G6 | Privacy & Data Safety Compliance | No telemetry/analytics/ads/trackers; no data collection beyond local user data; privacy policy accurately describes behavior; Play Data Safety declaration matches actual data flows; permission rationale; backups policy documented; no third-party network fonts/SDK phones; any future network feature separately approved and disclosed | NOT MET (no app/declarations; legacy loads external fonts) |
-| G7 | Accessibility Qualification | TalkBack/semantics, keyboard-only operation, focus order, touch targets ≥48dp, contrast (WCAG AA target), font scale 200%, reduced motion, high contrast, RTL/Arabic/bidi math validation; manual and automated evidence on device/emulator; known issues triaged | NOT MET |
-| G8 | Compatibility & Device Qualification | Tested on documented emulator/device matrix across supported API levels, portrait/landscape, phone/tablet/foldable; install/upgrade/rotation/process-death scenarios; no critical defects; native library ABIs/page-size compatibility verified per current official requirements before release | NOT MET |
-| G9 | Performance Qualification | Benchmarks for cold start, input latency, parse/eval latency, graph frame rate, memory, battery; budgets defined and met or exceptions documented; no blocking main thread; cancellation responsiveness | NOT MET |
-| G10 | Release Artifact & Signing Qualification | Signed AAB generated from clean verified commit; signature verified; versionCode/versionName correct; R8/optimization tested; no debuggable; SHA-256 artifact hash recorded; mapping file retained securely; signing keys/passwords outside repo; Google Play policy & target API requirements verified at that time from official sources | NOT MET (no keys/artifacts generated in P00) |
-| G11 | Store/Testing & Publication Eligibility | Play Console app created only under approved plan; required testing tracks completed per current rules; pre-launch report reviewed; listing/screenshots/description truthful; declarations complete; Data Safety & content rating accurate; any Google Play registration/testing fees explicitly authorized separately; Director production approval recorded | NOT MET |
+| G0 | Governance & Scope Compliance | Approved mission/scope; continuity updated; no unapproved modifications; Engineering Constitution + zero-cost/anti-vibe/architecture/debt/storage/CI policy compliance; Director authorization for prior phase; legacy findings/debt visible, no hidden debt; no unauthorized spending/installations/workflows | NOT MET for release (P01 governance baseline only) |
+| G1 | Toolchain & Build Integrity | Pinned Gradle wrapper; verified existing/reused JDK/SDK/AGP/Kotlin/Compose compatibility against official docs at build time; dependency locking + Gradle dependency verification; SBOM generated; clean local build from documented commands; no snapshot/dynamic deps; no unreviewed plugins; no shared-cache corruption or duplicate toolchains; C:/D: disk accounting | NOT MET (no build) |
+| G2 | Dependency & License Compliance | Every shipped dependency in register with verified license text; transitive graph reviewed; obligations/notices included; no unapproved GPL/AGPL/LGPL/proprietary/ambiguous components; no paid/metered SDK/API or trial/billing dependency; **no LLM/AI model weights, external AI/math/OCR APIs, paid GitHub/CI/security products, paid cloud, tracking/ads SDKs, or downloaded AI models**; known CVE review performed; replacement/mitigation plans recorded | NOT MET (register candidate-only; zero dependencies installed) |
+| G3 | Mathematical Correctness Qualification | Per-feature mathematical verification evidence: hand-derived/golden cases, domain/branch/assumption tests, precision/exactness labels, solver completeness semantics (`NO_SOLUTION` only when proven; non-convergence → `INCONCLUSIVE`/`RESOURCE_LIMIT`), differential oracle results with versions, precision/rounding evidence, no display-string round-trip; declared limitations documented; **derivation steps map to real rule-linked transformations with input/output/rule/conditions/assumptions/verification/limitations; numeric checks never labeled proofs; same input/context gives identical math and essential conditions across profiles/levels** | NOT MET (no Android product; legacy web FAILs correctness) |
+| G4 | Feature Truth Qualification (Zero Fake Features) | Audit of every visible control/menu/shortcut/mode/badge/help entry against Feature Registry: no fake buttons, placeholder success, unverified "verified" badges, misleading precision/security/AI claims, hidden demo data, or unsupported states; **Tutor modes, Teacher/Student modes, Hint/Check/Practice/Exam claims, explanation depth, alternative methods, and shortcut help match actual capabilities only; no unrestricted conversational/AI claims; no fake derivations/practice keys; profile/level conciseness never hides conditions** | NOT MET (legacy has false shortcut claims; no Android UI) |
+| G5 | Security Qualification | Threat model current (including Tutor/student threats); current official MASVS/MASTG reviewed with evidence; parser/student-input fuzzing and resource-budget tests pass; no `eval`/dynamic code; manifest audit (no `INTERNET` permission for core, no dangerous permissions, exported components minimized, `usesCleartextTraffic` absent/false); validated storage/import/progress tests; secrets scan clean; no debug flags/log sinks; signing key not in repo; no bundled/downloaded LLM/AI models; local-only progress, no external AI APIs/trackers; independent security review | NOT MET (no Android artifact; legacy web findings open) |
+| G6 | Privacy, Child/Student, & Data Safety Compliance | No telemetry/analytics/ads/trackers; no account/cloud requirement; learning profiles/progress local-only, minimal, clearable; privacy policy accurately describes behavior; Play Data Safety declaration matches data flows; backup rules documented; no third-party network fonts/SDK phones; **child/student privacy and Google Play Families/audience requirements verified from current official sources before any student-facing release; any network feature separately approved/disclosed** | NOT MET (no app/declarations; legacy loads external fonts) |
+| G7 | Accessibility Qualification | TalkBack/semantics, keyboard-only operation, focus order, touch targets ≥48dp, contrast (WCAG AA target), font scale 200%, reduced motion, high contrast, RTL/Arabic/bidi math validation, large expandable solution area/timeline semantics, bilingual EN/AR explanation parity; manual/automated evidence on physical devices | NOT MET |
+| G8 | Compatibility & Device Qualification | Tested on documented **physical Android device** matrix via USB/ADB across approved API levels, portrait/landscape, phone/tablet/foldable, rotation/process-death/upgrade; actual device identity/OS/build/ABI and commands recorded; untested classes disclosed; no emulator runtime evidence; no critical defects; native library ABIs/page-size compatibility verified per current official requirements before release | NOT MET |
+| G9 | Performance Qualification | Benchmarks for cold start, input latency, parse/eval/trace latency, graph frame rate, memory, battery, practice generation; budgets defined and met or exceptions documented; no blocking main thread; cancellation responsive; measurements recorded on named physical devices | NOT MET |
+| G10 | Release Artifact & Signing Qualification | Signed AAB generated from clean verified commit; signature verified; versionCode/versionName correct; R8/optimization tested; no debuggable; SHA-256 artifact hash recorded; mapping file retained securely; signing keys/passwords outside repo; no secrets/LLM/AI model artifacts; Google Play policy & target API requirements verified at that time from official sources | NOT MET (no keys/artifacts generated) |
+| G11 | Store/Testing & Publication Eligibility | Play Console app created only under approved plan; required testing tracks completed per current official rules; pre-launch report reviewed; listing/screenshots/description truthful about tutor/educational features (no fake AI/verification/unrestricted chat claims); declarations complete; Data Safety/child/audience/content ratings accurate; any Play registration/testing fees explicitly authorized separately; Director production approval recorded | NOT MET |
 
 ---
 
@@ -52,45 +54,53 @@ No release may skip gates or self-approve. Implementing agents produce evidence;
 - **Medium severity** security/privacy/correctness issues: must be fixed or explicitly risk-accepted with rationale before production; cannot be hidden from release notes/continuity.
 - **Low severity**: track and schedule; must not become user-facing false claims.
 - **Correctness defects** in promoted capabilities are treated as release blockers at the severity of their impact (wrong scientific/engineering results are at least High; financial/safety-relevant wrong results Critical).
+- **Educational/tutor defects:** fabricated steps, fake hints/answer keys, false verification/AI claims, profile/level-dependent math, or hidden essential conditions/uncertainty/safety limitations are release blockers (at least High; safety-relevant omission Critical). Child/student privacy violations are at least High and block release without full remediation.
 - **Zero fake features** has no waiver: a visibly fake control/claim must be removed or labeled truthfully before release.
 
 ---
 
 ## 4. Required Evidence Package at Release Candidate
 
-1. Git commit SHA (clean tree) and tagged version.
-2. Reproducible build command log; toolchain versions; SBOM/component list; dependency verification log; license/notice bundle.
-3. Unit/contract/math/property/fuzz/UI/a11y/security/device/performance reports with commands, versions, outcomes, and limitations.
-4. Feature Truth audit signed off against feature registry.
-5. Threat model update + independent security review + unresolved-risk register.
-6. Privacy policy and Data Safety declaration drafts mapped to verified data flows/permissions.
-7. Signed AAB + SHA-256; signature verification; manifest/permission dump; no-debuggable check; mapping file location.
-8. Accessibility and RTL/Arabic test evidence.
-9. Google Play requirement verification notes with access dates (official sources) for target API, testing requirements, data safety, native-library compatibility.
-10. Director approval record and continuity update.
+1. Git commit SHA (clean tree), branch/upstream verification, private repository identity, and tagged version.
+2. Local reproducible build command log; reused/pinned toolchain versions; SBOM/component list; dependency verification log; license/notice bundle; disk before/after accounting; confirmation no emulator/duplicate-toolchain/unauthorized cache changes.
+3. Unit/contract/math/property/fuzz/UI/a11y/security/**physical-device**/performance reports with commands, versions, actual device identities/API levels, outcomes, and limitations; no emulator runtime evidence.
+4. Feature Truth audit signed off against feature registry, including every Tutor/Teacher/Student mode, hint/check/practice/exam affordance, help entry, and marketing string; no fake AI/verification claims.
+5. Derivation-trace fidelity and profile/level invariance evidence: real steps/rule IDs, mandatory fields, honest `TRACE_UNAVAILABLE`, same result/context across profiles/academic levels/L0–L6, essential conditions preserved, independently verified practice/exam answer keys, English/Arabic bidi parity.
+6. Threat model update + independent security review + unresolved-risk register; no bundled/downloaded LLM models or external AI APIs.
+7. Privacy policy, child/student audience assessment, and Data Safety declaration drafts mapped to verified data flows/permissions and local-only progress; Google Play Families/audience requirements verification notes from official sources.
+8. Signed AAB + SHA-256; signature verification; manifest/permission dump; no-debuggable check; mapping file location.
+9. Accessibility and RTL/Arabic test evidence, including large solution workspace/timeline semantics.
+10. Google Play requirement verification notes with access dates (official sources) for target API, testing requirements, data safety, child/family policies, and native-library compatibility.
+11. CI/Actions governance evidence: no unauthorized workflow/run; any approved CI adheres to `CI_RESOURCE_GOVERNANCE.md`; zero unauthorized spending.
+12. Director approval record and continuity update.
 
 ---
 
 ## 5. Prohibited Actions (Current and General)
 
-- No release signing key generation, no production AAB, no Play Console publication, no billing profile, no cloud infrastructure, no paid service activation in P00 (or any phase without explicit Director authorization).
+- No release signing key generation, no production AAB, no Play Console publication, no billing profile, no cloud infrastructure, no paid service activation, no bundled/downloaded AI/LLM model, no workflow or Actions run in P00/P01, and none in any phase without explicit Director authorization.
 - No committing keystores, passwords, tokens, `local.properties`, or secrets to Git or documentation.
-- No shipping debug builds, no hidden telemetry/analytics, no fake "Verified"/"Certified" badges.
-- No claiming safety-critical engineering certification or live currency rates without verified basis.
-- No force push/history rewrite or bypassing independent review.
+- No shipping debug builds, hidden telemetry/analytics, fake "Verified"/"Certified" badges, fabricated tutor derivations, fake answer keys, or unrestricted conversational/AI claims.
+- No claiming safety-critical engineering certification, official exam equivalence, or live currency rates without verified basis.
+- No force push/history rewrite, destructive reset/clean, automatic stash, or bypassing independent review.
+- No deploying/ enabling GitHub Pages for the legacy prototype, no emulator as release evidence, no duplicating toolchains/caches or installing emulators/AVDs/system images, no unauthorized CI or paid GitHub security products.
+- No assuming closed testing requires a fee; verify current official Play rules, and obtain separate Director approval for any registration/testing cost.
 - No storing another agent's unverified work as accepted; all claims must be evidenced.
 
 ---
 
-## 6. Current Gate Evaluation Summary (P00)
+## 6. Current Gate Evaluation Summary (P01, 2026-12-19)
 
 | Item | Evaluation |
 |---|---|
-| Product release eligibility | **NOT ELIGIBLE** — no Android application exists |
-| Foundation mission completion | Intended `COMPLETE` upon preservation/doc verification (see final report), pending Director acceptance |
-| Legacy web prototype readiness | **NOT RELEASE-READY** — critical correctness defects, stored XSS sink, false advertised shortcuts, placeholder service worker, external network fonts, no tests |
-| Unresolved known critical/high security vulnerabilities in a shippable Android artifact | None exist because no artifact exists; legacy web findings are documented and must not be ported |
-| Spending / financial commitments | None made; Google Play registration/testing fees not authorized, not estimated here (amounts change; verify official Play Console at P14/P15) |
+| Product release eligibility | **NOT ELIGIBLE** — no Android application, build, or release artifact exists |
+| P00 foundation | Delivered; provisional architectural acceptance; independent repository inspection pending |
+| P01 repository/governance | `COMPLETE` within Mission 02 scope pending independent inspection/acceptance; actual commit/GitHub/Actions/disk evidence in Mission 02 report and continuity (§ artifact execution state; report is the record of what was verified) |
+| Legacy web prototype classification | **LEGACY REFERENCE PROTOTYPE — NON-PRODUCTION — NOT RELEASE QUALIFIED** — critical correctness defects, stored XSS sink, false advertised shortcuts, placeholder service worker, external network fonts, no tests; preserved byte-identical, not deployed, all findings open |
+| Unresolved known critical/high security vulnerabilities in a shippable Android artifact | None exist because no artifact exists; legacy web findings remain open in the quarantine prototype and must never be ported |
+| Tutor/educational/adaptive capabilities | `PLANNED` only (Feature Registry F-126–F-140); no implementation or release evidence |
+| Spending / financial commitments | Zero made; no paid service/SDK/API/GitHub product; Google Play registration/testing fees not authorized or estimated here (amounts/policies change; verify official Play Console at P14/P15) |
 | Signing keys / AAB | Not generated |
+| GitHub Actions workflows/runs | Zero workflows; zero runs; repository-level Actions state recorded in continuity/report |
 
-Acceptance of the foundation mission does not approve any release, dependency, architecture option, or spending. Separate Director decisions are listed in the final report.
+Acceptance of the foundation or repository-governance missions does not approve any release, dependency, architecture implementation-phase choice, or spending. Separate Director decisions are listed in the final reports and continuity.

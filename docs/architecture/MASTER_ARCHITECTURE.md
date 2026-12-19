@@ -1,10 +1,11 @@
-# MASTER ARCHITECTURE — CALCULATOR / CALCURA
+# MASTER ARCHITECTURE — SUPERPOWER CALCULATOR
 
 **Document ID:** ARCH-MASTER-001  
-**Mission:** CAL-SOVEREIGN-FOUNDATION-01  
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01; consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
 **Date:** 2026-12-19  
-**Status:** PROPOSED TARGET ARCHITECTURE — foundation specification only. No Android application, Gradle module, or runtime dependency has been created.  
+**Status:** PROPOSED TARGET ARCHITECTURE — Director-approved direction for subsequent technical qualification. No Android application, Gradle module, or runtime dependency exists.  
 **Authorities:** Project Director (product and final decision), GPT-6.2 (Architecture Authority / independent review)  
+**Product identity:** SUPERPOWER CALCULATOR — “Calculate. Understand. Learn. Teach. Discover.”  
 **Implementing agent of record for this document:** DeepSeek (OpenCode)
 
 ---
@@ -13,9 +14,11 @@
 
 This document specifies the target architecture for a native Android-first scientific computing platform. It is deliberately a specification, not an implementation. Its purpose is to make the next missions (P01–P04) bounded, testable, and safe, and to prevent repeating the structural defects verified in the existing web prototype.
 
-The existing workspace `D:\Job\calculator` contains only a browser prototype (`index.html`, `styles.css`, `app.js`) and a standalone Python arithmetic script (`Untitled-1.py`). The audit in `docs/audits/INITIAL_BASELINE_AUDIT.md` found critical state/correctness defects, no expression parser, untruthful keyboard shortcuts, unsafe DOM insertion from stored history results, and a missing service worker. The target architecture therefore replaces the computation core entirely while preserving user-owned legacy files in place until an approved migration.
+The existing legacy files (`index.html`, `styles.css`, `app.js`, `Untitled-1.py`) are classified **LEGACY REFERENCE PROTOTYPE — NON-PRODUCTION — NOT RELEASE QUALIFIED** and are preserved byte-identical at the repository root (`docs/continuity/CALCULATOR_CONTINUE_CHAT.md` §D). The audit in `docs/audits/INITIAL_BASELINE_AUDIT.md` found critical state/correctness defects, no expression parser, untruthful keyboard shortcuts, unsafe DOM insertion from stored history results, and a missing service worker. The target architecture replaces the computation core entirely and must not adapt, wrap, or redeploy legacy logic.
 
-**What this document does not authorize:** creating modules, adding dependencies, writing Android code, initializing Git, or spending money. Those require separate Director-approved missions.
+Approved target direction (for technical qualification, not implementation): native Android, Kotlin, Jetpack Compose, modular monolith, pragmatic Clean Architecture, unidirectional data flow, immutable UI state, pure Kotlin/JVM math kernel, explicit mathematical domain contracts, offline-first local computation, local persistence, and no mandatory backend/account/cloud or `INTERNET` permission for core. Specific libraries, module boundaries, persistence technology, CAS engine, Android API levels, and build versions remain pending evidence-based decisions. Binding architecture rules are in `docs/governance/ARCHITECTURE_INTEGRITY_POLICY.md`; educational architecture is in `INTELLIGENT_TUTOR_ARCHITECTURE.md` and `ADAPTIVE_EXPERIENCE_ARCHITECTURE.md`.
+
+**What this document does not authorize:** creating modules, adding dependencies, writing Android code, enabling paid infrastructure, triggering CI, or starting P02. Those require separate Director-approved missions.
 
 ---
 
@@ -28,9 +31,11 @@ The existing workspace `D:\Job\calculator` contains only a browser prototype (`i
 | Zero fake features and evidence integrity | Engine capabilities are registered with verified status; UI renders only qualified capabilities or clearly labeled unsupported states |
 | Offline computation, zero recurring cost | No mandatory backend, account, internet permission, telemetry, ads, or paid SDK for core functionality |
 | Privacy and security by design | Minimal permissions, private local storage, validated persistence, no dynamic code execution, bounded parsing, no network by default |
-| Premium UX, accessibility, i18n | Compose design system with tokens, TalkBack/keyboard support, English/Arabic + RTL/Unicode math layout readiness, responsive tablets/foldables |
+| High-craft accessible UX, i18n | Compose design system with tokens, TalkBack/keyboard support, English/Arabic + RTL/Unicode math layout readiness, responsive phones/tablets/foldables |
 | Long-term maintainability | Modular monolith, unidirectional data flow, immutable state, explicit contracts, module boundaries introduced only when justified |
 | Resource safety on mobile | Budget-aware execution, cancellation, bounded recursion/iterations, worker isolation where cancellation is unreliable |
+| Intelligent tutoring and adaptive experience | First-class educational layer consuming verified engine traces; no separate competing math engine per profile/level; truthful rule-linked derivations only |
+| Zero additional cost and device-first quality | Local deterministic computation; no paid APIs/AI/OCR/cloud; physical Android devices over USB/ADB rather than emulators |
 
 ---
 
@@ -68,6 +73,8 @@ The existing workspace `D:\Job\calculator` contains only a browser prototype (`i
 
 No server component exists. No cloud database, sync service, AI API, or paid API is part of this architecture. Optional future capabilities (local OCR, unit data updates) must remain local or explicitly user-initiated and Director-approved; none are assumed.
 
+**Educational subsystem boundary (planned):** `Mathematical Kernel → Problem Classification → Solution Strategy → Structured Mathematical Derivation → Verification Engine → Educational Explanation Engine → Adaptive Presentation`. The kernel, classification, strategy, derivation, and verification stages are pure Kotlin/JVM domain concerns; explanation formatting and adaptive surfaces are presentation concerns. Explanation consumes real structured traces and never alters or invents mathematics (`INTELLIGENT_TUTOR_ARCHITECTURE.md`).
+
 ---
 
 ## 4. Layer and Dependency Rules
@@ -79,6 +86,8 @@ No server component exists. No cloud database, sync service, AI API, or paid API
 5. **Module creation rule:** do not create empty modules to match a diagram. Introduce a module when it owns real functionality, has independent tests, or establishes a necessary dependency boundary. For P02/P03 the expected minimal set is small (see §5).
 6. **Display/formatting is pure presentation.** Numeric values are never round-tripped through formatted strings (directly prevents audit finding C-01).
 7. A mathematical "capability registry" (internal metadata) enumerates what the parser and engines support with verification status; the UI must not expose unsupported operations as if functional.
+8. **Single authoritative result per input/context.** User profile, academic level, and explanation preference select presentation and explanation depth only. They never select or create a competing mathematical engine, alter correctness, or hide essential domain/assumption/uncertainty/safety conditions.
+9. **No hidden AI or network dependency.** Educational explanations, hints, practice generation, and adaptive behavior must be deterministic local features backed by kernel/trace/rule data. No LLM, external AI API, model download, tracker, or account is part of any layer.
 
 ---
 
@@ -102,10 +111,13 @@ Names are provisional pending Architecture Authority approval. Every item below 
 | `:feature:history` | Android library/feature | Editable history with undo/redo, persistence, recall into expression | P04 |
 | `:feature:graphing` | Android library/feature | 2D/3D graph lab, sampling budgets, rendering (P07+) | P07 |
 | `:feature:notebook` | Android library/feature | Reproducible notebook entries, replay, export/import | P10 |
-| `:data:persistence` | Android library | Room/DataStore-backed validated storage implementing domain repositories | P02/P04 |
-| `:platform:*` | Android library | Thin adapters (clipboard, file export, optional local recognition) | when needed |
+| `:education:contracts` | Pure Kotlin/JVM | Planned educational contracts: structured derivation step fields, strategy/rule IDs, practice blueprint/answer-key verification records, learning-progress interfaces | P10 (only when real code exists) |
+| `:education:explain` | Pure Kotlin/JVM | Planned deterministic classification/strategy-record/explanation selection and practice generation from kernel traces; no LLM, no external API | P10–P11 (split only if real code justifies) |
+| `:feature:tutor` | Android library/feature | Planned Tutor/learning workspace: large solution area, scrollable timeline, expandable steps, modes, Teacher/Student presentation, local progress | P10 (after trace foundations) |
+| `:data:persistence` | Android library | Room/DataStore-backed validated storage implementing domain repositories, including optional local learning preferences/progress | P02/P04; learning P10 |
+| `:platform:*` | Android library | Thin adapters (clipboard, file export, optional local recognition, optional local platform TTS) | when needed |
 
-Anti-goals: no module per screen; no separate module for a single function; no microservices; no remote API layer; no analytics/telemetry modules.
+Anti-goals: no module per screen; no separate module for a single function; no microservices; no remote API layer; no analytics/telemetry/AI-model modules. No listed module is created by this document; candidate education modules are introduced only when their phase is approved and real functionality justifies them.
 
 ---
 
@@ -142,17 +154,28 @@ Engine selection must never silently downgrade correctness expectations: if an e
 - **Uncertainty** attached where user provides measurement uncertainty or statistical estimate.
 - **Undefined/NaN/Infinity** are explicit result states, never silently formatted as numbers.
 
+### 6.2 Educational and Adaptive Extension (Planned, Normative Direction)
+
+The educational pipeline is `Mathematical Kernel → Problem Classification → Solution Strategy → Structured Mathematical Derivation → Verification Engine → Educational Explanation Engine → Adaptive Presentation` (`docs/architecture/INTELLIGENT_TUTOR_ARCHITECTURE.md`).
+
+- Every derivation transformation identifies its **input, output, transformation rule, required conditions, assumptions, verification status, and limitations**. Derivations are emitted during actual solving, never reconstructed as fictional prose from a final numeric answer.
+- Numerical sampling or substitution residuals are never labeled formal proof. Unsupported trace depth is returned as unavailable/limited rather than invented.
+- `Problem Classification` and `Solution Strategy` are deterministic, bounded, rule-backed services over the same kernel/context. They do not create parallel mathematical engines.
+- **Three independent presentation dimensions** (`docs/architecture/ADAPTIVE_EXPERIENCE_ARCHITECTURE.md`): user profile (Everyday, Student, Teacher, University, Engineer, Scientist, Programmer, Custom), academic level (Elementary, Preparatory/Middle, Secondary, Undergraduate, Postgraduate, Advanced, Custom), and explanation preference L0–L6.
+- Same input and mathematical context produces consistent mathematical results across all profiles/levels. Shorter presentations omit depth, never essential domain, branch, assumption, uncertainty, unit, or safety conditions. Unimplemented depth/features are not rendered as working surfaces.
+
 ---
 
 ## 7. Presentation and Interaction Architecture
 
 - **Jetpack Compose**, single-Activity app, unidirectional data flow: UI emits intents → ViewModel/use-case layer → immutable `UiState` → Compose renders. No mutable global singleton state like `State.currentInput`.
-- **Modes** (interface complexity is progressive): Everyday, Scientific, Professional/Research, Learning, Programmer, Physics/Engineering Lab, Scientific Notebook. Mode controls visible tool surfaces, not hidden capability claims. Features absent from a phase are not rendered as fake controls.
+- **Modes** (interface complexity is progressive): Everyday, Scientific, Professional/Research, Learning, Programmer, Physics/Engineering Lab, Scientific Notebook, plus planned Tutor **Teacher Mode** and **Student Mode**. Mode controls visible tool surfaces and defaults, not hidden capability claims. Features absent from a phase are not rendered as fake controls; profiles are not security roles.
+- **Tutor workspace (planned P10):** large expandable/full-screen solution area, scrollable solution timeline, structured notation, expandable rule-linked steps with reasons/rule references/assumptions/conditions/verification, alternative methods where genuinely supported, relevant verified graphs, student-entered step checking, hints, local practice/exam-practice generation, and English/Arabic explanations. Planned presentation modes: Quick Answer, Step-by-Step, Deep Explanation, Interactive Teacher, Hint Mode, Check My Solution, Multiple Methods, Visual Learning, Practice Mode, Exam Practice Mode. All are roadmap items only (`docs/features/FEATURE_REGISTRY.md`).
 - **Structured expression editing**: expression model/AST-backed editor with cursor-aware tokens, not a plain string with fragile substring parsing on each key.
 - **Layout/Design System**: design tokens derived only after Director approval of branding; light, dark, optional AMOLED; responsive for compact/medium/expanded widths, foldables, tablets, portrait/landscape; restrained animation with `prefers-reduced-motion` equivalent (Android animator duration scale / accessibility settings respected).
 - **Accessibility**: minimum touch targets ≥ 48dp, semantic roles for all controls, TalkBack labels (concise, localized, not raw symbols alone), focus order, keyboard navigation on external keyboards, live-region equivalents for result announcements, high-contrast support, no reliance on color alone, scalable fonts, test requirements in `docs/quality/VERIFICATION_STANDARD.md`.
 - **Internationalization**: no hardcoded user strings in composables; resource-based localization; English + Arabic initially targeted per Director order, with RTL layout mirroring and bidirectional isolation for mathematical spans (Unicode isolates/algorithmically tested rendering); number/format input parsing aware of locale decimal separators and Unicode digits where approved.
-- **No redesign of existing web prototype in P00**; native design system starts in P04.
+- **No redesign or movement of the legacy web prototype in P00/P01**; native design system starts in P04, Tutor workspace in P10. Legacy files stay byte-preserved at root and are not enabled on GitHub Pages or any deployment.
 
 ---
 
@@ -164,6 +187,7 @@ Engine selection must never silently downgrade correctness expectations: if an e
 - History supports view, recall (as exact value or expression reference — never re-parsed display string), edit, delete, undo/redo, clear-all; retention cap configurable; timestamps stored in UTC.
 - Sensitive content: expressions/notes may be personal; no logging of expression content; Android backup rules explicitly reviewed; no signing keys or secrets in app storage or repo.
 - Future notebook/export formats require versioned schema + validation (ADR-0013).
+- Planned adaptive settings and learning progress are stored **locally only** by default (profile, academic level, explanation preference, practice history/progress). No account, cloud sync, tracker, telemetry, or external AI API is required or permitted. Child/student privacy and Google Play audience declarations must be evaluated before any release; stored preferences are validated like all other persisted state.
 
 ---
 
@@ -180,8 +204,9 @@ Normative parameters are set at P03 but must include:
 | Wall-clock deadline | Per computation, enforced cooperatively | `CANCELLED` (user) or `RESOURCE_LIMIT` (budget) |
 | Memory ceiling | Per request where measurable | Safe failure; worker isolation if engine can't cancel |
 | Concurrency limit | Heavy jobs serialized/limited | Queue/reject with clear state |
+| Educational generation limits | Classification, explanation selection, hint/practice generation, exercise validation | Deterministic bounded output; no unbounded generation, no fabricated fallback; `RESOURCE_LIMIT`/unavailable message |
 
-UI behavior: long computations run off the main thread with cancellation; timeout never triggers unannounced destructive reset (the web prototype silently calls `clearAll()` 1.5 s after errors, erasing user work).
+UI behavior: long computations run off the main thread with cancellation; timeout never triggers unannounced destructive reset (the web prototype silently calls `clearAll()` 1.5 s after errors, erasing user work). Adaptive presentation never starts unbounded or hidden computation; it formats/selects from bounded kernel and trace results.
 
 ---
 
@@ -197,6 +222,7 @@ Detailed threat model: `docs/security/THREAT_MODEL.md`; baseline: `docs/security
 - **Input validation**: all external data (text, files, clipboard, future camera images, storage reads) bounded and validated before parsing.
 - **Logging/privacy**: no sensitive expression content in logs or crash reports; no telemetry; privacy policy & Google Play Data Safety declarations must match actual behavior when release is prepared.
 - **Cryptography**: no custom crypto; none needed for local calculator core; if notebook encryption is ever added it must use platform/audited primitives under a dedicated approved mission.
+- **Educational/adaptive privacy**: learning profiles/progress stay local; no accounts, trackers, telemetry, or external AI APIs; no LLM/Nemotron/DeepSeek orchestration or model files are bundled or downloaded; practice answer keys come from verified deterministic computation. Child/student privacy and Google Play audience requirements are evaluated before any student-facing release (`docs/security/THREAT_MODEL.md` §3.4).
 
 ---
 
@@ -208,21 +234,24 @@ Baseline inventory (P00 evidence, not modifications):
 - Android Studio `2025.3.4` installed; Gradle wrapper distribution 9.4.1 cached in user profile; `gradle`/`gradlew`/`kotlinc` not on PATH; Git 2.54.0; Node 24.15.0; npm 11.12.1; Python 3.15.2; GitHub CLI installed.
 
 Target build principles (to execute in P02/P03 after approval):
-- Gradle wrapper pinned and committed at P01/P02; Kotlin/AGP/Compose versions selected at P02 from verified compatibility with installed SDK/JDK and official release documentation (not guessed here).
+- P01 establishes the private Git baseline and project-local hygiene attributes without installing or upgrading toolchain components; no workflow files or Actions execution.
+- Gradle wrapper pinned and committed at P02; Kotlin/AGP/Compose versions selected at P02 from verified compatibility with installed SDK/JDK and official release documentation (not guessed here).
 - Version catalog; dependency locking; dependency verification metadata; no snapshot dependencies; reproducible build flags evaluated.
-- CI-free local verification possible at first; if any hosted CI is considered later it must be free-tier compatible with no financial commitment and no required paid minutes (not approved now).
-- Static analysis/formatting tool choices pending license verification and no installation in P00.
+- Reuse existing cached Gradle distribution `9.4.1`, installed Temurin JDK 17.0.18, Android Studio 2025.3.4, and SDK at `D:\Development\Android\Sdk` where verified compatible; do not duplicate installations or modify shared caches.
+- Local JVM tests are primary for math logic; Android runtime verification uses physical devices over USB/ADB. **Do not install/run emulators, create AVDs, or download system images** (`STORAGE_AND_TOOLCHAIN_POLICY.md`, `PHYSICAL_DEVICE_TESTING_POLICY.md`).
+- CI-free local verification is the default. Any future CI requires explicit mission approval and must meet `CI_RESOURCE_GOVERNANCE.md` (manual/batched/zero unauthorized spending). No workflow exists in P01 and repository Actions are disabled where permitted.
+- Static analysis/formatting tool choices pending license verification and no installation in P00/P01.
 
 ---
 
 ## 12. Relationship to Existing Web Prototype and Migration Strategy
 
-The legacy prototype is **not** wrapped in a WebView and **not** modified in P00. Migration is capability-driven:
+The legacy prototype is **LEGACY REFERENCE PROTOTYPE — NON-PRODUCTION — NOT RELEASE QUALIFIED**. It is not wrapped in a WebView, deployed, or modified. Migration is capability-driven:
 
-1. **Preserve** original four files in place (hashes recorded; no edits).
+1. **Preserve** original four files in place byte-for-byte (SHA-256 identities recorded; no edits, renames, or line-ending normalization; `.gitattributes` marks them `-text`).
 2. **Reuse intent, not implementation:** design tokens/visual direction, interaction inventory (keypad layout, history panel, status/toast concepts, light/dark theme, responsive breakpoints), and the audit's defect list as negative test fixtures. Rebuild in Compose only after P04 design-system mission.
 3. **Do not port:** direct string state, display-string re-parsing, manual `innerHTML` rendering, localStorage schema, unverified shortcuts, placeholder service worker, global mutable state.
-4. **Archive plan (P01/P02, pending Director):** keep prototype files at repository root initially or relocate into a documented `legacy/web-prototype/` folder only after explicit approval and a hash-verified move commit. No files will be renamed during P00.
+4. **Future disposition (requires explicit Director approval):** legacy files remain at repository root in P01; relocation to an archive directory, remediation, or retirement requires a separate hash-verified mission. No GitHub Pages, public deployment, or product representation of the prototype is authorized.
 5. **Standalone Python script:** not imported by the web app and not part of target runtime; preserve as-is; may serve only as a tiny reference example; not a dependency.
 
 ---
@@ -231,7 +260,7 @@ The legacy prototype is **not** wrapped in a WebView and **not** modified in P00
 
 See `docs/quality/VERIFICATION_STANDARD.md` and `docs/mathematics/MATHEMATICAL_CORRECTNESS_STANDARD.md`.
 
-- Multi-layer test strategy: pure unit tests for lexer/parser/engines; contract tests; property-based/metamorphic tests; differential tests against independent oracles; golden cases with hand-derived answers; fuzz tests for parser and persistence; resource-exhaustion tests; UI/Compose tests; accessibility checks (TalkBack, switch access, large font); device/emulator matrix; performance benchmarks; release artifact verification.
+- Multi-layer test strategy: pure JVM unit tests for lexer/parser/engines/educational trace logic; contract tests; property-based/metamorphic tests; differential tests against independent oracles; golden cases with hand-derived answers; fuzz tests for parser and persistence; resource-exhaustion tests; UI/Compose tests; accessibility checks (TalkBack, switch access, large font); **physical-device** compatibility/performance matrix over USB/ADB (no emulators); release artifact verification. Tutor/adaptive checks must verify rule-linked trace fidelity, profile/level result consistency, bilingual/RTL presentations, no omitted essential conditions at concise levels, and independently verified practice answer keys.
 - Verification status is recorded per feature with explicit oracle and limitations. No "self-consistency" tests masquerading as correctness.
 - A feature cannot be `VERIFIED` from compilation or source inspection alone; status definitions live in `docs/features/FEATURE_REGISTRY.md` and `docs/quality/VERIFICATION_STANDARD.md`.
 
@@ -249,6 +278,11 @@ See `docs/quality/VERIFICATION_STANDARD.md` and `docs/mathematics/MATHEMATICAL_C
 | AR-06 | Google Play policies, target API, data safety, testing requirements change over time | Must be re-verified from official sources at P02/P14/P15; not frozen here |
 | AR-07 | "World-class" claims cannot be made without comparative usability testing | Future research/benchmarking mission; no superiority claims now |
 | AR-08 | Unit/constant data provenance (BIPM/NIST) needs versioned datasets and license/attribution review | PENDING P08 |
+| AR-09 | Explanations can drift from real engine steps or overclaim depth; option/choice of wording is not mathematical truth | PENDING P06/P10 trace schema, rule-linked explanation tests, zero-fake-feature audit; numeric checks never labeled proofs |
+| AR-10 | Adaptive profiles/levels (L0–L6) could accidentally hide conditions or create profile-specific math | Architectural invariant + tests enforce identical result/context and mandatory essential-information envelope at every level |
+| AR-11 | Student/teacher data and child privacy obligations; Play audience/families requirements time-sensitive | Local-only progress, no accounts/trackers/telemetry/external AI; dedicated privacy review and official Play policy verification before any student-facing release |
+| AR-12 | Local practice generation could produce invalid exercises or wrong answer keys | Deterministic bounded generators with validated parameters, independent answer-key verification, resource budgets, and explicit unsupported scopes |
+| AR-13 | Toolchain compatibility and physical-device availability unverified for P02; emulator absent by policy | P02 dedicated toolchain qualification; physical USB/ADB devices required for runtime evidence; no installations or emulators in P01 |
 
 ---
 

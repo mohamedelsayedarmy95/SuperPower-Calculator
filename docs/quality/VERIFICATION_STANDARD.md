@@ -1,8 +1,8 @@
 # VERIFICATION AND QUALITY STANDARD
 
 **Document ID:** QUAL-STD-001  
-**Mission:** CAL-SOVEREIGN-FOUNDATION-01  
-**Status:** Normative quality strategy + record of actual P00 verification evidence and limitations.
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01; Mission 02 verification/repository/device/education requirements consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
+**Status:** Normative quality strategy + record of actual P00/P01 verification evidence and limitations. Binding companion: `docs/quality/PHYSICAL_DEVICE_TESTING_POLICY.md`.
 
 ---
 
@@ -31,14 +31,15 @@
 | Numerical stability tests | Ill-conditioned polynomials, cancellation, convergence boundaries, singular matrices, limits, improper integrals | Curated numeric stress corpus + residual/error tolerance assertions | Stability report with tolerances |
 | Domain validation tests | Real vs complex modes, branch cuts, division by zero, `tan(90°)`, `log(0)`, `asin(2)`, incompatible units, extraneous roots | Structured test matrix from correctness standard §3 | Every domain rule mapped to test |
 | Precision tests | Exactness labels, significant figures, rounding modes, very large/small values, subnormals, `-0`, chained full-precision state | Exact decimal/rational oracle comparisons; no display round-trip | Evidence that formatted display never feeds numeric state |
-| Resource exhaustion / budget tests | Deep nesting, giant token counts, high precision, max iterations, wall-clock timeouts, cancellation mid-computation, concurrency | Unit + instrumentation; time/memory bounds; assert `RESOURCE_LIMIT`/`CANCELLED`, no crash/UI freeze/corruption | Timing/memory logs on representative hardware/emulator |
+| Resource exhaustion / budget tests | Deep nesting, giant token counts, high precision, max iterations, wall-clock timeouts, cancellation mid-computation, concurrency | Unit + instrumentation; time/memory bounds; assert `RESOURCE_LIMIT`/`CANCELLED`, no crash/UI freeze/corruption | Timing/memory logs on representative **physical** hardware (no emulators) |
 | Security tests | Parser fuzzing (dictionary, grammar-aware, random bytes/Unicode), persistence/import malformed data, DOM/UI injection strings, permission/manifest checks, exported-component check, no-eval static scan | Fuzz harness + static grep/build inspection + manifest merger report | Reproducible commands and reports (P12 gate) |
 | Fuzz testing | Expression parser, formatter, notebook import, state machines | Continuous fuzz corpus; seeded runs with time limit; crash/hang triage | Corpus growth + clean runs with recorded duration |
-| UI tests | Compose semantics: keypad input, chaining, unary-after-operator, history recall, theme, dialogs, error states, clipboard feedback | Compose testing APIs (license verification at P02/P04); emulator/device | Test recordings/screenshots where relevant + assertions |
-| Accessibility tests | TalkBack announcements, semantics tree, minimum touch targets, contrast (WCAG AA target), font scale 200%, RTL/Arabic, keyboard navigation, switch access | Android Accessibility Scanner/Espresso accessibility checks/TalkBack manual scripts | Manual/automated results per screen; unresolved issues tracked |
-| Device / compatibility tests | API-level matrix, portrait/landscape, tablets/foldables, small screens, low-memory behavior, process death | Emulator + available physical devices; exact matrix depends on minSdk chosen at P02 | Device test log with OS/build/hardware |
-| Performance benchmarks | Cold start, keypad latency, parsing/evaluation latency, graph frame rate, memory footprint, large-history load | Macrobenchmark/microbenchmark candidates (licensing pending); release build | Baseline numbers vs budgets; regressions tracked |
+| UI tests | Compose semantics: keypad input, chaining, unary-after-operator, history recall, theme, dialogs, error states, clipboard feedback | Compose testing APIs (license verification at P02/P04); **physical device over USB/ADB** | Test recordings/screenshots where relevant + assertions; device identity/API recorded; emulator tests are not accepted |
+| Accessibility tests | TalkBack announcements, semantics tree, minimum touch targets, contrast (WCAG AA target), font scale 200%, RTL/Arabic, keyboard navigation, switch access | Android Accessibility Scanner/Espresso accessibility checks/TalkBack manual scripts | Manual/automated results per screen and physical device; unresolved issues tracked |
+| Device / compatibility tests | API-level matrix, portrait/landscape, tablets/foldables, small screens, low-memory behavior, process death | **Physical Android devices only via USB/ADB** per `PHYSICAL_DEVICE_TESTING_POLICY.md`; exact matrix depends on approved devices and minSdk chosen at P02; no emulator creation/execution or system-image downloads | Device test log with actual device identity, OS/build, hardware, commands, pass/fail, and untested device classes; never claim universal compatibility |
+| Performance benchmarks | Cold start, keypad latency, parsing/evaluation latency, graph frame rate, memory footprint, large-history load | Macrobenchmark/microbenchmark candidates (licensing pending); release build on physical devices | Baseline numbers vs budgets on named devices; regressions tracked |
 | Regression tests | Every fixed defect (e.g., all P00 audit cases) becomes an automated regression test | Persistent test suite | Traceability from finding ID → test ID |
+| Tutor/educational verification | Rule-linked derivation fidelity, profile/level invariance, essential-condition preservation, hints/student-check correctness, practice answer keys, bilingual RTL | Pure JVM trace/explanation/practice tests (once P06/P10 implemented) + physical-device Compose/accessibility tests | Actual step-to-rule comparison, profile/level matrix, negative/unsupported cases, independent answer-key evidence, EN/AR parity; no LLM/fake explanation accepted |
 | Release artifact verification | Signed AAB/APK inspection, manifest/permissions, checksums, reproducibility assessment, install/launch smoke on clean device, R8 mapping retention | Build tools + apksigner/apkanalyzer/bundletool if pre-installed or approved free tooling (verify availability/license) | Release checklist signed off by independent reviewer |
 
 No specific library is approved by appearing in this table; dependency approvals follow `docs/dependencies/DEPENDENCY_AND_LICENSE_REGISTER.md`.
@@ -130,6 +131,18 @@ Environment: Windows workspace `D:\Job\calculator`; PowerShell; Git 2.54.0.windo
 
 **Harness location note:** the harness and `results.json` are in the OS temp directory and are not project deliverables or versioned artifacts. Commands/inputs are fully documented above and in audit §5 so they can be recreated; temporary files may be purged by the OS.
 
+### 5.2 Mission CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01) Actual Verification Log (2026-12-19)
+
+Environment: Windows workspace `D:\Job\calculator`; PowerShell; Git 2.54.0.windows.1; GitHub CLI 2.104.0; preinstalled JDK 17.0.18/Node/Python not modified. No dependency/tool installed; no Android build/test exists.
+
+| # | Check | Command / Method | Result | Evidence / Limitations |
+|---|---|---|---|---|
+| W-01 | Pre-write baseline integrity | SHA-256/size plus LF/CRLF counts on four original files | `PASS` — sizes/hashes match P00 exactly; all LF-only (973/234/1,566/18 LF, 0 CRLF) | Re-verified against §5/audit |
+| W-02 | Local Git state before init | `git rev-parse --is-inside-work-tree` and parent check | `PASS` — not a repository and not inside one; safe to initialize | No prior history overwritten |
+| W-03 | Initial baseline commit | `git init -b main`; project-local config; select baseline files + P00 docs + `.gitignore`/`.gitattributes`; staged list and secret-pattern scan; `git commit` | `PASS` — commit `0ab56143cccc8a0ae09fcb85587c49229f2dbe36`; 21 files; staged secret scan no high-confidence pattern hits | Commit contains legacy files, 15 P00 docs, `.gitignore`, `.gitattributes`; no workflows/dependencies/caches/keys |
+| W-04 | Committed blob preservation | `git cat-file blob HEAD:<file>` SHA-256/length/line-ending comparison vs disk | `PASS` — all four blob SHA-256 hashes equal disk/P00 hashes; byte sizes equal; 0 CRLF | Byte-level comparison of committed blob streams |
+| W-05 | P01 documentation/staged-content/GitHub/Actions/disk checks | Required final verification commands after staging governance/report and publishing | Recorded in `docs/reports/CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02-REPORT.md` and continuity §L/§Q | Final report contains actual outputs; no unverified result substituted |
+
 ---
 
 ## 6. Required Evidence Per Future Feature
@@ -140,17 +153,29 @@ Before marking any Android feature `VERIFIED`, the record must include:
 2. Test IDs with commands and pass/fail outputs (unit + contract + relevant integration/UI/device/a11y).
 3. Mathematical oracle/derivation for expected values; tolerances; assumptions tested.
 4. Negative/boundary/security/resource tests.
-5. Runtime environment (device/emulator API level, font scale, locale, RTL).
+5. Runtime environment: actual physical-device identity (manufacturer/model/hardware/ABI), Android release/API level/build fingerprint, locale, font scale, RTL state, connection/ADB command, and untested device classes. No emulator run counts as device evidence.
 6. Known limitations and explicit unsupported cases.
 7. Independent review sign-off (Architecture Authority/Director) for release-facing claims.
 
+### 6.1 Educational/Tutor Qualification Evidence (P06/P10/P11)
+
+Before any tutor/adaptive capability becomes `VERIFIED`, evidence must show: each displayed step maps to a real rule-linked derivation record with mandatory fields; `TRACE_UNAVAILABLE`/limitations are honest; alternate methods are genuinely implemented/verified; a matrix over user profiles/academic levels/L0–L6 gives identical mathematical results and essential conditions; concise presentations do not omit domain/assumption/uncertainty/safety notes; hint/check-my-solution negative cases behave truthfully; local practice/exam items have independently verified answer keys and validated parameters; English/Arabic RTL/bidi parity is tested; local-only progress/privacy and no-LLM/no-external-AI/no-telemetry checks are evidenced; child/student privacy/Play audience review is recorded before release.
+
+### 6.2 Repository, CI, and Disk Verification Evidence (P01+)
+
+Each authorized repository mission must record: exact previous/result HEAD, branch/upstream, clean/expected worktree/index state, committed blob SHA-256 comparison for preserved legacy files, staged-list review and secret scan, no workflows or unexpected Actions runs, effective repository Actions state where permitted, C:/D: free/used bytes before and after, confirmation that no dependencies/tools/emulators/caches/shared toolchains were installed or changed, and bounded continuation instructions without recording a commit's own future SHA.
+
 ---
 
-## 7. Current Overall Quality Verdict for P00
+## 7. Current Overall Quality Verdict (P00 Historical + P01 Baseline)
 
+**P00 artifacts (historical evidence, unchanged):**
 - Foundation deliverables and preservation checks: `PASS` (see final report and audit re-check).
 - Existing web calculator functional correctness: `FAIL` overall; specific happy paths `PASS` (T1, T28, T31, T32), many critical paths `FAIL`.
 - Existing web calculator browser behavior: `NOT RUN` (no browser runtime test).
 - Existing Python script: basic cases `PASS`, invalid-input robustness `FAIL`.
 - Android product quality: `NOT APPLICABLE (not implemented)`.
-- No production readiness is claimed for any component.
+
+**P01 (CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02) repository/governance baseline:**
+- Baseline preservation, local Git baseline, private repository publication, repository-level Actions state, staged-content/secret checks, documentation checks, and disk measurements: recorded with actual commands/outcomes in `docs/reports/CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02-REPORT.md` and continuity §L/§Q. Repository governance completion is not product quality.
+- Android implementation, dependency/toolchain qualification, physical-device runtime tests, Tutor/adaptive verification, and release qualification: `NOT RUN` / `NOT APPLICABLE` (no Android artifact exists). No production readiness is claimed for any component.

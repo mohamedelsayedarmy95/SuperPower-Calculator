@@ -1,8 +1,8 @@
 # DEPENDENCY AND LICENSE REGISTER
 
 **Document ID:** DEP-REG-001  
-**Mission:** CAL-SOVEREIGN-FOUNDATION-01  
-**Status:** Policy + candidate evaluation. **No dependency was installed, added, or upgraded during this mission.** No external license page, Maven POM, or upstream repository was fetched in this mission; all third-party license statuses below are therefore `PENDING VERIFICATION` unless explicitly established as a project policy fact (not a license fact).
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01; zero-cost/educational dependency constraints consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
+**Status:** Policy + candidate evaluation. **No dependency was installed, added, or upgraded during P00, P01, or the repository baseline.** No external license page, Maven POM, or upstream repository was fetched in these missions; all third-party license statuses below are therefore `PENDING VERIFICATION` unless explicitly established as a project policy fact (not a license fact).
 
 ---
 
@@ -16,6 +16,8 @@
 6. **Supply-chain controls at adoption:** pin exact versions (version catalog), Gradle dependency locking and verification metadata (checksums/signatures), no dynamic/snapshot versions, no unreviewed Gradle plugins, record licenses/notices/SBOM at release, review advisories using free/no-cost sources.
 7. **Development-time oracles:** Python tools (e.g., SymPy, mpmath) may be used only as optional development-time verification oracles if licenses allow; they must never become mandatory Android runtime dependencies or required paid services. Any oracle setup must be reproducible in documentation.
 8. **Existing web assets:** Google Fonts references already exist in the prototype; they are recorded as legacy findings, not approved native dependencies.
+9. **No AI model distribution or paid-service dependency:** no DeepSeek, Nemotron, or other LLM weights/runtime, no downloaded AI models, no external AI/math/OCR APIs, no paid cloud/security/CI GitHub products, and no metered SDKs. Educational/intelligent-tutor features must use deterministic local rules and bundled verified content only (`ZERO_COST_POLICY.md`, `INTELLIGENT_TUTOR_ARCHITECTURE.md`).
+10. **No repository artifacts as dependencies:** Git caches, Gradle caches, SDK/emulator files, signing keys, and machine configuration are never committed or treated as product dependencies; existing shared toolchains are reused without relocating or modifying them.
 
 ---
 
@@ -74,7 +76,18 @@ All candidates below are **not approved** and **not installed**. License fields 
 | Android platform handwriting APIs | OS-provided recognition where available | **PENDING VERIFICATION** (platform terms/version availability) | Device/API-level variance | CANDIDATE — explore at P11 |
 | Custom on-device model | Local math symbol recognition | Build cost high; license of any datasets/models must be verified | No paid infrastructure | Only if justified by P11 research |
 
-### 3.5 Build tooling present locally (inventory, not product dependencies)
+### 3.5 Educational / Tutor / adaptive candidates (P10–P11 only; none selected or approved)
+
+| Candidate | Intended purpose | License/platform status | Constraints | Status |
+|---|---|---|---|---|
+| Android platform `TextToSpeech` (optional local voices) | Optional read-aloud explanations/prompts for accessibility/learning | **PENDING VERIFICATION** — platform terms/API behavior/available offline voices vary by device | No external service or text upload; verify actual offline voice behavior and privacy before enabling; optional and disabled if unavailable; no paid voice API | CANDIDATE — P10 decision only |
+| Local bundled fonts for UI/math notation (if any) | Consistent bilingual/RTL typography without network requests | **PENDING VERIFICATION** — licenses/attribution of any font files must be verified from authoritative source | No runtime font downloads; system fonts fallback; legacy Google Fonts link not approved; bundle license notices | CANDIDATE — P04 decision only |
+| Document/worksheet export (future) | Teacher worksheets/answer keys/notebook export | **PENDING VERIFICATION** — evaluate Android platform PDF/print APIs or a third-party library only if actually needed | Strictly local, no hidden network, bounded memory/file validation; no dependency chosen now | CANDIDATE — P10 decision only |
+| Deterministic local classification/strategy/explanation/practice code | Tutor and adaptive capabilities | Project-owned implementation once P06/P10/P11 approved; no third-party AI dependency | Pure Kotlin/JVM rules backed by kernel traces; no LLM, no AI SDK, no model download, no paid API, no telemetry | POLICY DIRECTION — not implemented |
+
+**Prohibited outright for educational/adaptive capabilities:** LLM weights or runtimes (including DeepSeek, Nemotron, or any generative model), remote AI/tutoring/OCR APIs, paid speech/translation services, adaptive SDKs with tracking/accounts, and cloud sync/classroom SaaS. No unrestricted conversational capability may be advertised.
+
+### 3.6 Build tooling present locally (inventory, not product dependencies)
 
 | Tool | Observed local version | Notes |
 |---|---|---|
@@ -87,7 +100,9 @@ All candidates below are **not approved** and **not installed**. License fields 
 | Python / pip | 3.15.2 | Used for read-only syntax/runtime audit; no packages installed |
 | GitHub CLI | installed (`gh.exe`) | Not authenticated/used for any publication; workspace not a repo |
 
-License texts for these tools were not fetched in P00; their use is as pre-installed local tools (no installation/upgrade performed). Before distributing build outputs, Gradle plugin/tooling licenses may create notice obligations (e.g., Apache-2.0 NOTICE for build plugins if applicable) — verify at P02/P14. Distribution obligations for shipped runtime libraries must be recorded in release notices.
+License texts for these tools were not fetched in P00/P01; their use is as pre-installed local tools (no installation/upgrade performed). Before distributing build outputs, Gradle plugin/tooling licenses may create notice obligations (e.g., Apache-2.0 NOTICE for build plugins if applicable) — verify at P02/P14. Distribution obligations for shipped runtime libraries must be recorded in release notices.
+
+**P01 tool/repository note:** Git 2.54.0.windows.1 and GitHub CLI 2.104.0 (authenticated to the verified Director account) were used only for local baseline/private publication; neither is shipped in the product. Workspace `D:\Job\calculator` is now a local Git repository with private remote `SuperPower-Calculator`, branch `main`. No Gradle/kotlinc/package dependency was installed, no emulator/system image was downloaded, no shared cache/toolchain was modified, and no GitHub Actions workflow or paid feature was used. See `docs/continuity/CALCULATOR_CONTINUE_CHAT.md` §J/§L/§Q and the Mission 02 report.
 
 ---
 
@@ -117,5 +132,7 @@ For each candidate, record in this file:
 | Dev-time oracles | None installed | Commercial AI/math APIs | SymPy; mpmath |
 | Test libraries | None | — | JUnit; Kotest |
 | Recognition | None | Paid OCR APIs | Tesseract; ML Kit; platform handwriting APIs |
+| Educational/adaptive runtime | None; deterministic local rules only when approved | LLM/AI models, external AI APIs, paid speech/translation, tracking SDKs, cloud sync/classroom SaaS | Platform TTS; local fonts; worksheet export (all pending, P04/P10) |
+| GitHub repository/CI services | None paid; private repo/local Git uses existing tools | Paid GitHub security/CI/storage products, Actions workflows (P01) | Future optional CI only if separately authorized |
 
-**No dependency installation is authorized by this document.** Each adoption requires the checklist and Director/Architecture Authority approval within the relevant phase.
+**No dependency installation is authorized by this document.** Each adoption requires the checklist and Director/Architecture Authority approval within the relevant phase. P01 installed no dependency and made no financial commitment.

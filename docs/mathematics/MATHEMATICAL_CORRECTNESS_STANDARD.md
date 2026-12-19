@@ -1,9 +1,9 @@
 # MATHEMATICAL CORRECTNESS STANDARD
 
 **Document ID:** MATH-STD-001  
-**Mission:** CAL-SOVEREIGN-FOUNDATION-01  
-**Status:** Normative standard (proposed for Director/Architecture Authority ratification); no scientific engine is implemented yet.  
-**Scope:** Every computation, transformation, display, explanation, and verification claim in the Android product, and the disposition of the legacy web prototype.
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01; educational/adaptive correctness consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
+**Status:** Normative standard; no scientific engine is implemented yet.  
+**Scope:** Every computation, transformation, display, explanation, and verification claim in the Android product, and the disposition of the legacy web prototype. Related: `ENGINE_CONTRACT.md` §7.1, `docs/architecture/INTELLIGENT_TUTOR_ARCHITECTURE.md`, `docs/architecture/ADAPTIVE_EXPERIENCE_ARCHITECTURE.md`.
 
 ---
 
@@ -123,6 +123,21 @@ Mathematical verification has levels; the result provenance must state which was
 
 ---
 
+## 5.1 Educational and Adaptive Presentation Correctness (Planned, Normative)
+
+Educational capability never lowers the correctness bar and never becomes an alternative source of mathematical truth (`ENGINE_CONTRACT.md` §7.1):
+
+1. **Kernel/provenance authority:** explanations, hints, step checks, diagrams, and practice feedback derive from the actual kernel result, structured derivation steps, verification record, assumptions, and conditions. An explanation layer must never “fix”, override, or replace a kernel result with prose or an LLM-generated answer.
+2. **Faithful transformations:** each displayed step must match a real transformation with input, output, rule, conditions, assumptions, verification status, and limitations. A final answer alone does not justify invented intermediate steps; unsupported trace depth is labeled honestly (`TRACE_UNAVAILABLE`/limitation). Numeric sampling or substitution is never presented as formal proof.
+3. **Profile/level invariance:** for the same input and mathematical context, all user profiles (Everyday, Student, Teacher, University, Engineer, Scientist, Programmer, Custom), academic levels (Elementary, Preparatory/Middle, Secondary, Undergraduate, Postgraduate, Advanced, Custom), and explanation levels L0–L6 must present the same mathematical result and the same essential domain, branch, assumption, uncertainty, unit, and safety conditions. Shorter presentations may omit optional depth only.
+4. **No fake depth or AI:** no fabricated alternate methods, prerequisite concepts, explanations, hints, practice items, or conversational claims. DeepSeek, Nemotron, or other LLMs are not bundled, downloaded, or called for educational output; restricted conversational ability is not advertised.
+5. **Solution checking and hints:** student-entered steps are untrusted input checked against actual rule/condition records and verified derivations. A check reports the located mistake/limitation and does not mark an invalid step accepted; hints reveal only supported content and never alter the verification state. Check My Solution must distinguish “not equivalent within supported scope” from “unsupported/inconclusive”.
+6. **Practice/exam practice:** generated exercises use validated parameters, deterministic bounded generation, independently verified answer keys, and explicit scope. No question/answer pair is generated without a verified answer; grading reports exactness/conditions accurately. Exam Practice Mode does not claim official exam equivalence.
+7. **Dimensional/physical correctness in explanations:** physics/engineering explanations preserve units, dimensions, assumptions, uncertainty, and safety/scope limitations; no certified-engineering or safety-critical assurance is implied.
+8. **Bilingual parity:** English and Arabic explanations express the same rule, conditions, assumptions, and verification state; RTL/bidi notation must not reverse or visually corrupt operators, signs, or numbers. Translation defects are correctness defects.
+
+---
+
 ## 6. Required Test Classes for Future Scientific Features
 
 Before any scientific engine ships:
@@ -137,6 +152,7 @@ Before any scientific engine ships:
 8. Metamorphic/property tests and differential oracle runs with recorded versions.
 9. Fuzz tests for parser/format/import safety and deterministic structured errors.
 10. Resource-budget tests proving cancellation/timeout/limit produce `RESOURCE_LIMIT`/`CANCELLED` without corrupting UI state.
+11. Educational/tutor tests once P06/P10 authorize them: every displayed step matches a real rule-linked derivation record; unsupported trace returns honest limitation; same input/context across all profiles/levels yields identical result and essential conditions; L0–L6 never omit domain/assumption/uncertainty/safety conditions; hint/check/practice feedback and answer keys verified independently; English/Arabic bidi parity; no invented alternative methods or LLM output.
 
 Every test record must state command/tool, version, date, input, expected (with source), observed, verdict, and limitations.
 
@@ -149,4 +165,4 @@ Every test record must state command/tool, version, date, input, expected (with 
 - BIPM (https://www.bipm.org/) — **NOT INSPECTED**; proposed source for SI definitions/units.
 - SymPy documentation (https://docs.sympy.org/) — **NOT INSPECTED**; candidate development-time oracle only, pending license verification.
 
-All observed examples in this document (`tan(90°)`, `2÷3×3`, etc.) come from the local Node VM harness results recorded in `docs/audits/INITIAL_BASELINE_AUDIT.md`.
+All external references above remain uninspected. Observed examples in this document (`tan(90°)`, `2÷3×3`, etc.) come from the local Node VM harness results recorded in `docs/audits/INITIAL_BASELINE_AUDIT.md`; P01 added no computational code and no new runtime test claims.
