@@ -1,0 +1,543 @@
+# FEATURE TRUTH REGISTRY
+
+**Document ID:** FEAT-REG-001  
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01  
+**Baseline inspected:** 2026-12-19, four files in `D:\Job\calculator` (web prototype + Python script). No Android features exist.  
+**Purpose:** Record what actually exists versus what is claimed, inferred, broken, dead, or planned. This registry implements the Zero Fake Features Policy.
+
+---
+
+## 1. Controlled Status Definitions
+
+| Status | Definition |
+|---|---|
+| `VERIFIED` | Sufficient reproducible runtime evidence for the stated scope, including relevant boundary/negative behavior, with limitations recorded. Never implies universal mathematical completeness. |
+| `SOURCE_IMPLEMENTED` | Code exists and was inspected; runtime evidence is absent or insufficient for higher classification. |
+| `PARTIAL` | Some scoped behavior is evidenced working while other required behavior fails, is unreachable, or is incomplete. Failures stated explicitly. |
+| `BROKEN` | Evidenced behavior contradicts intended/claimed behavior in normal use or produces incorrect results in the scoped happy path. |
+| `PLACEHOLDER` | Non-functional or missing implementation behind an apparent affordance/mechanism; silent failure or stub. |
+| `UNSUPPORTED` | No user-accessible implementation exists for the capability. |
+| `PLANNED` | Roadmap-intended capability with no implementation; appearing in vision/roadmap only. |
+| `NOT_TESTED` | Implementation may exist but no runtime test was run (specify why). |
+| `BLOCKED` | Implementation/verification cannot proceed due to a recorded prerequisite or prohibition. |
+
+**Evidence key:** `SRC` = source inspection; `HARNESS-Tx` = Node VM harness test ID from `docs/audits/INITIAL_BASELINE_AUDIT.md` §5; `PY-Tx` = Python piped CLI tests; `STATIC-Tx` = read-only shell scan. Browser rendering/TalkBack/device tests were `NOT RUN` and are never implied by harness results.
+
+---
+
+## 2. Summary Table
+
+| ID | Feature | Status | Primary evidence |
+|---|---|---|---|
+| F-001 | Binary arithmetic (+, −, ×, ÷) | PARTIAL | SRC, HARNESS T1/T8/T22 |
+| F-002 | Chained operations / expression evaluation / precedence | BROKEN | HARNESS T2/T3/T29/T30/T33 |
+| F-003 | Decimal input & display number formatting | PARTIAL | SRC, HARNESS T13/T23 |
+| F-004 | Power operator (x^y) | PARTIAL | SRC, HARNESS T28; keyboard `^` broken (T10) |
+| F-005 | Percent | PARTIAL | HARNESS T11/T12 |
+| F-006 | Scientific unary functions (sin, cos, tan, log, ln, √, 1/x, x², x³, 10ˣ) | PARTIAL | HARNESS T4/T6/T24–T26/T31 |
+| F-007 | Inverse trigonometry (asin, acos, atan) | UNSUPPORTED | SRC only (unreachable functions in `app.js`) |
+| F-008 | Factorial | PARTIAL | SRC, HARNESS T9/T9b/T9c |
+| F-009 | Constants π and e | PARTIAL | SRC, HARNESS T5/T5b/T34 |
+| F-010 | Angle mode switching (DEG/RAD/GRAD) | UNSUPPORTED | SRC; no control exists |
+| F-011 | Parentheses / full expression parsing | UNSUPPORTED | SRC; shortcuts modal lists `(` `)` falsely |
+| F-012 | Sign toggle / direct negative entry | UNSUPPORTED | SRC; HARNESS T18 |
+| F-013 | Memory (MC/MR/M+/M−) | PARTIAL | SRC, HARNESS T14 |
+| F-014 | History (record/list/recall/clear/persist, cap 100) | PARTIAL | SRC, HARNESS T15/T27/T32 |
+| F-015 | Light/dark theme toggle and persistence | SOURCE_IMPLEMENTED | SRC only (`app.js:181-191`, `148-175`) |
+| F-016 | Keyboard shortcuts | BROKEN | HARNESS T10/T34; SRC `KEYBOARD_MAP` |
+| F-017 | Shortcuts help dialog | PARTIAL | SRC; HARNESS T10 demonstrates false advertised items |
+| F-018 | Clipboard copy of result/expression | SOURCE_IMPLEMENTED | SRC `app.js:779-806`; browser API NOT RUN |
+| F-019 | Toast and status notifications | SOURCE_IMPLEMENTED | SRC; harness observed node creation/timers only |
+| F-020 | LocalStorage persistence | PARTIAL | SRC, HARNESS T14/T16 |
+| F-021 | PWA / service worker offline caching | PLACEHOLDER | SRC `app.js:953-959`; `/sw.js` does not exist |
+| F-022 | Responsive layout, themes, animations, reduced-motion/contrast/print CSS | SOURCE_IMPLEMENTED | SRC CSS; browser rendering NOT RUN |
+| F-023 | Accessibility (ARIA, focus styles, keyboard, live region, dialog) | PARTIAL | SRC; browser/TalkBack NOT RUN |
+| F-024 | Internationalization / Arabic / RTL / bidi | UNSUPPORTED | SRC; hardcoded English, `lang="en"` |
+| F-025 | Error handling, recovery, global error listeners | PARTIAL | HARNESS T8/T9/T17/T25/T26; SRC |
+| F-026 | History panel / FAB / badge UI | SOURCE_IMPLEMENTED | SRC; visual NOT RUN |
+| F-027 | Memory indicator display | PARTIAL | SRC, HARNESS T14 |
+| F-028 | Standalone Python arithmetic CLI (`Untitled-1.py`) | PARTIAL | PY-T1..T5 |
+| F-029 | Node test export (`module.exports`) | BROKEN | SRC; `node -e require(...)` → `ReferenceError: document is not defined` |
+| F-030 | External Google Fonts typography | SOURCE_IMPLEMENTED | SRC (`index.html:7-9`, `styles.css:5`); network load NOT RUN |
+| F-031 | No dynamic code execution (`eval`/`Function`) | VERIFIED | STATIC-T1; full source read |
+| F-032 | Dead/unreachable implementation fragments | UNSUPPORTED | SRC (see detail) |
+
+---
+
+## 3. Detailed Feature Entries (Legacy Web Prototype + Python Script)
+
+### F-001 — Binary Arithmetic (`+`, `−`, `×`, `÷`)
+- **Description:** Immediate-execution four-function arithmetic via `OPERATOR_ACTIONS`.
+- **Source location:** `app.js:45-61`, `269-324`, `378-434`; keypad `index.html:103-155`.
+- **Intended behavior:** Compute `a op b`, reject division by zero and non-finite results, show result, append history.
+- **Actual observed behavior:** `2 + 3 =` → `5` (T1); `5 − 8 =` → `-3`, then `× 2 =` → `-6` (T22); `1 ÷ 0 =` → display `Error`, toast "Calculation error", timer auto-clear (T8); `2 ÷ 3 =` → `0.6666666667`, then `× 3 =` → `2.0000000001` (T3, C-01 defect). Subtraction/add results with thousands separators break subsequent operations (T2/T33).
+- **Dependencies:** DOM buttons, `State.currentInput`, `formatNumber`, `Intl.NumberFormat`.
+- **Mathematical correctness:** Binary double only; display rounding to max 10 fraction digits then re-parsed on next operation; mathematically wrong for chained ops; division by zero caught generically (message not shown); `-0` formatter artifact.
+- **Security considerations:** No eval; error path uses timers to reset state; see F-014 stored DOM XSS sink.
+- **Known limitations:** No negative operand entry; no precedence/expression buffer; no exact/rational/fraction handling; division by zero diagnostic generic.
+- **Test evidence:** HARNESS T1, T3, T8, T22, T33 (Node VM; not browser).
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Do not port. Replace with pure Kotlin engine contract + exact/numeric policies in P03; add regression tests for T2/T3/T33.
+
+### F-002 — Chained Operations / Expression Evaluation / Precedence
+- **Description:** Left-to-right immediate execution on operator press; display expression line.
+- **Source location:** `app.js:326-434`, `735-748`.
+- **Intended behavior:** Per UX, chained calculator math with correct running result; shortcuts modal implies parentheses support.
+- **Actual observed behavior:** `1000 × 1000 + 1 =` → `2`; intermediate expression shows `1,000 + ` while previous value is `1,000,000` (T2, T30). `2 + 3 + 4 =` → `9` but mid-expression shows `3 + ` (T29). `2 + π + 3 =` → `6.1415926536` (2 lost; T5b). `9999 + 1 =` then `+ 1 =` → `11` (T33). Unary function or constant after binary operator defeats `=` and chaining (T4, T5). No parentheses or precedence engine exists.
+- **Dependencies:** Mutable `State`, `setOperator`, `calculate`, `handleScientificFunction`, `formatNumber`.
+- **Mathematical correctness:** Critical defects C-01/C-02. Left-to-right immediate evaluation is standard for basic calculators but must use unformatted full-precision internal values; expression display must reflect actual accumulator.
+- **Security considerations:** None direct beyond state corruption.
+- **Known limitations:** No expression parser, AST, parentheses, operator precedence, or grouping; constants/unary ops broken in operand position.
+- **Test evidence:** HARNESS T2, T3, T4, T5, T5b, T29, T30, T33.
+- **Status:** `BROKEN`
+- **Recommended disposition:** Replace architecture in P03; contract tests for all T-cases as regression baseline.
+
+### F-003 — Decimal Input & Display Formatting
+- **Description:** Digit/decimal entry (`inputNumber`) and `formatNumber` display formatting with locale grouping, 12-decimal rounding, 10-fraction-digit Intl cap, scientific notation thresholds (`>=1e10` or `<1e-6`), error/infinity handling.
+- **Source location:** `app.js:363-376`, `750-767`; decimal key `index.html:152`.
+- **Intended behavior:** Readable locale-aware output, scientific notation for extremes.
+- **Actual observed behavior:** `formatNumber(1234567890.123456)` → `1,234,567,890.123456`; `1e10` → `1e+10`; `1e-7` → `1e-7`; `-0` → `-0`; `0.1+0.2` → `0.3`; `1/3` → `0.3333333333`; `1234.567890123456` → `1,234.5678901235`; `999999999.999999` → `999,999,999.999999`; `1e-6` → `0.000001` (T13). Grouped output is stored back into `State.currentInput` and re-parsed with `parseFloat` (C-01).
+- **Dependencies:** `Intl.NumberFormat`, `Math.round`.
+- **Mathematical correctness:** Binary double; `Math.round(num*1e12)` exceeds safe-integer precision for large magnitudes; max 10 fraction digits hides user decimals; `-0` displayed; no significant-figure/uncertainty support; locale-dependent grouping causes numeric corruption when re-parsed.
+- **Security considerations:** Locale-dependent formatting leaking into computation state; no injection (DOM uses textContent for display).
+- **Known limitations:** No scientific-notation input; no precision indicator; no exact decimal capture.
+- **Test evidence:** HARNESS T3, T13, T19, T23.
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Replace with non-mutating formatting adapter over typed values; never store formatted strings as numeric state.
+
+### F-004 — Power Operator (x^y)
+- **Description:** Function-bar "xʸ" button and `pow` scientific handler invoke `setOperator('power')`; keypad lacks dedicated power key. `SCIENTIFIC_FUNCTIONS.pow` unused.
+- **Source location:** `index.html:94`; `app.js:45-61`, `332-338`, `378-393`, `659-675`.
+- **Intended behavior:** Raise previous operand to current operand.
+- **Actual observed behavior:** `2 pow 3 =` → `8` (T28). Keyboard `^` logs `Unknown action: pow` and does nothing (T10). `State.expression` shows wrong left operand on chaining (same as F-002). Guard `if (State.operator && !State.waitingForOperand) calculate()`.
+- **Dependencies:** `OPERATOR_ACTIONS.power` (Math.pow).
+- **Mathematical correctness:** Binary double; domain semantics of negative base/non-integer exponent or `0^0` rely on JS `Math.pow` without diagnostics; approximation never labeled.
+- **Security considerations:** None direct.
+- **Known limitations:** Keyboard `^` broken; no exact powers; no root/nth-root syntax.
+- **Test evidence:** HARNESS T28 (pass), T10 (keyboard fail).
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Rebuild as parser operator with explicit precedence/associativity and exact/numeric policies.
+
+### F-005 — Percent
+- **Description:** Unary percent divides current input by 100.
+- **Source location:** `app.js:75`, `353`, `handleAction` case `percent`; `index.html:98,139`.
+- **Intended behavior:** Standard calculator percent semantics not defined in code; implemented as `x/100`.
+- **Actual observed behavior:** `50 %` → `0.5` (T12). `200 + 10 % =` leaves `0.1`; `=` ignored because unary set `waitingForOperand=true`; pending `+` not applied (T11). Even if applied, it would compute `200 + 0.1 = 200.1`, not additive percentage `220`.
+- **Dependencies:** `SCIENTIFIC_FUNCTIONS.percent`, shared handler.
+- **Mathematical correctness:** Semantics must be explicitly specified (unary /100 vs calculator `a ± b%` contextual). Current behavior silently surprises in expressions.
+- **Security considerations:** None direct.
+- **Known limitations:** No contextual percent; history expression `"10%"` with result `0.1`; breaks pending binary operations.
+- **Test evidence:** HARNESS T11, T12.
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Specify percent semantics in P04 with documented rules and tests; fix operand flow.
+
+### F-006 — Scientific Unary Functions
+- **Description:** sin, cos, tan, log (base 10), ln, sqrt, reciprocal `1/x`, square `x²`, cube `x³`, `10^x`; implemented through `SCIENTIFIC_FUNCTIONS` + `handleScientificFunction`.
+- **Source location:** `app.js:63-82`, `326-361`; `index.html:88-99,116-153`.
+- **Intended behavior:** Apply function to current input in active angle mode; reject NaN/Infinity with "Math error"; append history.
+- **Actual observed behavior:** Working happy paths: DEG `sin 30°` → `0.5` (T6), `sin 5°` → `0.0871557427` (T4), `2 10^x` → `100`, `1/x` of 4 → `0.25`, `12 x²` → `144`, `2 x³` → `8`, `√9` → `3` (T31). Defects: `cos 90°` → `6.123234e-17`; `tan 90°` → `1.633124e+16`; `sin 180°` → `1.224647e-16` (T6, T24). Domain errors (`log -1`, `ln 0`, `sqrt -1`, `1/0`) → `Error`, toast `Math error`, timer auto-clear; not recorded in history (T25, T26). Unary applied after pending binary operator sets `waitingForOperand=true`, so `=` returns early; chaining loses left operand (T4).
+- **Dependencies:** `Math.*`, angle conversion helpers `toRadians`/`toDegrees`, `State.angleMode`, `formatNumber`, shared `setTimeout(clearAll,1500)`.
+- **Mathematical correctness:** Binary double artifacts at exact special angles; `tan(90°)` finite wrong value is critical math inaccuracy; no precision/error labeling; DEG hardcoded effectively (no UI to switch); `expr` history names functions generically (`reciprocal(5)` etc.) not mathematical notation.
+- **Security considerations:** No eval; unbounded input digits accepted but operations constant-time; user work auto-erased after errors.
+- **Known limitations:** No complex mode; no exact values; no inverse trig controls; no hyperbolic functions; no error-code diagnostics; unreachable functions see F-007/F-032.
+- **Test evidence:** HARNESS T4, T6, T24, T25, T26, T31.
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Replace in P04/P05 with contract engines: exact special-angle handling (or explicit approximation labeling), domain diagnostics, no destructive auto-clear.
+
+### F-007 — Inverse Trigonometry (`asin`, `acos`, `atan`)
+- **Description:** Implementations exist in `SCIENTIFIC_FUNCTIONS` and `handleAction` switch cases, but no button, no `data-func`, and no `KEYBOARD_MAP` entry reaches them.
+- **Source location:** `app.js:67-69`, `305-307`.
+- **Intended behavior:** If exposed, compute inverse trig with angle-mode conversion.
+- **Actual observed behavior:** Unreachable through UI; no runtime test possible through controls. Code path would convert via `toDegrees` (DEG/RAD/GRAD logic exists).
+- **Dependencies:** `toDegrees`, `State.angleMode`.
+- **Mathematical correctness:** Domain `[-1,1]` unchecked explicitly (NaN flows to error handler if reachable); branch ranges not documented in product.
+- **Security considerations:** Dead code increases review surface.
+- **Known limitations:** No UI access; no hyperbolic/inverse hyperbolic functions.
+- **Test evidence:** SRC only.
+- **Status:** `UNSUPPORTED`
+- **Recommended disposition:** Remove unreachable fragments in legacy or implement properly as part of P04 scientific functions after spec; do not advertise.
+
+### F-008 — Factorial
+- **Description:** `factorial(n)` returns NaN for negative or non-integer or >170, else loop product; triggered by `x!` button and `factorial` action.
+- **Source location:** `app.js:74`, `339-343`, `855-861`; `index.html:95,136`.
+- **Intended behavior:** Compute exact factorial for supported integers; error otherwise.
+- **Actual observed behavior:** `170!` → `7.257416e+306` (finite double; not exact) (T9c). `5.5!` → display `Error`, history entry `{expression:"5.5!", result:"Error"}` recorded; `171!` similarly `Error` recorded (T9/T9b). Unlike other unary functions, factorial branch lacks NaN/Infinity check: no toast, no auto-clear, history receives Error.
+- **Dependencies:** `factorial`, `formatNumber`, history.
+- **Mathematical correctness:** Binary double exceeds exact integer precision well before 170!; displays approximation as plain result; invalid inputs produce a stored "Error" history row; no explicit upper-bound diagnostic.
+- **Security considerations:** Loop bounded ≤170 iterations; history pollution with Error rows.
+- **Known limitations:** No Gamma extension; no arbitrary precision; no domain error message.
+- **Test evidence:** HARNESS T9, T9b, T9c.
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Reimplement with exact BigInteger + domain errors; quarantine invalid results from history.
+
+### F-009 — Mathematical Constants π and e
+- **Description:** Inserts `String(Math.PI)` / `String(Math.E)` into `currentInput`; available on function bar and keypad (`π`, `e`), keyboard `p`/`e`.
+- **Source location:** `app.js:80-81`, `329-331`; `index.html:96-97,137-138`.
+- **Intended behavior:** Insert constants as operands in calculations.
+- **Actual observed behavior:** Standalone insertion displays full raw double string `3.141592653589793` / `2.718281828459045`. As second operand after operator: `2 + π =` leaves `3.141592653589793` and `=` does nothing; `2 + π + 3 =` yields `6.1415926536` (2 lost) (T5, T5b). History records stringified double or unicode `π`/`e` labels inconsistently. Keyboard `e` works (inserts constant); `p` works (T34).
+- **Dependencies:** `SCIENTIFIC_FUNCTIONS.pi/e`, `Math.PI/E`.
+- **Mathematical correctness:** Constants approximated as binary doubles and displayed with 15–17 digits without approximation labeling; flow breaks pending op because `waitingForOperand=true` set on insertion.
+- **Security considerations:** None direct.
+- **Known limitations:** No symbolic π exactness; no Euler constant selection; constants unusable reliably in compound expressions.
+- **Test evidence:** HARNESS T5, T5b, T34.
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Treat as typed constants in parser; exact/symbolic handling per P03/P05; fix operand state machine (contract eliminates flag bug).
+
+### F-010 — Angle Mode Switching (DEG/RAD/GRAD)
+- **Description:** `State.angleMode` supports `'DEG'`, `'RAD'`, `'GRAD'`; `toRadians`/`toDegrees` implement conversions; display shows current mode label.
+- **Source location:** `app.js:20`, `154`, `747`, `839-853`; `index.html:81`.
+- **Intended behavior:** User-selectable angle unit applied to trig functions and persisted.
+- **Actual observed behavior:** No button/control/shortcut changes the mode. Always `DEG` from default or persisted storage. Mode label is a static `<span>`; `loadPersistedState` honors stored value but users cannot intentionally change it.
+- **Dependencies:** `State.angleMode`, localStorage.
+- **Mathematical correctness:** Trig evaluated in degrees by default; RAD/GRAD code paths exist but are unreachable from UI; stored tampered angle mode affects trig silently.
+- **Security considerations:** Tampered localStorage can alter mode; low.
+- **Known limitations:** No UI toggle; no indication in history of angle mode used; no DMS support.
+- **Test evidence:** SRC; HARNESS used DEG only.
+- **Status:** `UNSUPPORTED`
+- **Recommended disposition:** Implement explicit angle-mode control + provenance in P04; test RAD/GRAD/DEG boundaries.
+
+### F-011 — Parentheses / Full Expression Parsing
+- **Description:** None implemented. Keypad has no `(`/`)` keys; `KEYBOARD_MAP` maps `'('`/`')'` to actions `'('`/`')'` which `handleAction` does not handle; shortcuts modal advertises `(` and `)` as "Parenthesis".
+- **Source location:** `app.js:97-98`, `269-324` default branch; `index.html:214-215`.
+- **Intended behavior:** Advertised help implies grouping support.
+- **Actual observed behavior:** Keyboard `(` and `)` produce `console.warn("Unknown action:", "(")` and no change (T10). No parser/AST exists anywhere in codebase.
+- **Dependencies:** None (absent).
+- **Mathematical correctness:** Without grouping/precedence, compound scientific expressions cannot be represented; all evaluation is immediate binary/unary state machine.
+- **Security considerations:** Absence of eval is positive; no parser attack surface yet.
+- **Known limitations:** Major functional gap vs scientific calculator positioning; false advertising in help modal.
+- **Test evidence:** HARNESS T10; SRC.
+- **Status:** `UNSUPPORTED`
+- **Recommended disposition:** Remove false shortcuts from legacy or mark unavailable; implement bounded parser/AST per ENGINE_CONTRACT in P03.
+
+### F-012 — Sign Toggle / Direct Negative Entry
+- **Description:** No `±` button; `KEYBOARD_MAP['-']` maps to subtraction operator; negative values only arise from subtraction results.
+- **Source location:** `index.html:103-155` (no sign key); `app.js:90`, `backspace` handles negative results partially (`app.js:439`).
+- **Intended behavior:** Standard calculator allows entering negative operands.
+- **Actual observed behavior:** Pressing `-` at start sets operator subtract with previousInput `"0"` and expression `0 − ` (T18); cannot enter `-5` directly as first operand. `backspace` can delete `-3` to `0` but normal input cannot create it.
+- **Dependencies:** `setOperator`, `parseFloat` on formatted strings.
+- **Mathematical correctness:** Negative literals cannot be typed; exponent entry no; restricts valid calculations.
+- **Security considerations:** None.
+- **Known limitations:** Missing sign toggle; no unary minus grammar support.
+- **Test evidence:** HARNESS T18; SRC.
+- **Status:** `UNSUPPORTED`
+- **Recommended disposition:** Implement unary minus with defined precedence and `±` control in P04.
+
+### F-013 — Memory Functions (MC, MR, M+, M−)
+- **Description:** Memory stored in `State.memory`, persisted; four keypad buttons.
+- **Source location:** `app.js:468-503`; `index.html:106-109`.
+- **Intended behavior:** Clear, recall, add current value, subtract current value; indicator visible; value persists.
+- **Actual observed behavior:** Logic works in VM harness: after loading persisted memory 42 and adding, memory becomes 42, indicator text `M: 42` (T14). Recall sets `currentInput = formatNumber(memory)`, which can include grouping commas and then be mis-parsed later (C-01; e.g., memory 1,000,000 recalled then `+ 1 =` would yield `2`). On page load, persisted memory is loaded but `updateMemoryIndicator()` is never called, so indicator remains hidden until the next memory action (T14). `memoryAdd` uses `parseFloat(currentInput) || 0`, silently treating `"Error"`/NaN as 0.
+- **Dependencies:** `State.memory`, `formatNumber`, `localStorage`, `updateMemoryIndicator`.
+- **Mathematical correctness:** Formatted-string recall defect; memory persists across clearAll (typical) but not visually shown on load; double precision only.
+- **Security considerations:** Persisted in localStorage unvalidated; corrupt/string memory coerces (T16).
+- **Known limitations:** No memory list/stack; no indicator restore; recall precision loss on grouped values.
+- **Test evidence:** HARNESS T14, T16, T27 (recall pattern).
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Reimplement typed memory in P04 with validated persistence and exact value storage.
+
+### F-014 — History (Record/List/Recall/Clear/Persist)
+- **Description:** Up to 100 entries `{id, expression, result, timestamp}`, stored newest-first, rendered via `innerHTML`, click/keyboard recall, clear button, badge count.
+- **Source location:** `app.js:509-577`; `index.html:158-170,174-180`.
+- **Intended behavior:** Record calculations (last 100), allow recalling a past result, clear history, persist across reloads.
+- **Actual observed behavior:** Cap verified: 120 additions → length 100, newest `x119`, oldest `x20` (T32). Recall of grouped result `"1,000,000"` then `+ 1 =` yields `2` (T27). XSS sink: `entry.result` and `entry.id` concatenated raw into `innerHTML`/`aria-label`; harness T15 injected `<img src=x onerror=alert(1)>` raw while expression was escaped. Corrupt stored history (string) loads without error then crashes `addToHistory` with `TypeError` (T16). `escapeHtml` escapes `& < >` via div innerHTML; safe for text context only. `formatNumber` stores result as already-formatted string.
+- **Dependencies:** `State.history`, `localStorage`, DOM `innerHTML`, `formatNumber`.
+- **Mathematical correctness:** Stored results are display strings; recall re-enters display string; grouped values break arithmetic (C-01). Invalid factorial stored `Error` rows (T9).
+- **Security considerations:** High-severity unsafe DOM insertion sink (TM-W01); unvalidated storage; no CSP.
+- **Known limitations:** No edit/undo/redo, no search, no timestamps displayed in UI, no export, no value-type preservation; `persistState` `slice(-100)` keeps oldest 100 if loaded array exceeds 100 (minor edge); numeric-float IDs.
+- **Test evidence:** HARNESS T15, T16, T27, T32; SRC.
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Do not port DOM/localStorage design; rebuild validated typed history in P04 per ADR-0010; add regression security tests.
+
+### F-015 — Light/Dark Theme Toggle and Persistence
+- **Description:** Click `themeToggle` cycles `light`/`dark`, sets `data-theme` on `<html>`, persists, shows toast; CSS variables define both palettes.
+- **Source location:** `app.js:181-191`, `148-175`; `styles.css:8-103`; `index.html:60-68`.
+- **Intended behavior:** Accessible toggle switching color theme and restoring preference.
+- **Actual observed behavior:** Code path present; not runtime-exercised in browser. Toggle is a `<div aria-label="Toggle theme">` with click handler only — not focusable, no keyboard activation, no role/button semantics. Theme stored as arbitrary string accepted from storage. No system `prefers-color-scheme` initialization; no AMOLED variant.
+- **Dependencies:** `themeToggle`, `document.documentElement`, localStorage, CSS variables.
+- **Mathematical correctness:** N/A.
+- **Security considerations:** Low; no untrusted HTML.
+- **Known limitations:** Non-semantic control (a11y); visual contrast not measured; browser test NOT RUN.
+- **Test evidence:** SRC only.
+- **Status:** `SOURCE_IMPLEMENTED`
+- **Recommended disposition:** Rebuild as accessible Compose toggle with system theme + explicit persisted setting in P04.
+
+### F-016 — Keyboard Shortcuts
+- **Description:** Global `keydown` handler maps keys via `KEYBOARD_MAP` and invokes `handleAction` or toggles panels/modal.
+- **Source location:** `app.js:84-104`, `621-676`; `index.html:186-228`.
+- **Intended behavior:** Enter digits/operators, scientific functions, navigation, and question-mark help.
+- **Actual observed behavior (harness):**
+  - Working mappings: `+` sets add (`0 + `), `-` sets subtract (T18), `*` sets multiply (T34), `/` maps divide (source), `s/c/t/l/n/r/p/e/!` reach scientific handling (but digits absent so compound use broken), `h` toggles history, `?` toggles shortcuts, `Escape` clear, `Backspace` delete, `Enter`/`=` equals.
+  - **Digits `0`–`9` do nothing**: mapped to action strings `'0'..'9'`, routed to `handleAction` which has no digit cases → `console.warn("Unknown action:", "5")`; input stays `0` (T10, T34).
+  - Decimal `.` is not in `KEYBOARD_MAP` at all → no effect (T34).
+  - `^` maps to `'pow'`, but `handleAction` expects `'power'`; logs `Unknown action: pow` (T10).
+  - `(` and `)` log `Unknown action` (T10).
+  - `KEYBOARD_MAP['00']` is unreachable nonsense; `findKeyElement` never animates because queried actions differ for digits.
+  - Shortcuts modal advertises digits, decimal (`.`, not listed in shortcuts grid but implied), parentheses, power as functional — false.
+- **Dependencies:** `KEYBOARD_MAP`, `findKeyElement`, `handleAction`, `document.addEventListener`.
+- **Mathematical correctness:** Keyboard-driven calculation effectively cannot enter numbers; advertised scientific shortcuts untruthful.
+- **Security considerations:** Guards `INPUT`/contenteditable target; global handler prevents default on mapped keys; no eval. No focus-trap issues beyond dialog.
+- **Known limitations:** Broken mappings above; no modifier handling; case sensitivity (`S` vs `s`); no accessibility alternative.
+- **Test evidence:** HARNESS T10, T18, T34.
+- **Status:** `BROKEN`
+- **Recommended disposition:** Do not port; implement tested keyboard map in P04 with parity tests against all visible actions; remove false claims from legacy modal.
+
+### F-017 — Shortcuts Help Dialog
+- **Description:** `<dialog id="shortcutsModal">` opened by clicking "? Shortcuts" hint or pressing `?`; shows grid of shortcuts; close button and backdrop click close.
+- **Source location:** `index.html:187-230`; `app.js:602-615`, `214-221`.
+- **Intended behavior:** Accurate discoverable help for keyboard shortcuts.
+- **Actual observed behavior:** Dialog code present; harness didn't run DOM interaction. Grid lists `0-9 Numbers`, `(`,`)` Parenthesis, `^ Power` which do not work (T10/T34). Escape native dialog close does not update `State.shortcutsOpen` (no `cancel` handler), desyncing next toggle; focus returns not explicitly managed. No `aria-labelledby` linked to heading.
+- **Dependencies:** `<dialog>` API, `showModal/close`, CSS.
+- **Mathematical correctness:** N/A (help content is false in three rows — truthfulness defect).
+- **Security considerations:** None direct.
+- **Known limitations:** Inaccurate content; state desync on Escape; browser visual/interaction NOT RUN.
+- **Test evidence:** SRC; HARNESS T10/T34 for the false claims.
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Fix content or mark features unsupported immediately if prototype is ever shown; rebuild accessible help sheet in P04.
+
+### F-018 — Clipboard Copy (Result/Expression)
+- **Description:** Clicking result or expression copies text via `navigator.clipboard.writeText` with `execCommand('copy')` textarea fallback; toast confirms.
+- **Source location:** `app.js:779-806`, `227-228`; `index.html:75-76`.
+- **Intended behavior:** Copy displayed value/expression on click.
+- **Actual observed behavior:** Source-inspected only; browser clipboard behavior NOT RUN. `copyResult` silently does nothing for `'0'` and `'Error'` (no feedback). `copyExpression` builds `expressionDisplay.textContent + currentInput` (could include trailing operator/format). Fallback uses deprecated API; no error toast if both fail.
+- **Dependencies:** `navigator.clipboard`, DOM selection/execCommand.
+- **Mathematical correctness:** Copies display strings, not canonical exact value (acceptable for UX but no "copy exact value" distinction).
+- **Security considerations:** User-initiated clipboard write; no read; no sensitive data classification.
+- **Known limitations:** Browser test NOT RUN; silent no-op for 0/Error; clipboard permissions may reject.
+- **Test evidence:** SRC only.
+- **Status:** `SOURCE_IMPLEMENTED`
+- **Recommended disposition:** Rebuild native clipboard copy in P04 with exact/display variants and clear feedback.
+
+### F-019 — Toast and Status Notifications
+- **Description:** `showToast(message, type)` appends `.toast` div with textContent, role alert, auto-remove timer, click dismiss; status line updates with 2 s reset timer.
+- **Source location:** `app.js:812-833`, `867-875`; `index.html:82,184`; CSS toast styles.
+- **Intended behavior:** Non-blocking feedback for errors/actions.
+- **Actual observed behavior:** Harness observed toast nodes created for errors/actions and timers registered; visual animation/accessibility NOT RUN in browser. `removeToast` relies on `animationend`; under `prefers-reduced-motion` animation duration 0.01 ms still fires normally; if animationend never fires (e.g., interrupted), toast may remain. `updateStatus` timers check text equality to avoid stale overwrite (reasonable).
+- **Dependencies:** DOM, CSS animations, timers.
+- **Mathematical correctness:** N/A.
+- **Security considerations:** Uses `textContent` (safe from HTML injection); messages fixed/localized English only.
+- **Known limitations:** English-only; visual/timing untested in browser; persistent toast if CSS animation disabled via devtools/user stylesheet.
+- **Test evidence:** HARNESS observed creation; SRC.
+- **Status:** `SOURCE_IMPLEMENTED`
+- **Recommended disposition:** Rebuild with Compose Snackbar semantics and accessibility live announcements in P04.
+
+### F-020 — LocalStorage Persistence
+- **Description:** Saves `{theme, angleMode, memory, history (last 100)}` under `calcura-state` on every history/memory/theme change; loads on startup.
+- **Source location:** `app.js:148-175`, `114`.
+- **Intended behavior:** Restore preferences, memory, history across sessions.
+- **Actual observed behavior:** JSON round-trip works for valid data. No schema/type validation: loading `{memory:"100", history:"not-an-array"}` sets string memory and string history; later `addToHistory` throws `TypeError` (T16). `loadPersistedState` does not call `updateMemoryIndicator` (T14). Theme/angle values arbitrary. `persistState` slice(-100) keeps oldest 100 if loaded history >100 (edge; cap normally 100 via addToHistory). Storage exceptions caught with console.warn (e.g., quota/private mode) but UI never informs user that persistence failed.
+- **Dependencies:** `window.localStorage`, `JSON`, `State`.
+- **Mathematical correctness:** Persisted numeric results are formatted strings (grouping), feeding C-01 on recall; persisted memory formatting too.
+- **Security considerations:** Untrusted storage content flows into unescaped innerHTML (F-014/T15); no encryption (local-only prototype); origin-scoped.
+- **Known limitations:** No migration/versioning; silent failure; corrupt data crashes; browser storage semantics NOT RUN.
+- **Test evidence:** HARNESS T14, T15, T16.
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Replace with validated versioned native persistence (ADR-0010).
+
+### F-021 — PWA / Service Worker Offline Caching
+- **Description:** Registers `/sw.js` on window load if `navigator.serviceWorker` exists; catches and silently ignores failure. No `manifest.json`, icons, or service worker file exists in workspace.
+- **Source location:** `app.js:949-959`.
+- **Intended behavior:** Claimed only by code presence; no UI claim, but implies PWA intent.
+- **Actual observed behavior:** `/sw.js` does not exist (verified directory listing: 4 files only); registration would reject and be swallowed; nothing is cached for offline use. Browser execution NOT RUN.
+- **Dependencies:** Browser Service Worker API; missing `/sw.js`.
+- **Mathematical correctness:** N/A.
+- **Security considerations:** Silent catch hides errors; root-absolute path breaks under subpath hosting; a future SW must be served/registered securely and with cache versioning; no CSP.
+- **Known limitations:** Entire feature placeholder/missing.
+- **Test evidence:** SRC; filesystem inventory.
+- **Status:** `PLACEHOLDER`
+- **Recommended disposition:** Remove code from legacy or implement properly under a future approved web mission; Android offline requirement is native, not SW-based.
+
+### F-022 — Responsive Layout, Themes, Animations, Accessibility CSS Modes
+- **Description:** CSS (1,355 lines) includes color variables/light+dark, glassmorphism/ambient orbs/particles/noise, rounded keypad grid, history panel slide, FAB, toasts, modal, responsive breakpoints at 640px/480px, `prefers-reduced-motion`, `prefers-contrast: high`, print styles, `focus-visible` styles for keys/func buttons/FAB/theme? (theme-toggle not focusable).
+- **Source location:** `styles.css` (entire); `index.html` structure.
+- **Intended behavior:** Premium responsive visual design; reduced motion; high contrast; print.
+- **Actual observed behavior:** Source inspection only; no browser rendering/screenshot/responsive test performed (NOT RUN). CSS includes external `@import` Google Fonts (F-030) and multiple infinite animations (orbs, grid drift, noise, particles, breathing logo, pulse dot, glare sweep, memory pulse) that run continuously unless reduced-motion media applies. Focus-visible rules exist for some controls; theme toggle is a div. `@media print` hides decorative elements.
+- **Dependencies:** Modern CSS (`dialog`, backdrop-filter likely, CSS variables, gradients, custom fonts).
+- **Mathematical correctness:** N/A; display max width could clip long numbers? Display result uses overflow rules need visual verification (not tested).
+- **Security considerations:** External CSS import; inline style attribute injected in history template (`style="animation-delay"`, numeric index only — safe); inline styles in JS particle/liveRegion.
+- **Known limitations:** Visual quality, actual responsiveness, contrast ratios, reduced-motion behavior, print rendering, and layout with long numbers NOT TESTED at runtime. "Premium" and "Precision Engine" subjective/unverified.
+- **Test evidence:** SRC only; browser tests NOT RUN.
+- **Status:** `SOURCE_IMPLEMENTED`
+- **Recommended disposition:** Extract audited design tokens/principles as reference for Compose design system in P04; do not port CSS/DOM verbatim.
+
+### F-023 — Accessibility (ARIA, Focus, Keyboard, Live Region, Dialog)
+- **Description:** Various ARIA labels/titles on buttons, dialog, history items (`role=button`, `tabindex=0`), hidden live region announcing "Calcura ready...", `focus-visible` styles, reduced motion/high contrast CSS.
+- **Source location:** `index.html` passim; `app.js:569-597`, `602-615`, `684-711`, `918-933`; CSS focus/reduced-motion/high-contrast sections.
+- **Intended behavior:** Screen-reader and keyboard access, discoverable labels.
+- **Actual observed behavior (source findings):**
+  - Theme toggle is a non-focusable `<div>` with click only (`index.html:60-68`) — keyboard/screen-reader activation barrier.
+  - FAB `aria-expanded` not set initially (set only on toggle); history panel show/hide uses CSS class only (no `hidden`/focus management/inert).
+  - Keyboard number keys broken (F-016), so keyboard-only operation is impossible.
+  - Result updates are not announced via live region (result display has only aria-label; live region announces only initial ready text).
+  - Shortcuts dialog lacks `aria-labelledby`, focus return handling, and Escape state sync.
+  - Shortcuts advertised include non-functional keys (truthfulness/a11y issue).
+  - Some button accessible names duplicate symbol + hint (e.g., "sin Sine") — verbose but functional; context menu disabled globally on card (can impair assistive workflows).
+  - History list rendered with innerHTML; keyboard handlers reattached on each render (no leaks since elements replaced).
+  - High contrast & reduced-motion media queries exist; actual behavior NOT RUN; contrast ratios not computed/measured.
+  - TalkBack/ChromeVox, Switch Access, 200% text zoom, RTL: NOT RUN.
+- **Dependencies:** DOM/ARIA/`<dialog>`, CSS media queries.
+- **Mathematical correctness:** N/A.
+- **Security considerations:** Raw result in `aria-label` (T15) also injects markup via innerHTML.
+- **Known limitations:** Partial a11y; untested with assistive tech; violates premium accessibility target.
+- **Test evidence:** SRC only (except a11y-relevant T10/T15); no assistive-tech runtime.
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Full accessibility acceptance criteria in P04/P13; Compose semantics, TalkBack tests on device.
+
+### F-024 — Internationalization / Arabic / RTL / Bidi
+- **Description:** Stated `<html lang="en">`; all UI strings hardcoded English in HTML/JS; number formatting uses `Intl.NumberFormat(undefined, ...)` (browser locale) while input parsing assumes `parseFloat` dot decimals; layout uses left/right physical properties (no logical properties found in scanned CSS; full RTL audit not performed).
+- **Source location:** `index.html:2` and all text; `app.js` toast/status strings; `formatNumber` `app.js:763`; CSS.
+- **Intended behavior (target product):** English + Arabic, RTL, correct bidi math rendering.
+- **Actual observed behavior:** No localization resources; no Arabic strings; no `dir` attribute/rtl CSS; `Intl` grouping in locales with `.` thousands or `,` decimal can produce output strings that `parseFloat` misreads even worse; e.g., in de-DE `1.000.000` parses as `1`; in ar-EG Arabic-Indic digits `parseFloat` would return NaN. Browser locale behavior NOT RUN.
+- **Dependencies:** browser `Intl`, `parseFloat`.
+- **Mathematical correctness:** Locale-dependent formatting feeding numeric state is a correctness hazard (C-01 generalization).
+- **Security considerations:** None beyond correctness.
+- **Known limitations:** Entire i18n/RTL requirement unimplemented.
+- **Test evidence:** SRC; locale behavior reasoning (not runtime-browser tested).
+- **Status:** `UNSUPPORTED`
+- **Recommended disposition:** Design localization & bidi math architecture in P04; parse per explicit input locale; never use formatted output as input.
+
+### F-025 — Error Handling, Recovery, Global Listeners
+- **Description:** Try/catch in operator actions; `handleScientificFunction` checks NaN/Infinity (except factorial branch); `window` error/unhandledrejection listeners show generic toast; timers call `clearAll` after 1.5 s on scientific/operator errors; `Error` text stored in `currentInput`.
+- **Source location:** `app.js:58`, `344-357`, `404-417`, `939-947`; `863-865`.
+- **Intended behavior:** Present math errors and recover gracefully without crashing.
+- **Actual observed behavior:** Division by zero and domain errors show `Error` + toast; auto-clear timers registered (T8, T25, T26). `throwError` message "Division by zero" is swallowed by generic catch toast "Calculation error". `"Error"` is accepted by `setOperator` producing `Error + ` (T17) and `memoryAdd` coerces via `||0`. Factorial errors bypass checks and pollute history (T9). Global error listeners log to console and show toast but do not recover state; timers are blind to subsequent user actions (a pending auto-clear from an earlier error could clear a new entry within 1.5 s if user types fast). Silent `localStorage`/service-worker failures (console.warn/catch only).
+- **Dependencies:** global timers, `Error` string state, try/catch.
+- **Mathematical correctness:** Error state is a string in numeric field; no distinction between undefined, invalid input, unsupported, resource limit; auto-clear destroys user's next input potentially.
+- **Security considerations:** Console logging of error object could include details (local only); no crash of page; error toast textContent safe.
+- **Known limitations:** No error codes/localization; no non-destructive recovery; inconsistent guards.
+- **Test evidence:** HARNESS T8, T9, T17, T25, T26, T12; SRC.
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Replace with structured result states per ENGINE_CONTRACT; remove destructive timers; add typed tests.
+
+### F-026 — History Panel / FAB / Badge UI
+- **Description:** Slide-in panel toggled by FAB; badge count (`99+` cap); clear button; empty-state text.
+- **Source location:** `app.js:561-596`; `index.html:158-180`; CSS.
+- **Intended behavior:** Accessible history drawer with count and clear.
+- **Actual observed behavior:** Source inspection only; no browser interaction test. `updateHistoryBadge` shows count or hides; `clearHistory` doesn't close panel; `toggleHistory` sets `aria-expanded` dynamically but not initially; panel remains in DOM/tab order? CSS probably transforms off-screen; keyboard focus could enter hidden panel (not tested). `renderHistory` adds per-render listeners; `historyList.scrollTop=0` on open.
+- **Dependencies:** DOM events, CSS classes, `renderHistory`.
+- **Mathematical correctness:** N/A (data correctness in F-014).
+- **Security considerations:** innerHTML sink (F-014).
+- **Known limitations:** No browser test; accessibility semantics incomplete.
+- **Test evidence:** SRC only.
+- **Status:** `SOURCE_IMPLEMENTED`
+- **Recommended disposition:** Rebuild accessible history UI in P04.
+
+### F-027 — Memory Indicator Display
+- **Description:** `memoryIndicator` span shows `M: value` when memory ≠ 0.
+- **Source location:** `app.js:496-503`; `index.html:80`.
+- **Intended behavior:** Persistent visible indication of stored memory, restored on load.
+- **Actual observed behavior:** Shown only after memory action; loading persisted memory 42 leaves indicator hidden (`hidden` true) until a memory action calls `updateMemoryIndicator` (T14). Text uses `formatNumber` grouped display; long values could overflow (visual not tested).
+- **Dependencies:** `memoryIndicator`, `State.memory`.
+- **Mathematical correctness:** Display only.
+- **Security considerations:** None.
+- **Known limitations:** Load-state bug; no keyboard discoverability needed (status).
+- **Test evidence:** HARNESS T14.
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Fix/validate on load in legacy if touched; native rebuild in P04.
+
+### F-028 — Standalone Python Arithmetic CLI (`Untitled-1.py`)
+- **Description:** 19-line script prompting two floats and an operator string, supporting `+ - * /`; division-by-zero handled as string result; invalid operator handled; prints `Result: ...`.
+- **Source location:** `Untitled-1.py:1-19`.
+- **Intended behavior:** Simple command-line four-function calculator.
+- **Actual observed behavior:** Piped tests: `2 3 +` → exit 0 `Result: 5.0`; `1 0 /` → exit 0 `Result: Error: Division by zero`; `2 3 ^` → exit 0 `Result: Invalid operation`; `7 2 *` → exit 0 `Result: 14.0`; `abc 3 +` → exit 1 with uncaught `ValueError: could not convert string to float: 'abc'` traceback (PY-T1..T5). Not referenced by `index.html`/`app.js`; no persistence/graphing/history; binary float.
+- **Dependencies:** Python 3 standard runtime only.
+- **Mathematical correctness:** Float semantics (e.g., 0.1+0.2 binary), no domain issues beyond division; no unary minus prompt support (negative numbers can be entered as floats like `-3` since float accepts sign at prompt — yes `float("-3")` works); no exponent input validation for operator.
+- **Security considerations:** Interactive stdin only; no file/network/exec; crashes on invalid numeric input (availability/UX, not RCE).
+- **Known limitations:** No error handling for non-numeric input; English prompts; not integrated; not a scientific calculator.
+- **Test evidence:** PY-T1..T5 (actual command in audit §5).
+- **Status:** `PARTIAL`
+- **Recommended disposition:** Preserve untouched as legacy artifact; not part of Android product; optionally archive in P01.
+
+### F-029 — Node Test Export (`module.exports`)
+- **Description:** Bottom of `app.js` exports `State`, `calculate`, `formatNumber`, `toRadians`, `toDegrees`, `factorial` when `module` exists.
+- **Source location:** `app.js:961-974`.
+- **Intended behavior:** Enable Node-based testing.
+- **Actual observed behavior:** `node -e "require('D:/Job/calculator/app.js')"` fails with `ReferenceError: document is not defined` because top-level `document.addEventListener('DOMContentLoaded', initializeApp)` executes and `window.addEventListener` follows; exports unreachable without DOM stubs. No test files exist.
+- **Dependencies:** Node globals (`module`), DOM top-level side effects.
+- **Mathematical correctness:** N/A.
+- **Security considerations:** None.
+- **Known limitations:** Testability broken; no automated suite.
+- **Test evidence:** Actual `node -e require(...)` output recorded in audit.
+- **Status:** `BROKEN`
+- **Recommended disposition:** Do not rely on it; native project establishes JVM test suites per verification standard in P02/P03.
+
+### F-030 — External Google Fonts Typography
+- **Description:** Loads `Space Grotesk` and `JetBrains Mono` from Google Fonts via `<link>` preconnect + stylesheet in HTML (lines 7–9) and duplicate CSS `@import` (`styles.css:5`); CSS font stacks fall back to system fonts.
+- **Source location:** `index.html:7-9`, `styles.css:5,56-58`.
+- **Intended behavior:** Premium typography.
+- **Actual observed behavior:** Source inspection only; actual network requests/failures NOT RUN. Creates runtime third-party network dependency, privacy leak (IP/user-agent), duplicate fetch, offline font fallback (system fonts). No SRI/integrity (Google Fonts dynamic CSS generally doesn't support static SRI) and no CSP.
+- **Dependencies:** Internet access to fonts.googleapis.com/fonts.gstatic.com.
+- **Mathematical correctness:** N/A.
+- **Security considerations:** Privacy/third-party supply-chain exposure (TM-W03).
+- **Known limitations:** Offline font-dependent visuals degrade; font license obligations not verified in P00 (see dependency register).
+- **Test evidence:** SRC; static scan V-08 flagged URLs only.
+- **Status:** `SOURCE_IMPLEMENTED`
+- **Recommended disposition:** Do not port network font loading; bundle verified-license fonts locally or use platform typography in Android.
+
+### F-031 — No Dynamic Code Execution (`eval` / `Function`)
+- **Description:** Verified absence of `eval()`, `new Function`, string timers, `document.write`, `exec`, `child_process`, `subprocess`, `os.system` in the inspected web/Python files; arithmetic is hardcoded JavaScript functions.
+- **Source location:** Entire `app.js`, `index.html`, `Untitled-1.py`; grep result in audit.
+- **Intended behavior:** Security baseline property.
+- **Actual observed behavior:** Static scan returned `NO_DYNAMIC_EXEC_PATTERNS`; full manual read confirms no dynamic code execution of input.
+- **Dependencies:** None.
+- **Mathematical correctness:** Positive: no code-injection execution path; negative: no general expression parser exists at all.
+- **Security considerations:** Preserve this property in native architecture (ADR-0008); no WebView/JS bridge for math.
+- **Known limitations:** Scan covers inspected files only; future changes require re-scan.
+- **Test evidence:** STATIC-T1 (audit §4); manual full-source read.
+- **Status:** `VERIFIED`
+- **Recommended disposition:** Keep as mandatory policy; add static analysis gate in P03/P12.
+
+### F-032 — Dead / Unreachable / Placeholder Implementation Fragments
+- **Description:** Fragments not reachable or not effective through product UI/UX: `SCIENTIFIC_FUNCTIONS.asin/acos/atan` + `handleAction` cases (no buttons/keys); `SCIENTIFIC_FUNCTIONS.pow` unused; `OPERATORS.power/modulo` unused (`modulo` action absent); `KEYBOARD_MAP['00']` impossible key; `State.isAnimating` never used; `findKeyElement` lookups mostly null for keyboard actions; `/sw.js` missing; CSS/JS animations for particles etc. functional but decorative.
+- **Source location:** `app.js:50-51,54,59-60,67-69,74,88,100,305-307,332-338,659-675,953-959`; grep references.
+- **Intended behavior:** N/A.
+- **Actual observed behavior:** Source inspection; e.g., grep shows `modulo` only defined in constants, no handler/button; `asin` only in function map/action switch.
+- **Dependencies:** None.
+- **Mathematical correctness:** Misleads reviewers/maintainers; unused inverse trig math not validated in UI.
+- **Security considerations:** Dead code enlarges audit surface; silent SW catch hides missing asset.
+- **Known limitations:** Not exhaustive static dead-code analysis (no tool installed); manual review only.
+- **Test evidence:** SRC; HARNESS T10 (pow/parentheses) and `node require` failure.
+- **Status:** `UNSUPPORTED`
+- **Recommended disposition:** Do not port; remove/mark honestly if legacy ever maintained; native build enforces zero fake features.
+
+---
+
+## 4. Roadmap Capability Gap Register (Target Product — Not Implemented)
+
+All entries below are **PLANNED** roadmap capabilities or **UNSUPPORTED** in every existing artifact. None may be shown as functional until implemented, tested, and accepted per phase gates.
+
+| ID | Capability | Current status | Target phase | Notes / truth constraint |
+|---|---|---|---|---|
+| F-101 | Full expression parser, AST, parentheses, precedence | PLANNED | P03 | Currently unsupported and falsely advertised in shortcuts modal |
+| F-102 | Exact integer/rational/decimal arithmetic; fractions; multiple result representations | PLANNED | P03–P04 | Legacy is binary double only |
+| F-103 | Arbitrary-precision arithmetic & precision controls | PLANNED | P03/P05 | No High-precision library selected/licensed yet |
+| F-104 | Scientific functions complete (inverse/hyperbolic, RAD/GRAD control, domain/branch semantics) | PLANNED | P04–P05 | Legacy partial and inaccurate at special angles |
+| F-105 | Complex numbers | PLANNED | P05 | None exists |
+| F-106 | Variables, reuse, undo/redo, editable history | PLANNED | P04 | Legacy history is read-only recall with unsafe rendering |
+| F-107 | Equation solving (single/multiple/systems), inequalities | PLANNED | P06 | None exists; failure must return INCONCLUSIVE not NO_SOLUTION |
+| F-108 | Symbolic algebra: simplify, expand, factor, polynomials, manipulation | PLANNED | P06 | None exists; engine/license decision pending |
+| F-109 | Calculus: derivatives, integrals, limits, series, supported ODEs | PLANNED | P06 | None exists; non-elementary handling required |
+| F-110 | 2D/3D graphing, parametric/polar/implicit, intersections, extrema, sliders, export | PLANNED | P07 | None exists |
+| F-111 | Linear algebra/matrices/vectors/determinants/eigenvalues/optimization | PLANNED | P08 | None exists |
+| F-112 | Units, dimensions, constants, dimensional guardian, universal conversion | PLANNED | P08 | None exists; currency must never claim live unverified rates |
+| F-113 | Physics laboratory (mechanics/EM/thermo/waves/optics/relativity/etc.) | PLANNED | P08 | None exists; scope/safety limitations required |
+| F-114 | Engineering laboratory (electrical/mechanical/civil/etc.) | PLANNED | P09 | None exists; no certified-engineering claims |
+| F-115 | Statistics, probability, distributions, regression, hypothesis tests, Monte Carlo | PLANNED | P09 | None exists |
+| F-116 | Programmer calculator (bases, bitwise, IEEE 754, Unicode utilities) | PLANNED | P09 | None exists |
+| F-117 | Scientific notebook, reproducible records, Sliders/What-If, export/import | PLANNED | P10 | None exists |
+| F-118 | Local educational explanations, step-by-step traces, error localization, multi-method solver | PLANNED | P06/P10/P11 | No fake AI/steps; traces only from real engine rules |
+| F-119 | Camera/handwriting math recognition (local-only) | PLANNED | P11 | License/privacy feasibility unresolved; no paid OCR/AI APIs |
+| F-120 | Calculation Passport, verification engine, multi-method verification, provenance UI | PLANNED | P03/P10/P12 | Verification labels only when real checks exist |
+| F-121 | Modes (Everyday/Scientific/Professional/Research/Learning/Programmer/Lab/Notebook) | PLANNED | P04+ | Modes expose only implemented capabilities |
+| F-122 | Android native app, themes (light/dark/AMOLED), tablets/foldables, accessibility, i18n (English/Arabic RTL) | PLANNED | P02–P04, P13 | No Android code exists; legacy lacks i18n |
+| F-123 | Offline local scientific intelligence (no paid AI) | PLANNED | P10–P11 | Deterministic local parsing/explanation only; no generative fake AI |
+| F-124 | Scientific Dependency Graph, Reverse Physics Solver, Proof-Carrying Solutions | PLANNED | P08/P10 | Differentiators proposed; only claim what is implemented and verified |
+| F-125 | Currency conversion | PLANNED (deferred) | Post-P08 if approved | Never stale/unverified data as live rates; no paid API |
+
+---
+
+## 5. Registry Integrity Notes
+
+- Every existing visible control was mapped: function bar (12 controls: sin, cos, tan, log, ln, sqrt, pow, factorial, pi, e, percent, backspace) and keypad (40 controls incl. digits, operators, memory, AC/CE, backspace, equals, scientific shortcuts). All are accounted for in F-001–F-032; the only user-visible controls lacking a distinct working behavior are the advertised keyboard shortcuts documented in F-016/F-017.
+- No feature is classified `VERIFIED` except the negative security property F-031 (no dynamic code execution in inspected files).
+- Harness evidence validates JavaScript logic in Node `vm` with stub DOM; browser DOM/CSS/clipboard/font/dialog behavior and all TalkBack/device testing remain `NOT RUN`.
+- Update rule: any status change requires added evidence in `docs/quality/VERIFICATION_STANDARD.md` or its successor test records and an update to this registry + continuity document.

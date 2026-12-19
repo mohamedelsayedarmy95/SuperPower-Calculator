@@ -1,0 +1,121 @@
+# DEPENDENCY AND LICENSE REGISTER
+
+**Document ID:** DEP-REG-001  
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01  
+**Status:** Policy + candidate evaluation. **No dependency was installed, added, or upgraded during this mission.** No external license page, Maven POM, or upstream repository was fetched in this mission; all third-party license statuses below are therefore `PENDING VERIFICATION` unless explicitly established as a project policy fact (not a license fact).
+
+---
+
+## 1. Policy
+
+1. **Default deny:** a dependency enters the product only after this register records: purpose, authoritative license text verified from upstream, transitive dependency implications, Android compatibility, maintenance activity, known vulnerability review, binary/method-size impact, performance impact, distribution obligations, replacement strategy, and verification capability.
+2. **License status vocabulary:** `VERIFIED_COMPATIBLE`, `VERIFIED_NEEDS_OBLIGATIONS`, `REJECTED`, `PENDING VERIFICATION`.
+3. **Copyleft/proprietary caution:** GPL, AGPL, LGPL, proprietary, source-available, SSPL, BUSL, or ambiguous licenses are not approved automatically. Any copyleft/proprietary candidate requires explicit Director approval after distribution analysis (including linking model, source disclosure obligations, notices, and Play distribution compatibility). "Free to use" is not the same as "permissive license".
+4. **No paid or metered SDKs/APIs:** no paid math API, paid OCR, paid AI, paid crash/analytics, paid database, or commercial SDK with recurring fees, trials, or billing profiles.
+5. **No runtime network for core:** no dependency may add network/tracking permissions or phone-home behavior for core computation. Any future optional network feature requires separate approval and threat-model update.
+6. **Supply-chain controls at adoption:** pin exact versions (version catalog), Gradle dependency locking and verification metadata (checksums/signatures), no dynamic/snapshot versions, no unreviewed Gradle plugins, record licenses/notices/SBOM at release, review advisories using free/no-cost sources.
+7. **Development-time oracles:** Python tools (e.g., SymPy, mpmath) may be used only as optional development-time verification oracles if licenses allow; they must never become mandatory Android runtime dependencies or required paid services. Any oracle setup must be reproducible in documentation.
+8. **Existing web assets:** Google Fonts references already exist in the prototype; they are recorded as legacy findings, not approved native dependencies.
+
+---
+
+## 2. Existing Dependencies / External Resources in Baseline
+
+| Item | Location | Intended purpose | Actual license status | Network/runtime impact | Disposition |
+|---|---|---|---|---|---|
+| Google Fonts CSS (Space Grotesk, JetBrains Mono) | `index.html:7-9` (preconnect + stylesheet) and `styles.css:5` (`@import` duplicate) | Typography for web prototype | **PENDING VERIFICATION** — font licenses not fetched; commonly published as SIL Open Font License 1.1, but not verified from authoritative source in this mission | External HTTPS requests to `fonts.googleapis.com` / `fonts.gstatic.com`; leaks IP/user-agent; breaks strict offline purity; duplicate loading in HTML and CSS; CSS `@import` blocks rendering until fetched | Legacy web only; do not carry network font loading into Android. If fonts are reused natively, download official font files, verify OFL text/attribution, bundle locally with license notice. Fallback stack exists (`-apple-system`, `BlinkMacSystemFont`, `sans-serif`, `monospace`). |
+| Node.js built-ins (`vm`, `fs`) used by audit harness | Temporary harness outside workspace (`%TEMP%\opencode\calc_audit\harness.js`) | Development-time audit only | Node.js license applies to local tool; not shipped | None in product | Test artifact only; not a product dependency; not in workspace |
+| Python standard library (`ast`, interpreter) | Used read-only for audit checks | Development-time audit only | PSF license applies to local interpreter; not shipped | None in product | Test artifact only |
+
+No `package.json`, lockfile, Gradle build file, `pom.xml`, or third-party library exists in the workspace baseline.
+
+---
+
+## 3. Candidate Register (Future Consideration Only)
+
+All candidates below are **not approved** and **not installed**. License fields are deliberately marked PENDING VERIFICATION because authoritative legal texts were not inspected in P00. Where a commonly cited license is mentioned for orientation, it must be verified before any approval.
+
+### 3.1 JVM/Android standard platform
+
+| Candidate | Intended purpose | License status | Android/JVM compatibility | Maintenance/security notes | Size/perf implications | Transitive/dependency notes | Replacement strategy | Independent math verification possible? | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| Java `BigInteger` | Arbitrary-precision integer arithmetic, exact rational numerators/denominators, combinatorics | **PENDING VERIFICATION** (JDK/runtime license terms; verify Temurin/Android desugaring/runtime terms) | Available on Android API since early levels; behavior/perf differs across Android versions; needs on-device benchmarks | Platform-maintained; no extra library | Core platform; no APK size increase; moderate allocation cost for huge values | None beyond runtime | Platform-runtime or custom limited big integer if needed | Yes — compare against Python big ints / hand values | CANDIDATE — technical evaluation P03 |
+| Java `BigDecimal` | Exact decimal handling, high-precision decimal arithmetic, rounding modes, sqrt (API level check needed) | **PENDING VERIFICATION** (same as above) | Android API differences for newer methods (`sqrt`, `stripTrailingZeros` behavior) must be checked at P02 | Platform-maintained | Platform class; slower than primitives | None beyond runtime | Alternative decimal library only after register approval | Yes — differential with Python `decimal`/`fractions` | CANDIDATE — technical evaluation P03 |
+| `java.math.MathContext` / `RoundingMode` | Precision/rounding policy primitives | **PENDING VERIFICATION** (runtime) | Standard platform | — | — | — | — | Policy tests | CANDIDATE (with BigDecimal) |
+
+### 3.2 Arbitrary-precision / numeric / math libraries
+
+| Candidate | Intended purpose | License status | Android compatibility | Maintenance/security | Size/perf | Transitive/deps | Replacement | Independent verification | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| **Apfloat** | Arbitrary-precision floating-point and rational/radix arithmetic | **PENDING VERIFICATION** — inspect upstream LICENSE and artifact metadata | Pure Java likely usable, but Android API compatibility/method count unverified | Maintenance activity/CVE history unverified | APK footprint and performance unverified; likely significant for high precision | Transitive deps unknown | BigDecimal/rational core or another approved library | Yes — dev-time mpmath/SymPy differential if licensed | CANDIDATE — pending license/size/perf review at P03 |
+| **Hipparchus** | Linear algebra, optimization, statistics, special functions (Java) | **PENDING VERIFICATION** | Pure Java usability unverified on Android | Maintenance/CVE unverified | Large API surface; use selectively | Transitive deps unknown | Custom bounded algorithms or other approved lib | Yes — property, hand-derived, differential | CANDIDATE — evaluate at P08/P09 only if justified |
+| **Symja** | Symbolic CAS (Java) | **PENDING VERIFICATION** — must specifically confirm copyleft/exception terms before any distribution decision | Android compatibility unverified | Maintenance/CVE unverified | Potentially large; startup/perf risk | Transitive deps unknown | Phased in-house symbolic subset or other approved engine | Yes — differential with SymPy dev-time (if licensed) | CANDIDATE — high governance risk until license verified; do not embed without Director approval |
+| **SymPy** (dev-time oracle) | Symbolic reference computations, differential testing | **PENDING VERIFICATION** (commonly reported BSD-3-Clause; verify) | Not intended for Android runtime | Active project reportedly; version pin required | Dev machine only | Python dependencies; must be license-reviewed if installed later | Hand-derived expected values; alternative oracle | Oracle itself is not ground truth; cross-check with multiple sources | CANDIDATE — dev-time only, pending license verification; **NOT INSTALLED** |
+| **mpmath** (dev-time oracle) | High-precision numeric reference computations | **PENDING VERIFICATION** (commonly reported BSD-3-Clause; verify) | Not intended for Android runtime | Version pin required | Dev machine only | Depends on SymPy optionally? verify actual dependency graph | Python `decimal`/hand values for limited checks | Yes, but oracle errors possible | CANDIDATE — dev-time only, pending license verification; **NOT INSTALLED** |
+| **Kotlin standard library / kotlinx.coroutines** | Language runtime, coroutines for cancellation/structured concurrency | **PENDING VERIFICATION** (commonly reported Apache-2.0; verify) | Standard Android/Kotlin stack; versions chosen P02 | JetBrains-maintained; version updates with Kotlin plugin | Standard | Kotlin stdlib bundled by toolchain | Required for chosen Kotlin direction | Coroutine cancellation tests (not math verification) | CANDIDATE — expected foundational dependency of Android phase; versions/license review at P02 |
+
+### 3.3 Android platform libraries
+
+| Candidate | Intended purpose | License status | Transitive implications | Size/perf | Notes | Status |
+|---|---|---|---|---|---|---|
+| **AndroidX Core / Activity / Lifecycle / ViewModel / Compose UI / Material 3 / Foundation / Runtime** | Native Android UI, lifecycle, UDF state holders | **PENDING VERIFICATION** (commonly reported Apache-2.0; verify POMs/licenses at P02) | Kotlin stdlib, collection, annotation libraries; exact graph to be recorded at P02 | Compose runtime adds APK size; baseline profiles/R8 expected; measure at P02/P13 | Versions must be compatible with installed JDK 17/SDK and official docs; not selected here | CANDIDATE — pending verification at P02 |
+| **Room** (runtime/ktx/compiler via KSP) | Structured local persistence (history/notebook) with schema/migrations | **PENDING VERIFICATION** | KSP/annotation processing, SQLite bindings, transitive libs | Small runtime; KSP compile-time; codegen review | Alternatively DataStore/custom validated JSON; decide P02/P04 | CANDIDATE |
+| **DataStore (Preferences/Typed)** | Typed key-value settings persistence | **PENDING VERIFICATION** | Coroutines/protobuf (typed) | Small; async | Good for settings; not ideal for large history | CANDIDATE |
+| **JUnit 4 / JUnit 5 (JUnit Jupiter)** | JVM unit tests | **PENDING VERIFICATION** (versions have different licenses; verify selected artifact) | Test-only; engine/API modules | Test-only; not shipped in APK | Choose at P02/P03; Android instrumentation uses runner | CANDIDATE |
+| **Kotest** | Kotlin test assertions / property-based testing (if property module used) | **PENDING VERIFICATION** | Test-only; multi-platform artifacts | Test-only; not shipped | Alternative: JUnit + kotest-property or custom generators | CANDIDATE |
+| **Turbine / MockK / Robolectric etc.** | Optional test utilities | **PENDING VERIFICATION** | Test-only | Test-only | Not approved; only if justified | NOT EVALUATED |
+
+### 3.4 Recognition / OCR candidates (P11 only; no paid APIs)
+
+| Candidate | Intended purpose | License status | Risks / notes | Status |
+|---|---|---|---|---|
+| Tesseract (local OSS OCR) | Local text/printed math OCR | **PENDING VERIFICATION** | Accuracy for math notation limited; native library size; training data licenses separately verified; offline-only | CANDIDATE — requires P11 feasibility study |
+| Google ML Kit Digital Ink / Text Recognition | On-device handwriting/text recognition | **PROPRIETARY / Google Play services terms — PENDING LEGAL REVIEW** | Not open source; may require Play services dependencies, model downloads/updates, data-processing terms; must verify offline availability, permission/privacy, and license compatibility with zero-paid/open policy; do not assume free-of-conditions | CANDIDATE — requires explicit Director approval and privacy/legal review before any integration |
+| Android platform handwriting APIs | OS-provided recognition where available | **PENDING VERIFICATION** (platform terms/version availability) | Device/API-level variance | CANDIDATE — explore at P11 |
+| Custom on-device model | Local math symbol recognition | Build cost high; license of any datasets/models must be verified | No paid infrastructure | Only if justified by P11 research |
+
+### 3.5 Build tooling present locally (inventory, not product dependencies)
+
+| Tool | Observed local version | Notes |
+|---|---|---|
+| Git | 2.54.0.windows.1 | Installed; workspace not a repo |
+| JDK (Eclipse Adoptium Temurin) | 17.0.18+8 (2026-01-20) | `JAVA_HOME` set |
+| Android SDK | `D:\Development\Android\Sdk`; cmdline-tools 23.0; platform-tools adb 1.0.41 (37.0.1); platforms android-35/36/36.1/37.0; build-tools 34.0.0/35.0.0/36.0.0/36.1.0/37.0.0; emulator.exe absent in SDK listing | `ANDROID_HOME` set; `ANDROID_SDK_ROOT` unset; adb/sdkmanager not on PATH |
+| Android Studio | 2025.3.4 (AI-253.32098.37.2534.15336583) | Installed; `studio64`/`gradle`/`kotlinc` not on PATH |
+| Gradle | Not on PATH; cached wrapper distribution `gradle-9.4.1-bin` in user `.gradle\wrapper\dists` | Use project Gradle wrapper at P01/P02; AGP compatibility must be verified then |
+| Node.js / npm | v24.15.0 / 11.12.1 | Used for audit harness only |
+| Python / pip | 3.15.2 | Used for read-only syntax/runtime audit; no packages installed |
+| GitHub CLI | installed (`gh.exe`) | Not authenticated/used for any publication; workspace not a repo |
+
+License texts for these tools were not fetched in P00; their use is as pre-installed local tools (no installation/upgrade performed). Before distributing build outputs, Gradle plugin/tooling licenses may create notice obligations (e.g., Apache-2.0 NOTICE for build plugins if applicable) — verify at P02/P14. Distribution obligations for shipped runtime libraries must be recorded in release notices.
+
+---
+
+## 4. Evaluation Checklist (To Complete Before Any Approval)
+
+For each candidate, record in this file:
+
+- [ ] Authoritative license text URL/commit/checksum inspected (date, reviewer).
+- [ ] Transitive dependency list + licenses (from resolved dependency graph, not guesses).
+- [ ] Distribution obligations (NOTICE, attribution, source offer, dynamic-link implications).
+- [ ] Android minSdk compatibility and desugaring needs; method/field count; APK size delta measured on release build.
+- [ ] Maintenance signals (last release, issue responsiveness, bus factor); no paid-only support required.
+- [ ] Security: advisory history reviewed; no known critical/high unresolved; no telemetry/network behavior; permissions added by library manifest audited via merged manifest.
+- [ ] Performance benchmark on target device/emulator class.
+- [ ] Replacement/mitigation path recorded.
+- [ ] Independent verification approach (hand cases, property tests, oracle) recorded.
+- [ ] Director approval recorded in continuity Decision Register (especially copyleft/proprietary).
+
+---
+
+## 5. Current Approval State
+
+| Category | Approved | Rejected | Pending |
+|---|---|---|---|
+| Runtime third-party libraries | None | None | BigInteger/BigDecimal technical eval; Apfloat; Hipparchus; Symja; AndroidX stack |
+| Paid/commercial/cloud SDKs/APIs | Prohibited by policy | Any paid/metered service or trial requiring billing | — |
+| Dev-time oracles | None installed | Commercial AI/math APIs | SymPy; mpmath |
+| Test libraries | None | — | JUnit; Kotest |
+| Recognition | None | Paid OCR APIs | Tesseract; ML Kit; platform handwriting APIs |
+
+**No dependency installation is authorized by this document.** Each adoption requires the checklist and Director/Architecture Authority approval within the relevant phase.

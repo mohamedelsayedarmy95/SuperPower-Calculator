@@ -1,0 +1,83 @@
+# Local secrets and machine configuration
+local.properties
+.env
+.env.*
+secrets.properties
+keystore.properties
+signing.properties
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
+*.cer
+
+# Gradle, Kotlin, Android build outputs and caches
+.gradle/
+**/.gradle/
+.kotlin/
+**/.kotlin/
+build/
+**/build/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+hs_err_pid*
+
+# IDE and local machine settings
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.user
+*.suo
+
+# Python caches and environments
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Node dependency directories and cache debris
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Temporary files, generated test artifacts, and local device logs
+*.log
+*.tmp
+*.temp
+tmp/
+temp/
+test-results/
+device-logs/
+.device-tests/
+coverage/
+
+# Android SDK / emulator artifacts if ever placed inside the repository
+/android-sdk/
+/sdk/
+sdk/
+/platforms/
+/build-tools/
+/system-images/
+/emulator/
+/avd/
+/emulator-results/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,156 @@
+# VERIFICATION AND QUALITY STANDARD
+
+**Document ID:** QUAL-STD-001  
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01  
+**Status:** Normative quality strategy + record of actual P00 verification evidence and limitations.
+
+---
+
+## 1. Principles
+
+1. **Evidence over appearance.** A clean compile, a screenshot, or an implemented-looking button is not verification of behavior or mathematical correctness.
+2. **Independent expectations.** Expected values come from hand derivation, authoritative mathematics, formal specifications, or independent oracles — not from the implementation under test. Avoid circular verification where implementation and oracle share the same flawed algorithm.
+3. **Honest statuses.** Use only: `PASS`, `FAIL`, `PARTIAL`, `NOT RUN`, `BLOCKED`, `NOT APPLICABLE`. Never convert `NOT RUN` into `PASS`. `PARTIAL` requires stating exactly which subset passed/failed.
+4. **Record commands and results.** Every test claim identifies how it was executed, environment/tool version, input, expected, observed, and limitations. Missing evidence stays missing and is listed.
+5. **Reproducibility.** Tests run from clean state with deterministic seeds; randomized tests record seed; flaky tests are quarantined and investigated, not muted.
+6. **Fail safe.** Tests include negative/adversarial paths (domain errors, corrupt data, overflow, timeout, injection strings), not just happy paths.
+7. **Test levels are not interchangeable.** Unit tests do not replace device tests; device tests do not replace mathematical oracle verification; source audit does not replace runtime testing.
+
+---
+
+## 2. Multi-Layer Test Architecture (Target Android Product)
+
+| Layer | Scope | Tools / approach (to be verified for license at adoption) | Required evidence |
+|---|---|---|---|
+| Unit tests (pure JVM) | Lexer, parser, AST, exact/rational/decimal engines, formatters, budget logic, persistence serializers | JUnit/Kotest candidates (pending license verification); `./gradlew :math:...:test` | Test report; golden inputs/expected from independent derivation |
+| Contract tests | Every engine honors `ENGINE_CONTRACT` states, assumptions, diagnostics, budgets, cancellation | Pure JVM contract test suite applied to all engines | State-transition and result-envelope assertions |
+| Mathematical reference tests | Hand-derived vectors per function/operation; special angles, domains, precision edges | Curated golden dataset with sources documented | Expected derivation recorded; versioned dataset |
+| Differential testing | Compare outputs against independent development-time oracle (e.g., SymPy/mpmath if license-approved; never shipped in app unless approved) | Scripted dev-time runs; record oracle versions; tolerance policy by function/domain | Diff report with categorized discrepancies and triage |
+| Property-based testing | Algebraic/metamorphic invariants (e.g., `a+b=b+a`, `(ab)c=a(bc)`, trig symmetry, parser print-parse round-trip, unit conversion round-trip) | Property test library or custom generators with seeded randomness | Counterexample minimization when failures found |
+| Metamorphic testing | Relations across inputs where direct oracle is expensive (e.g., scaling units, `sin(x+2πk)=sin(x)` in RAD, rational scaling) | Custom metamorphic relations per domain | Pass/fail with documented relation assumptions |
+| Numerical stability tests | Ill-conditioned polynomials, cancellation, convergence boundaries, singular matrices, limits, improper integrals | Curated numeric stress corpus + residual/error tolerance assertions | Stability report with tolerances |
+| Domain validation tests | Real vs complex modes, branch cuts, division by zero, `tan(90°)`, `log(0)`, `asin(2)`, incompatible units, extraneous roots | Structured test matrix from correctness standard §3 | Every domain rule mapped to test |
+| Precision tests | Exactness labels, significant figures, rounding modes, very large/small values, subnormals, `-0`, chained full-precision state | Exact decimal/rational oracle comparisons; no display round-trip | Evidence that formatted display never feeds numeric state |
+| Resource exhaustion / budget tests | Deep nesting, giant token counts, high precision, max iterations, wall-clock timeouts, cancellation mid-computation, concurrency | Unit + instrumentation; time/memory bounds; assert `RESOURCE_LIMIT`/`CANCELLED`, no crash/UI freeze/corruption | Timing/memory logs on representative hardware/emulator |
+| Security tests | Parser fuzzing (dictionary, grammar-aware, random bytes/Unicode), persistence/import malformed data, DOM/UI injection strings, permission/manifest checks, exported-component check, no-eval static scan | Fuzz harness + static grep/build inspection + manifest merger report | Reproducible commands and reports (P12 gate) |
+| Fuzz testing | Expression parser, formatter, notebook import, state machines | Continuous fuzz corpus; seeded runs with time limit; crash/hang triage | Corpus growth + clean runs with recorded duration |
+| UI tests | Compose semantics: keypad input, chaining, unary-after-operator, history recall, theme, dialogs, error states, clipboard feedback | Compose testing APIs (license verification at P02/P04); emulator/device | Test recordings/screenshots where relevant + assertions |
+| Accessibility tests | TalkBack announcements, semantics tree, minimum touch targets, contrast (WCAG AA target), font scale 200%, RTL/Arabic, keyboard navigation, switch access | Android Accessibility Scanner/Espresso accessibility checks/TalkBack manual scripts | Manual/automated results per screen; unresolved issues tracked |
+| Device / compatibility tests | API-level matrix, portrait/landscape, tablets/foldables, small screens, low-memory behavior, process death | Emulator + available physical devices; exact matrix depends on minSdk chosen at P02 | Device test log with OS/build/hardware |
+| Performance benchmarks | Cold start, keypad latency, parsing/evaluation latency, graph frame rate, memory footprint, large-history load | Macrobenchmark/microbenchmark candidates (licensing pending); release build | Baseline numbers vs budgets; regressions tracked |
+| Regression tests | Every fixed defect (e.g., all P00 audit cases) becomes an automated regression test | Persistent test suite | Traceability from finding ID → test ID |
+| Release artifact verification | Signed AAB/APK inspection, manifest/permissions, checksums, reproducibility assessment, install/launch smoke on clean device, R8 mapping retention | Build tools + apksigner/apkanalyzer/bundletool if pre-installed or approved free tooling (verify availability/license) | Release checklist signed off by independent reviewer |
+
+No specific library is approved by appearing in this table; dependency approvals follow `docs/dependencies/DEPENDENCY_AND_LICENSE_REGISTER.md`.
+
+---
+
+## 3. Verification of Mathematical Results (Anti-Self-Deception Rules)
+
+1. **Do not compute expected values with the code under test.** Expected values are hand-derived, sourced from a specification/standard (e.g., verified DLMF formulas), or produced by an independent oracle.
+2. **Oracle independence:** if differential oracle shares language/library/conventions with implementation, document it; cross-check key cases with a second method or hand derivation.
+3. **Tolerances are explicit per function and magnitude**, derived from precision/algorithm error expectations, not chosen to make tests pass.
+4. **Verification status in UI:** only shown when backed by implemented, tested verification (e.g., exact recomputation, residual below documented bound); never use a static badge for "verified".
+5. **Numeric residual checks are necessary, not sufficient:** they can miss extraneous/omitted solutions; solver tests explicitly assert completeness states (`NO_SOLUTION` only when proven, else `INCONCLUSIVE`).
+6. **Every confirmed defect becomes a regression test** with the finding ID in its name/comment.
+
+---
+
+## 4. Evidence Standards for Feature Status and Release
+
+Feature statuses (`VERIFIED`, `SOURCE_IMPLEMENTED`, `PARTIAL`, `BROKEN`, `PLACEHOLDER`, `UNSUPPORTED`, `PLANNED`, `NOT_TESTED`, `BLOCKED`) are defined in `docs/features/FEATURE_REGISTRY.md`. Rules:
+
+- `VERIFIED` requires reproducible runtime evidence for the stated scope, including negative/boundary cases appropriate to the feature, on the relevant runtime (browser for web; JVM/Android for native), plus stated limitations. It never means "mathematically complete for all inputs".
+- `SOURCE_IMPLEMENTED` means code exists and was inspected, but runtime evidence is absent/insufficient.
+- `BROKEN` means observed behavior contradicts intended/claimed behavior or produces wrong results in the scoped happy path.
+- A test pass on a mock/stub environment is labeled as such and never promoted to full runtime/browser/device verification.
+- Release qualification additionally requires the gates in `docs/release/RELEASE_GATES.md` and independent review by Architecture Authority/Director.
+
+---
+
+## 5. Actual Evidence Log — Mission CAL-SOVEREIGN-FOUNDATION-01 (2026-12-19)
+
+Environment: Windows workspace `D:\Job\calculator`; PowerShell; Git 2.54.0.windows.1; Node v24.15.0; Python 3.15.2; JDK 17.0.18. No dependencies installed. No project files modified. Test harness written outside workspace at `C:\Users\FskaLony\AppData\Local\Temp\opencode\calc_audit\harness.js`.
+
+| # | Check | Command / Method | Result | Evidence / Limitations |
+|---|---|---|---|---|
+| V-01 | Workspace inventory | `Get-ChildItem -Force`; recursive file count; alternate data streams | `PASS` — exactly 4 files, 0 subdirectories, no hidden files, no extra streams | Sizes/hashes recorded in audit §2 |
+| V-02 | Baseline SHA-256 | `Get-FileHash -Algorithm SHA256` | `PASS` — four hashes captured | See audit §2 and continuity §D |
+| V-03 | Git state | `git rev-parse --is-inside-work-tree`, `git status`, `git rev-parse HEAD`, `git remote -v`, `git branch -avv` | `PASS` — confirmed NOT a Git repository and not inside one (all commands fatal: not a git repository) | No commits/branches/remotes exist |
+| V-04 | Toolchain inventory | `Get-Command` for 17 tools; `--version`/`-version`; env vars; SDK directory checks | `PASS` — versions recorded; `gradle`, `kotlinc`, `adb` (PATH) not found; SDK exists with adb/sdkmanager/platforms/build-tools; emulator.exe absent | No installations/upgrades; PATH untouched |
+| V-05 | JavaScript syntax | `node --check app.js` | `PASS` — exit 0 | Syntax only; not behavior |
+| V-06 | Python syntax | `python -c "import ast; ast.parse(open(...).read())"` | `PASS` — parsed OK | No file writes (`__pycache__` avoided) |
+| V-07 | Dynamic-execution static scan | Pattern scan across `.js/.html/.py` for `eval(`, `new Function(`, string timers, `document.write(`, `exec(`, `child_process`, `subprocess`, `os.system` | `PASS` — `NO_DYNAMIC_EXEC_PATTERNS` | Regex scan + full manual read; absence in inspected files only |
+| V-08 | Credential-pattern scan | Regex scan for `api_key`, `secret`, `password`, `token`, private key markers, `ghp_`, `sk-`, `AKIA`, URL-embedded `@` | `PARTIAL` — two matches were the Google Fonts URLs (`wght@300...` font-axis syntax), not credentials; manual full read found no secrets | Regex false positive due to `@`; no secret material found; not a forensic guarantee |
+| V-09 | Node VM behavioral harness | `node harness.js` (stub DOM/localStorage/timeouts; executes inspected `app.js` unmodified in `vm`) | `PASS (execution) with FAIL findings in product logic` — 34 test groups T1–T34 executed, exit 0 | Validates JS logic semantics; **not a browser/DOM/CSS test**. Full outputs retained in temp `results.json`; key results repeated in audit §5 |
+| V-10 | Python script behavior | Piped inputs to `python Untitled-1.py`: `2 3 +`; `1 0 /`; `2 3 ^`; `7 2 *`; `abc 3 +` | `PASS` for expected outputs on valid inputs/div-zero/invalid op; `FAIL` (uncaught ValueError exit 1) on non-numeric input | Actual observed: `5.0`, `Error: Division by zero`, `Invalid operation`, `14.0`, traceback |
+| V-11 | Browser/UI/DOM/CSS runtime tests | Not performed | `NOT RUN` | No browser automation tool installed/approved; installing tools prohibited in P00. CSS media queries/reduced-motion/dialog/clipboard/fonts/layout unverified at runtime |
+| V-12 | Android build or tests | Not performed | `NOT RUN` | No Android project/build exists; P00 prohibits implementation |
+| V-13 | Security testing (pen test/fuzz/TalkBack/device) | Not performed | `NOT RUN` | Out of P00 scope; no product exists to test; legacy web fuzzing not performed |
+| V-14 | Source preservation re-check | Recompute SHA-256 + sizes after docs/report creation; check original 4 files exist | `PASS` (recorded in audit §7 and report) | Equal to baseline hashes; original contents unchanged |
+| V-15 | Documentation existence/content check | Script/check of 15 required paths, sizes, headings, continuity final section | `PASS` (recorded in report) | No pre-existing docs overwritten (none existed at baseline) |
+| V-16 | Dependency/infrastructure compliance | Inventory before/after; no package manager install commands; no cloud CLI calls; no git init/commit/push | `PASS` — no dependencies installed, no cloud resource created, no commit/push, no money spent | Only `docs/` files created in workspace plus temp harness outside workspace |
+
+### 5.1 Key behavioral harness outcomes (actual observations)
+
+| Test | Scenario | Expected (independent) | Observed | Verdict |
+|---|---|---|---|---|
+| T1 | `2 + 3 =` | `5` | `5` | PASS |
+| T2 | `1000 × 1000 + 1 =` | `1000001` | `2` | FAIL |
+| T2b | `1000 × 1000 =` | `1000000` | `1,000,000` | PASS (formatting) but source of C-01 |
+| T3 | `2 ÷ 3 =` then `× 3 =` | `2` | `2.0000000001` | FAIL |
+| T4 | `2 + 5 sin =` | `2.0871557427…` (DEG) | `0.0871557427` (`=` ignored) | FAIL |
+| T5 | `2 + π =` | `5.1415926536` | `3.141592653589793` (`=` ignored) | FAIL |
+| T5b | `2 + π + 3 =` | `8.1415926536` | `6.1415926536` (left operand 2 lost) | FAIL |
+| T6 | DEG `cos 90°`, `tan 90°` | `0`, undefined | `6.123234e-17`, `1.633124e+16` | FAIL |
+| T7 | `0.1 + 0.2 =` | `0.3` | `0.3` (display rounded; double internal) | PASS display (precision policy caveat) |
+| T8 | `1 ÷ 0 =` | structured error | `Error` + generic "Calculation error" toast | PARTIAL (no crash, poor diagnostic) |
+| T9 | `5.5!`; `171!`; `170!` | invalid; invalid; finite huge exact-ish | `Error` with history entry `"5.5!" = Error`; `Error` history; `7.257416e+306` | PARTIAL/FAIL (invalid factorials recorded as history `Error`) |
+| T10 | Keyboard `^`, `(`, `)`, `5` | power, parentheses, digit | `Unknown action` warnings; digit `5` leaves current input `0` | FAIL |
+| T11/T12 | `50 %`; `200 + 10 % =` | `0.5`; (standard `220` or documented behavior) | `0.5`; `0.1` (`=` ignored, pending op lost) | PARTIAL (standalone) / FAIL (compound) |
+| T13 | `formatNumber` probes | — | `-0` → `-0`; `1/3` → `0.3333333333`; `1234.567890123456` → `1,234.5678901235` | Finding M-06 |
+| T14 | Persist memory 42, reload, indicator | indicator visible | memory `42` loaded but indicator stays hidden until next memory action | FAIL |
+| T15 | History with malicious `result` | escaped text only | raw `<img src=x onerror=alert(1)>` injected into `innerHTML` and `aria-label` | FAIL (security) |
+| T16 | Corrupt stored `history: "not-an-array"`, `memory: "100"` | safe validation error | load succeeds with wrong types; `addToHistory` throws `TypeError: State.history.unshift is not a function` | FAIL |
+| T17 | `1 ÷ 0 =` then `+` | operator rejected until valid input | state becomes `Error + ` | FAIL |
+| T19 | Enter 200 digits | bounded or handled | accepted 200-digit string; no limit | Finding M-07 |
+| T20 | `2 + 3 = =` | (if repeat-equals claimed; not claimed) | stays `5` | NOT APPLICABLE (not advertised) |
+| T22 | `5 − 8 =` then `× 2 =` | `-6` | `-3`, then `-6` | PASS (no grouping in small negative) |
+| T24 | DEG `sin 180°` | `0` | `1.224647e-16` | FAIL |
+| T25 | `1/x` on 0 | structured domain error | `Error`, history empty | PARTIAL |
+| T26 | `log(-1)`, `ln(0)`, `sqrt(-1)` | domain error | `Error` display each | PARTIAL (generic error, timer-cleared) |
+| T27 | History recall `1,000,000` then `+ 1 =` | `1000001` | `2` | FAIL |
+| T28 | `2 pow 3 =` | `8` | `8` | PASS |
+| T29 | `2 + 3 + 4 =` | `9`; intermediate display should reflect running result | result `9`, intermediate expression display `3 + ` (wrong left operand display) | PARTIAL |
+| T30 | `1000 × 1000` then `+` | expression `1,000,000 + ` | expression `1,000 + `, previousInput `1,000,000` | FAIL |
+| T31 | `10^x`, `1/x`, `x²`, `x³`, `√` | `100`, `0.25`, `144`, `8`, `3` | same | PASS |
+| T32 | Add 120 history entries | cap 100 | length 100, newest `x119`, oldest `x20` | PASS |
+| T33 | `9999 + 1 =` then `+ 1 =` | `10001` | `11` | FAIL |
+| T34 | Keyboard `2`, `*`, `3`, `=`, `s`, `p`, `.` | digits enter, etc. | `2`, `3`, `.` inert; `*` sets multiply; `p` loads π; `s` inert on 0 with pending multiply | FAIL |
+
+**Harness location note:** the harness and `results.json` are in the OS temp directory and are not project deliverables or versioned artifacts. Commands/inputs are fully documented above and in audit §5 so they can be recreated; temporary files may be purged by the OS.
+
+---
+
+## 6. Required Evidence Per Future Feature
+
+Before marking any Android feature `VERIFIED`, the record must include:
+
+1. Source paths + commit hash.
+2. Test IDs with commands and pass/fail outputs (unit + contract + relevant integration/UI/device/a11y).
+3. Mathematical oracle/derivation for expected values; tolerances; assumptions tested.
+4. Negative/boundary/security/resource tests.
+5. Runtime environment (device/emulator API level, font scale, locale, RTL).
+6. Known limitations and explicit unsupported cases.
+7. Independent review sign-off (Architecture Authority/Director) for release-facing claims.
+
+---
+
+## 7. Current Overall Quality Verdict for P00
+
+- Foundation deliverables and preservation checks: `PASS` (see final report and audit re-check).
+- Existing web calculator functional correctness: `FAIL` overall; specific happy paths `PASS` (T1, T28, T31, T32), many critical paths `FAIL`.
+- Existing web calculator browser behavior: `NOT RUN` (no browser runtime test).
+- Existing Python script: basic cases `PASS`, invalid-input robustness `FAIL`.
+- Android product quality: `NOT APPLICABLE (not implemented)`.
+- No production readiness is claimed for any component.

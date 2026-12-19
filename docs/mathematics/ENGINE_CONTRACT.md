@@ -1,0 +1,279 @@
+# MATHEMATICAL ENGINE CONTRACT
+
+**Document ID:** MATH-CONTRACT-001  
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01  
+**Status:** PROPOSED SPECIFICATION — no code exists yet. Normative for P03+ implementations.  
+**Module boundary target:** pure Kotlin/JVM (`:math:contracts`, `:math:parser`, engines); zero imports from `android.*`, Compose, or persistence frameworks.
+
+---
+
+## 1. Contract Purpose
+
+This contract decouples mathematical computation from presentation, persistence, and Android. It replaces the legacy web prototype pattern where display strings (`"1,000,000"`, `"Error"`, `"0.6666666667"`) are stored in the same mutable field as input and re-parsed with `parseFloat`, and where unary results set an internal flag that silently disables `=` (verified audit defects C-01, C-02, H-05).
+
+Two invariants dominate every rule below:
+
+1. **No display string ever becomes numeric state.** Formatting is downstream of computation only.
+2. **No result or silence is allowed to overclaim.** Missing solution ≠ `NO_SOLUTION`; numeric approximation ≠ `EXACT`; timeout ≠ wrong answer; unsupported ≠ zero.
+
+---
+
+## 2. Pipeline (Normative Order)
+
+```
+MathematicalInput
+  → Input Normalization
+  → Lexical Analysis
+  → Grammar Parsing
+  → Abstract Syntax Tree (versioned, with source spans)
+  → Semantic Validation
+  → Domain & Assumption Validation
+  → Resource Budget Validation
+  → Engine Selection
+  → Computation
+  → Result Verification
+  → Explanation Trace
+  → Structured Result
+  → [Presentation adapter formats for UI; not part of engine]
+```
+
+Every stage returns either a success value or a structured failure diagnostic. No stage may throw raw host-language exceptions across the contract boundary; unexpected internal exceptions are captured and converted to `INTERNAL_ERROR` with a correlation-safe diagnostic (without leaking secrets/paths).
+
+### Stage requirements
+
+| Stage | Responsibility | Must Reject / Report |
+|---|---|---|
+| Normalization | Bound input length; Unicode normalization policy; operator aliases (`×`, `÷`, `−`, `π`, `√`, function aliases per locale); whitespace; decimal separator policy driven by explicit input locale, preserving raw literal for trace | Over-length input; ambiguous mixed decimal separators; control characters |
+| Lexing | Produce tokens with start/end offsets and token kind; numeric literal grammar (integer, decimal, scientific notation, bases if enabled by mode) | Malformed numbers, unknown characters, illegal code-like text (`eval`, `<script>`) as plain invalid tokens, never executed |
+| Parsing | Precedence/associativity per grammar version; parentheses/grouping; function calls; unary operators; implicit multiplication only if grammar explicitly supports it with documented precedence | Unbalanced delimiters, trailing tokens, impossible constructs, nesting beyond `maxDepth` → `RESOURCE_LIMIT`, never stack overflow |
+| AST | Typed immutable node model with source spans; supports expressions, assignments/definitions (phase-gated), relations, unit annotations | Unsupported node kinds outside enabled mode |
+| Semantic validation | Resolve identifiers (variables/constants/functions) against context; check arity and argument kinds; validate unit syntax | Unknown identifier/function, wrong arity, invalid unit syntax, unsupported operation → `UNSUPPORTED`/`ERROR` diagnostics |
+| Domain & assumption validation | Apply angle mode (DEG/RAD/GRAD), real/complex domain, non-zero denominator conditions symbolically where possible, branch rules, variable assumptions | Out-of-domain literal/operation → `UNDEFINED` with reason; unresolved conditions become explicit assumptions or `CONDITIONALLY_VALID` |
+| Budget validation | Validate input size, token count, AST depth, numeric precision, iteration count, sampling count, wall-clock deadline, cancellation token before dispatch | Budget exhaustion → `RESOURCE_LIMIT`; user cancellation → `CANCELLED` |
+| Engine selection | Query registered engines by capability, value kind, mode, precision request, verification requirements; deterministic selection order; record selected engine/version | No capable engine → `UNSUPPORTED`; ambiguous unsupported combination → structured diagnostic |
+| Computation | Interpret AST; enforce budgets inside loops; cooperative cancellation checks; deterministic given contract inputs | Any limit hit returns budget/cancelled state; no partial fabricated result |
+| Verification | Run applicable independent checks (exact recomputation, substitution residual, interval check) per phase; never label numerical check as formal proof | Record method + result (`VERIFIED_*`, `CHECK_FAILED`, `NOT_CHECKED`, `INCONCLUSIVE`) |
+| Trace | Rule-linked steps where supported, or explicit `TRACE_UNAVAILABLE`; no fabricated explanation | Trace must not misstate transformations or discard conditions |
+| Structured result | Immutable envelope with result state, payload/value kinds, assumptions, domain, units, precision, provenance, diagnostics | Presentation receives only this envelope |
+
+---
+
+## 3. Result States
+
+Exactly the controlled result states (additional internal subtypes allowed, wire names stable):
+
+| State | Meaning | Required accompanying data |
+|---|---|---|
+| `EXACT` | Mathematically exact result under stated domain/assumptions | Exact value representation; domain/assumptions (may be empty); provenance |
+| `APPROXIMATE` | Numerical approximation with explicit precision/error basis | Value, precision/tolerance, algorithm/engine id, domain; never shown as exact |
+| `CONDITIONALLY_VALID` | Result valid only under listed conditions/assumptions | Value/transformation, explicit condition set, what happens when conditions fail |
+| `NO_SOLUTION` | Proven absence of solutions under the explicitly stated domain and problem | Domain, proof/engine justification; forbidden if solver merely failed to find one |
+| `INFINITE_SOLUTIONS` | Solution set is infinite (e.g., identity/parametric family) | Parametrization/domain/conditions |
+| `UNDEFINED` | Mathematically undefined (division by zero, outside real domain in real mode, indeterminate form) | Reason code, offending subexpression span, domain |
+| `INCONCLUSIVE` | Computation could not establish a result (solver didn't converge, incomplete theory, undecidable within scope) | Reason, residual/diagnostic, budget usage; distinct from `NO_SOLUTION` |
+| `UNSUPPORTED` | Operation/type/mode outside implemented capability | Capability id/version, reason; UI shows honest unsupported state |
+| `RESOURCE_LIMIT` | A budget (size/depth/precision/iterations/time/memory/concurrency) was exceeded | Which budget, limit, observed consumption, partial diagnostics (no fabricated value) |
+| `CANCELLED` | User/system cancellation | Stage at cancellation; no result payload |
+| `ERROR` | Invalid input, semantic error, storage/contract failure, or internal error | Diagnostic category, message key for localization, source spans; internal details safe |
+
+**Rules:**
+- Failure to find a solution must never automatically become `NO_SOLUTION`; default is `INCONCLUSIVE` unless the engine can justify proof under the domain.
+- A symbolic unevaluated form (e.g., `Integral(exp(x^2), x)`) may be a valid exact/symbolic payload with state `EXACT` or `UNSUPPORTED` depending on whether the operation's contract requires closed form; status must be explicit.
+- `ERROR` must not be stored as a calculable value; subsequent operations on an error require a new valid input, never propagation as if it were a symbol.
+- UI strings are localization keys derived from states/diagnostics, never raw engine text concatenated from untrusted input.
+
+---
+
+## 4. Conceptual Kotlin/JVM Interfaces (Specification Only — Not Compiled)
+
+```kotlin
+// Package placeholder: proposed, not created.
+@JvmInline value class InputText(val value: String)
+
+enum class ResultState {
+    EXACT, APPROXIMATE, CONDITIONALLY_VALID, NO_SOLUTION, INFINITE_SOLUTIONS,
+    UNDEFINED, INCONCLUSIVE, UNSUPPORTED, RESOURCE_LIMIT, CANCELLED, ERROR
+}
+
+enum class AngleMode { DEGREES, RADIANS, GRADIANS }
+enum class NumberDomain { REAL, COMPLEX }
+
+data class Assumption(val subject: String, val condition: String, val origin: String)
+
+data class Diagnostic(
+    val code: String,              // stable taxonomy id, e.g. MATH_DIVISION_BY_ZERO
+    val severity: Severity,        // INFO, WARNING, ERROR
+    val span: SourceSpan?,         // AST/source location when available
+    val arguments: Map<String, String> = emptyMap()
+)
+
+data class PrecisionInfo(
+    val exact: Boolean,
+    val significantDigits: Int? = null,
+    val rounding: String? = null,  // e.g. HALF_EVEN, documented policy
+    val absoluteErrorBound: String? = null // decimal string / interval reference if known
+)
+
+data class SourceSpan(val start: Int, val end: Int, val sourceId: String)
+
+data class Budget(
+    val maxInputChars: Int,
+    val maxTokens: Int,
+    val maxAstDepth: Int,
+    val maxPrecisionDigits: Int,
+    val maxIterations: Long,
+    val maxSamplingPoints: Int,
+    val deadlineMillis: Long,
+    val cancellation: CancellationToken
+)
+
+interface CancellationToken { fun isCancelled(): Boolean }
+
+data class ComputationRequest(
+    val expression: InputText,
+    val angleMode: AngleMode,
+    val domain: NumberDomain,
+    val budget: Budget,
+    val context: EngineContext = EngineContext.EMPTY // variables, unit system, precision target
+)
+
+data class Provenance(
+    val engineId: String,
+    val engineVersion: String,
+    val grammarVersion: String,
+    val contractVersion: String,
+    val modeSummary: Map<String, String>,
+    val verification: VerificationRecord,
+    val timestampUtc: String? // optional; deterministic tests may omit
+)
+
+data class VerificationRecord(
+    val method: String,            // e.g. EXACT_RECOMPUTATION, SUBSTITUTION_RESIDUAL, NONE
+    val status: String,            // e.g. CHECKED_PASS, CHECK_FAILED, NOT_CHECKED, INCONCLUSIVE
+    val tolerance: String? = null,
+    val limitations: List<String> = emptyList()
+    // Never encodes "formally proven" unless a formal proof artifact exists.
+)
+
+data class EngineResult(
+    val state: ResultState,
+    val payload: ResultPayload?,   // sealed hierarchy: ExactValue, SymbolicExpr, ApproxValue, SolutionSet, etc.
+    val assumptions: List<Assumption> = emptyList(),
+    val diagnostics: List<Diagnostic> = emptyList(),
+    val units: UnitExpression? = null,
+    val precision: PrecisionInfo,
+    val provenance: Provenance,
+    val trace: List<TraceStep>? = null // null => TRACE_UNAVAILABLE (explicit in serialization)
+)
+
+interface MathEngine {
+    val descriptor: EngineDescriptor      // id, version, supported capabilities/domains/kinds, cancellation support
+    fun evaluate(request: ComputationRequest): EngineResult
+}
+```
+
+Serialization/wire schema for notebook/replay is a separate versioned DTO layer mapping to these types; engines do not own transport formats.
+
+---
+
+## 5. Math Input Language Contract (Initial Scope Proposal)
+
+To keep P03 bounded while allowing growth:
+
+- **P03 grammar target:** decimal/integer literals, `+ − × ÷ ^` with documented precedence and right-associative exponentiation, unary minus with explicit precedence rule, parentheses, named constants (`π`, `e`) treated by exact/symbolic policy, function calls with validated arity, degree/radian/gradian mode attached to trig semantics, implicit multiplication only if specified and tested (otherwise require explicit `×` with a diagnostic).
+- **Explicitly deferred:** assignment/variables persistence (P04), symbolic calculus/solvers (P06), matrices/vectors (P08), unit annotations (P08), programmer bases/bitwise (P09), custom user functions (later approval).
+- Unsupported syntax in a phase returns a localized `UNSUPPORTED`/parse diagnostic — never silently guesses.
+- Grammar is versioned; parser round-trip/AST snapshots are tested; no host-language evaluation is ever used.
+
+### 5.1 Worked Contract Semantics (Correct Target Behavior)
+
+| Expression | Mode | Required result behavior |
+|---|---|---|
+| `1000 × 1000 + 1` | default exact | `EXACT 1,000,001`; operator precedence respected; no intermediate rounding/grouping affects value |
+| `2 + 5 sin` / `2 + sin(5°)` | DEG | `APPROXIMATE ≈ 2.0871557427…` with tolerance/precision recorded (or exact/symbolic form where implemented), and `=` always works on pending binary operation |
+| `2 + π` | default | Exact symbolic `2 + π` or approved approximate form; never "does nothing" |
+| `2 ÷ 3 × 3` | exact mode | `EXACT 2`; approximate mode displays full-precision-backed value with approximation label and documented rounding |
+| `1 ÷ 0` | real/complex | `UNDEFINED` (DivisionByZero); not `Infinity` |
+| `tan(90°)` | DEG exact/symbolic-aware | `UNDEFINED` (singularity) or symbolic complex infinity notation with explicit state; never `1.633124e+16` |
+| `cos(90°)` | DEG | `EXACT 0` if exact/trig-special reduction supported; otherwise `APPROXIMATE` with tolerance, never raw `6.123234e-17` shown as exact |
+| `√(x²)` | real, symbolic | `|x|` with support/assumption explanation; `x` only if assumption `x ≥ 0` |
+| `x/x` | symbolic | simplification allowed only as `1` with condition `x ≠ 0` (or conditional equivalence), not unqualified identity |
+| `x² = 4` | real solve | `NO_SOLUTION` forbidden; result `{x = −2, x = 2}` with domain |
+| `x² + 1 = 0` | real solve | `NO_SOLUTION` (proven under REAL) with domain; in COMPLEX mode `{−i, i}` |
+| `x² + 1 = 0` where solver times out | any | `RESOURCE_LIMIT` or `INCONCLUSIVE`, never `NO_SOLUTION` |
+| `sin(2 m)` / `1 m + 1 s` | units | `ERROR`/`UNDEFINED` dimensional mismatch diagnostics; no numeric coercion |
+| `∫ e^{x²} dx` | symbolic integrate | Non-elementary: return unevaluated/special-function representation or `UNSUPPORTED` with explanation; never fabricate an elementary antiderivative |
+
+These examples are acceptance targets for P03+ tests, not current capabilities.
+
+---
+
+## 6. Engine Selection and Fallback Policy
+
+1. Selection is deterministic: `(capability, value kinds, mode, domain, precision request, verification requirement)` → highest-priority registered engine.
+2. Exact results are preferred when the operation is closed under exact arithmetic and no approximation was requested.
+3. Approximate fallback is allowed only when the result state is `APPROXIMATE` (or symbolic unevaluated is acceptable per contract) and the user-facing result/provenance exposes approximation and precision.
+4. Silent fallback from requested exact to approximate is prohibited unless configured mode explicitly permits it and the result is labeled.
+5. Engine descriptors declare cancellation support and maximum supported precision; callers validate before dispatch. Engines lacking reliable cancellation cannot run unbounded work on the UI process; they must be sandboxed/worker-isolated before production adoption.
+6. Engine output is never mutated by presentation; multiple views (plain, fraction, scientific notation, DMS, units) are formatting adapters over the same value.
+
+---
+
+## 7. Calculation Passport and Trace Contract
+
+A **Calculation Passport** is structured provenance attached to each result (proposal; implementation phase P03/P04):
+
+- Input expression snapshot (raw + normalized) and input mode (angle, domain, locale separators).
+- Result state and value representation/format variants.
+- Assumptions and domain restrictions.
+- Units/dimensions and uncertainty (where applicable).
+- Engine id/version, grammar version, contract version, app version.
+- Precision/rounding info and verification record (method, status, limitations).
+- Diagnostics and trace availability.
+
+**Trace requirements:**
+- Each step must be rule-linked to an actual transformation performed by the engine with preconditions; no templated fake explanations.
+- If trace is absent (e.g., numeric library), emit `TRACE_UNAVAILABLE` honestly.
+- Explanation text is localized from structured trace data at the presentation layer, not generated by a language model and not stored as a mathematical proof claim.
+- Solution replay re-runs the recorded inputs/versions/budgets; if versions differ, replay marks compatibility/limitations rather than asserting identical result.
+
+---
+
+## 8. Error Taxonomy (Initial Stable Codes)
+
+Proposed categories (P03 finalizes exact strings):
+
+- Input: `INPUT_EMPTY`, `INPUT_TOO_LONG`, `INPUT_ILLEGAL_CHARACTER`, `NUMBER_MALFORMED`, `DELIMITER_UNBALANCED`
+- Parse/semantic: `SYNTAX_UNEXPECTED_TOKEN`, `UNKNOWN_IDENTIFIER`, `UNKNOWN_FUNCTION`, `ARITY_MISMATCH`, `OPERATION_UNSUPPORTED`
+- Math: `DIVISION_BY_ZERO`, `DOMAIN_OUT_OF_RANGE`, `SINGULARITY`, `DIMENSION_MISMATCH`, `INDETERMINATE_FORM`, `OVERFLOW`, `UNDERFLOW`, `NO_CONVERGENCE`, `NO_SOLUTION_PROVEN`, `INFINITE_SOLUTIONS`
+- Resource/control: `BUDGET_INPUT`, `BUDGET_DEPTH`, `BUDGET_PRECISION`, `BUDGET_ITERATIONS`, `BUDGET_TIME`, `BUDGET_MEMORY`, `BUDGET_CONCURRENCY`, `CANCELLED`
+- System: `INTERNAL_ERROR`, `PERSISTENCE_INVALID`, `IMPORT_INVALID`, `UNSUPPORTED_PLATFORM_STATE`
+
+Each diagnostic has a stable code, severity, optional span, and localization arguments. Messages never include secrets or raw stack traces shown to users.
+
+---
+
+## 9. Persistence/Replay Boundary Relevant to Engines
+
+- Engines are pure with respect to external I/O; they do not read/write storage, network, clipboard, or Android context.
+- Stored history/notebooks store either exact value payloads (versioned schema) or reproducible input+mode+budget+engine-version records — never display-formatted numeric strings as the only numeric truth.
+- Deserializing stored values validates schema, types, bounds; invalid records surface `PERSISTENCE_INVALID` and do not crash the UI (legacy T16 showed corrupt localStorage crashed `addToHistory`).
+
+---
+
+## 10. Versioning and Compatibility
+
+- `contractVersion`, `grammarVersion`, and each `engineVersion` are explicit and included in provenance.
+- Breaking changes to result payload schema or semantics increment versions and provide migration/read compatibility for stored notebooks.
+- Deterministic tests pin expected semantic behavior across versions; changes require documented rationale.
+
+---
+
+## 11. Open Questions Before P03 Implementation
+
+1. Exact/symbolic numeric core selection and licensing (see dependency register) — PROTOTYPE-ONLY custom rational/decimal core may be required first.
+2. Scope of implicit multiplication and juxtaposition precedence.
+3. Complex-mode UX and exact representation of algebraic numbers (e.g., `√2`, `π` symbolic vs decimal-only phase).
+4. Whether trig exact special-angle reduction ships in P03/P04 or is deferred to symbolic engine P06 (until then, trig results must be labeled `APPROXIMATE` with tolerances; singular detection at exact degree multiples may still be required to avoid `tan(90°)` defect).
+5. Storage wire schema for exact rationals/symbolic expressions.
+6. Mandatory verification level per feature and how `VERIFIED` badges may be shown without overclaiming.
