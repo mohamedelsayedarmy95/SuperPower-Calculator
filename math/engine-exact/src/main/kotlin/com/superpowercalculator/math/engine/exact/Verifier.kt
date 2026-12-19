@@ -1,0 +1,32 @@
+package com.superpowercalculator.math.engine.exact
+
+import com.superpowercalculator.math.contracts.InvocationContext
+import com.superpowercalculator.math.contracts.Rational
+import com.superpowercalculator.math.contracts.VerificationCheck
+import com.superpowercalculator.math.parser.Expr
+
+/**
+ * What the engine computed: [values] holds one value per node, at [Expr.index], and
+ * [published] is the value about to be returned.
+ */
+internal class VerificationInput(
+    val root: Expr,
+    val values: Array<Rational?>,
+    val published: Rational,
+)
+
+/** A verifier can only agree, disagree or give up. It has no way to supply a value. */
+internal sealed class VerificationOutcome {
+    abstract val checks: List<VerificationCheck>
+
+    class Passed(override val checks: List<VerificationCheck>) : VerificationOutcome()
+
+    class Mismatch(override val checks: List<VerificationCheck>) : VerificationOutcome()
+
+    /** The verifier's own budget ran out before every node was covered. */
+    class Unavailable(override val checks: List<VerificationCheck>) : VerificationOutcome()
+}
+
+internal fun interface Verifier {
+    fun verify(input: VerificationInput, context: InvocationContext): VerificationOutcome
+}

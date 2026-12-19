@@ -1,0 +1,117 @@
+package com.superpowercalculator.math.engine.exact
+
+import com.superpowercalculator.math.contracts.Diagnostic
+import com.superpowercalculator.math.contracts.InvocationContext
+import com.superpowercalculator.math.contracts.Rational
+import com.superpowercalculator.math.contracts.Stage
+import com.superpowercalculator.math.contracts.TraceCondition
+import com.superpowercalculator.math.contracts.TraceRule
+import com.superpowercalculator.math.parser.BinaryOperator
+import com.superpowercalculator.math.parser.Expr
+import com.superpowercalculator.math.parser.UnaryOperator
+import java.math.BigInteger
+
+/** One operation as it actually ran: the only source a trace is built from. */
+internal class ExecutionEvent(
+    val node: Expr,
+    val rule: TraceRule,
+    val conditions: List<TraceCondition> = emptyList(),
+)
+
+/** [values] holds one value per node at [Expr.index]; [events] is in execution order. */
+internal class Evaluation(val values: Array<Rational?>, val events: List<ExecutionEvent>)
+
+/** The direct operands of a node, in source order. */
+internal fun operandsOf(node: Expr): List<Expr> = when (node) {
+    is Expr.UnaryOp -> listOf(node.operand)
+    is Expr.BinaryOp -> listOf(node.left, node.right)
+    is Expr.IntegerLiteral, is Expr.DecimalLiteral -> emptyList()
+}
+
+/** Evaluates one tree, left operand first, with an explicit stack. Use once. */
+internal class Evaluator(nodeCount: Int, private val context: InvocationContext) {
+    private val arithmetic = ExactArithmetic(context)
+    private val values = arrayOfNulls<Rational>(nodeCount)
+    private val events = ArrayList<ExecutionEvent>()
+
+    fun evaluate(root: Expr): Evaluation {
+        val pending = ArrayList<Expr>()
+        pending.add(root)
+        while (pending.isNotEmpty()) {
+            context.iterate(Stage.EVALUATION)
+            val node = pending.last()
+            val missing = operandsOf(node).filter { values[it.index] == null }
+            if (missing.isEmpty()) {
+                pending.removeAt(pending.lastIndex)
+                values[node.index] = valueAt(node)
+            } else {
+                pending.addAll(missing.asReversed())
+            }
+        }
+        return Evaluation(values, events)
+    }
+
+    private fun valueAt(node: Expr): Rational =
+        try {
+            when (node) {
+                is Expr.IntegerLiteral -> arithmetic.admit(Rational.of(node.value, BigInteger.ONE))
+                is Expr.DecimalLiteral -> decimal(node)
+                is Expr.UnaryOp -> unary(node)
+                is Expr.BinaryOp -> binary(node)
+            }
+        } catch (rejected: OperationRejected) {
+            throw EvaluationRejected(rejected.state, Diagnostic(rejected.code, node.span))
+        }
+
+    private fun decimal(node: Expr.DecimalLiteral): Rational {
+        val value = arithmetic.admit(node.exact)
+        events.add(ExecutionEvent(node, TraceRule.DECIMAL_TO_RATIONAL))
+        return value
+    }
+
+    private fun unary(node: Expr.UnaryOp): Rational {
+        context.chargeOperation(Stage.EVALUATION)
+        val operand = valueOf(node.operand)
+        val negates = node.op == UnaryOperator.MINUS
+        events.add(ExecutionEvent(node, if (negates) TraceRule.UNARY_MINUS else TraceRule.UNARY_PLUS))
+        return if (negates) arithmetic.negate(operand) else operand
+    }
+
+    private fun binary(node: Expr.BinaryOp): Rational {
+        context.chargeOperation(Stage.EVALUATION)
+        val left = valueOf(node.left)
+        val right = valueOf(node.right)
+        val result = when (node.op) {
+            BinaryOperator.ADD -> arithmetic.add(left, right)
+            BinaryOperator.SUB -> arithmetic.subtract(left, right)
+            BinaryOperator.MUL -> arithmetic.multiply(left, right)
+            BinaryOperator.DIV -> arithmetic.divide(left, right)
+            BinaryOperator.POW -> arithmetic.power(left, right)
+        }
+        events.add(eventFor(node, left, right))
+        return result
+    }
+
+    /** Called only after the operation succeeded, so the conditions it names did hold. */
+    private fun eventFor(node: Expr.BinaryOp, left: Rational, right: Rational): ExecutionEvent = when (node.op) {
+        BinaryOperator.ADD -> ExecutionEvent(node, TraceRule.ADD_LCM)
+        BinaryOperator.SUB -> ExecutionEvent(node, TraceRule.SUBTRACT_LCM)
+        BinaryOperator.MUL -> ExecutionEvent(node, TraceRule.MULTIPLY_CROSS_CANCEL)
+        BinaryOperator.DIV ->
+            ExecutionEvent(node, TraceRule.DIVIDE_BY_RECIPROCAL, listOf(TraceCondition.DIVISOR_NONZERO))
+        BinaryOperator.POW -> powerEvent(node, left, right)
+    }
+
+    private fun powerEvent(node: Expr.BinaryOp, base: Rational, exponent: Rational): ExecutionEvent {
+        val bounded = TraceCondition.EXPONENT_IS_BOUNDED_INTEGER
+        val nonzeroBase = listOf(bounded, TraceCondition.BASE_NONZERO)
+        return when {
+            base.numerator.signum() == 0 -> ExecutionEvent(node, TraceRule.POWER_ZERO_BASE, listOf(bounded))
+            exponent.numerator.signum() == 0 -> ExecutionEvent(node, TraceRule.POWER_ZERO_EXPONENT, nonzeroBase)
+            exponent.numerator.signum() < 0 -> ExecutionEvent(node, TraceRule.POWER_NEGATIVE, nonzeroBase)
+            else -> ExecutionEvent(node, TraceRule.POWER_POSITIVE, listOf(bounded))
+        }
+    }
+
+    private fun valueOf(node: Expr): Rational = checkNotNull(values[node.index]) { "operand not evaluated" }
+}
