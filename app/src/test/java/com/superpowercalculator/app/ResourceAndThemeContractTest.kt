@@ -43,6 +43,13 @@ class ResourceAndThemeContractTest {
         val styleName = "Theme.SuperPowerCalculator"
         assertTrue(styleName in parseStyleNames("src/main/res/values/themes.xml"))
         assertTrue(styleName in parseStyleNames("src/main/res/values-night/themes.xml"))
+
+        val backupRules = application.getAttributeNS(ANDROID_NAMESPACE, "fullBackupContent")
+        val extractionRules = application.getAttributeNS(ANDROID_NAMESPACE, "dataExtractionRules")
+        assertEquals("@xml/backup_rules", backupRules)
+        assertEquals("@xml/data_extraction_rules", extractionRules)
+        assertTrue(java.io.File("src/main/res/xml/backup_rules.xml").isFile)
+        assertTrue(java.io.File("src/main/res/xml/data_extraction_rules.xml").isFile)
     }
 
     @Test

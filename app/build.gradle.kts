@@ -56,3 +56,22 @@ dependencies {
 dependencyLocking {
     lockAllConfigurations()
 }
+
+val mergedDebugManifestFile = layout.buildDirectory.file(
+    "intermediates/packaged_manifests/debug/processDebugManifestForPackage/AndroidManifest.xml",
+)
+val mergedReleaseManifestFile = layout.buildDirectory.file(
+    "intermediates/packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml",
+)
+
+tasks.withType<Test>().configureEach {
+    dependsOn("processDebugManifestForPackage", "processReleaseManifestForPackage")
+    inputs.file(mergedDebugManifestFile)
+        .withPropertyName("mergedDebugManifest")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(mergedReleaseManifestFile)
+        .withPropertyName("mergedReleaseManifest")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("superpower.mergedDebugManifest", mergedDebugManifestFile.get().asFile.absolutePath)
+    systemProperty("superpower.mergedReleaseManifest", mergedReleaseManifestFile.get().asFile.absolutePath)
+}
