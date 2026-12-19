@@ -59,9 +59,9 @@ No rebuild, replacement, or download performed. Artifact identity confirmed.
 | Android version | Android 10 | 10 |
 | API level | 29 | 29 |
 | CPU ABI | arm64-v8a | arm64-v8a |
-| Serial (redacted in reports) | `XSQ4C19419000318` | `XSQ4C19419000318` |
+| Serial (redacted in reports) | `<USB_SERIAL_REDACTED>` | `<USB_SERIAL_REDACTED>` |
 
-**Command:** `adb devices -l` — single authorized device returned. Explicit serial `XSQ4C19419000318` used for all subsequent device operations.
+**Command:** `adb devices -l` — single authorized device returned. Explicit serial `<USB_SERIAL_REDACTED>` used for all subsequent device operations.
 
 No emulator launched, no wireless debugging configured, no repeated polling.
 
@@ -70,35 +70,35 @@ No emulator launched, no wireless debugging configured, no repeated polling.
 ## 4. Non-Destructive Device Smoke
 
 ### 4.1 Pre-Installation Check
-- **Command:** `adb -s XSQ4C19419000318 shell pm list packages com.superpowercalculator.app`
+- **Command:** `adb -s <USB_SERIAL_REDACTED> shell pm list packages com.superpowercalculator.app`
 - **Result:** Package already installed (`package:com.superpowercalculator.app`), versionCode `1`, versionName `0.1.0`, signatures present. Installation cannot overwrite unrelated application.
 
 ### 4.2 Installation
-- **Command:** `adb -s XSQ4C19419000318 install -r D:\Job\calculator\app\build\outputs\apk\debug\app-debug.apk`
+- **Command:** `adb -s <USB_SERIAL_REDACTED> install -r D:\Job\calculator\app\build\outputs\apk\debug\app-debug.apk`
 - **Result:** `Performing Streamed Install` → `Success` (no data cleared, `-r` flag used).
 
 ### 4.3 Launch MainActivity
-- **Command:** `adb -s XSQ4C19419000318 shell am start -n com.superpowercalculator.app/.MainActivity`
+- **Command:** `adb -s <USB_SERIAL_REDACTED> shell am start -n com.superpowercalculator.app/.MainActivity`
 - **Result:** `Starting: Intent { cmp=com.superpowercalculator.app/.MainActivity }`
 
 ### 4.4 Foreground/Resumed Activity Verification
-- **Command:** `adb -s XSQ4C19419000318 shell dumpsys activity activities | Select-String "mResumedActivity|com.superpowercalculator.app"`
+- **Command:** `adb -s <USB_SERIAL_REDACTED> shell dumpsys activity activities | Select-String "mResumedActivity|com.superpowercalculator.app"`
 - **Result:** `mResumedActivity: ActivityRecord{28d90dd u0 com.superpowercalculator.app/.MainActivity t2875}` — confirmed RESUMED.
 
 ### 4.5 Screen Rendering Verification
-- **Command:** `adb -s XSQ4C19419000318 exec-out screencap -p > screen.png` — captured 153,112 byte PNG.
-- **Command:** `adb -s XSQ4C19419000318 shell uiautomator dump /sdcard/ui_dump.xml` — UI hierarchy dumped.
+- **Command:** `adb -s <USB_SERIAL_REDACTED> exec-out screencap -p > screen.png` — captured 153,112 byte PNG.
+- **Command:** `adb -s <USB_SERIAL_REDACTED> shell uiautomator dump /sdcard/ui_dump.xml` — UI hierarchy dumped.
 - **UI hierarchy evidence:** `androidx.compose.ui.platform.ComposeView` present at root; `TextView` with text "SuperPower Calculator" visible at bounds `[72,181][936,289]`; "Android foundation" and descriptive text visible; `ScrollView` present. Compose UI rendering confirmed.
 
 ### 4.6 Background/Resume Behavior
-- **Background:** `adb -s XSQ4C19419000318 shell input keyevent KEYCODE_HOME` — app sent to background.
+- **Background:** `adb -s <USB_SERIAL_REDACTED> shell input keyevent KEYCODE_HOME` — app sent to background.
 - **Verification:** `mResumedActivity` became launcher; `mLastPausedActivity` = our `MainActivity`.
-- **Resume:** `adb -s XSQ4C19419000318 shell am start -n com.superpowercalculator.app/.MainActivity` — `Warning: Activity not started, its current task has been brought to the front`.
+- **Resume:** `adb -s <USB_SERIAL_REDACTED> shell am start -n com.superpowercalculator.app/.MainActivity` — `Warning: Activity not started, its current task has been brought to the front`.
 - **Verification:** `mResumedActivity` = `ActivityRecord{28d90dd u0 com.superpowercalculator.app/.MainActivity t2875}` — confirmed RESUMED again.
 
 ### 4.7 Crash Check (Current Test Interval)
-- **Command:** `adb -s XSQ4C19419000318 logcat -d -t 1000 | Select-String "com.superpowercalculator.app" | Select-String "CRASH|FATAL|Exception|Error|ANR"`
-- **Result:** No matches — zero crashes, fatal errors, exceptions, or ANRs detected.
+- **Command:** `adb -s <USB_SERIAL_REDACTED> logcat -d -t 1000 | Select-String "com.superpowercalculator.app" | Select-String "CRASH|FATAL|Exception|Error|ANR"`
+- **Result:** No matches in the filtered last-1,000-line log sample. This is limited evidence, not exhaustive crash/ANR exclusion.
 - **Full logcat review:** Normal lifecycle events only (`onPause`, `onResume`, `appSwitch`, `activityPaused`, `activityResumed`, `BufferQueueProducer` disconnect on background — normal). No application-level errors.
 
 ---
@@ -121,7 +121,7 @@ No system rotation settings, developer options, accessibility settings, display/
 | C: | `13,408,747,520` B (`12.488 GiB`) | `13,406,109,696` B | `-2,637,824` B (`-2.5 MiB`) |
 | D: | `96,462,901,248` B (`89.838 GiB`) | `96,458,969,088` B | `-3,932,160` B (`-3.75 MiB`) |
 
-Changes are minimal, within normal OS variance. No Gradle builds, downloads, emulators, or toolchain modifications performed. All writes bounded on D: as per policy.
+Changes are small relative to free space; attribution not established. The pre-mission values are historical Mission 04 post-build readings, not a fresh Mission 05 baseline. No Gradle builds, downloads, emulators, or toolchain modifications performed. All writes bounded on D: as per policy.
 
 ---
 
@@ -130,7 +130,7 @@ Changes are minimal, within normal OS variance. No Gradle builds, downloads, emu
 - **GitHub Actions:** `gh api` verified `{"enabled":false,"sha_pinning_required":false}`, workflows `total_count: 0`, runs `total_count: 0`.
 - **Zero cost:** $0 spent; no downloads; no emulators; no secrets/APKs/logs/tmp staged.
 - **Commit:** Single non-force commit with report and continuity update.
-- **Remote HEAD verification:** `git ls-remote origin refs/heads/main` = `00291f2fbf2c2bab5cd097033f61c6309275cb5a` (matches local HEAD).
+- **Pre-publication checkpoint:** `00291f2fbf2c2bab5cd097033f61c6309275cb5a`. Independent GitHub review verified Mission 05 publication at `9ea339d2b73082c9d8480da41d2e28206129f2a2`; subsequent review commits may advance main.
 - **Zero Actions runs** executed or dispatched.
 
 ---
@@ -141,7 +141,7 @@ Changes are minimal, within normal OS variance. No Gradle builds, downloads, emu
 |---|---|---|---|
 | `M04-BLK-01` | Physical USB device smoke of rebuilt corrected debug APK (`00B3D3A4...`) | `BLOCKED` / `NOT RUN` | **`RESOLVED`** — smoke executed and passed |
 
-**Evidence:** All smoke steps (install, launch, foreground verification, rendering, background/resume, crash check) completed successfully on authorized HONOR JSN-L22 (serial `XSQ4C19419000318`, Android 10, API 29, arm64-v8a) using explicit serial for every ADB operation.
+**Evidence:** All smoke steps (install, launch, foreground verification, rendering, background/resume, crash check) completed successfully on authorized HONOR JSN-L22 (serial `<USB_SERIAL_REDACTED>`, Android 10, API 29, arm64-v8a) using explicit serial for every ADB operation.
 
 ---
 
@@ -158,10 +158,10 @@ Changes are minimal, within normal OS variance. No Gradle builds, downloads, emu
 
 | Item | Value |
 |---|---|
-| **Actual model** | HONOR JSN-L22 (product:JSN-L22, model:JSN_L22, device:HWJSN-H) |
-| **Synchronization identities** | Local HEAD = Remote HEAD = `00291f2fbf2c2bab5cd097033f61c6309275cb5a`; Tree = `24e759854b1073708946746299c25a5a285c37b1` |
+| **Actual device model** | HONOR JSN-L22 (product:JSN-L22, model:JSN_L22, device:HWJSN-H) |
+| **Synchronization identities** | Pre-publication synced checkpoint `00291f2fbf2c2bab5cd097033f61c6309275cb5a`; Tree `24e759854b1073708946746299c25a5a285c37b1` |
 | **APK identity** | `8,709,870` B, SHA-256 `00B3D3A41F8CAD877B36D2B74C08B2F7A8991B3588B322F41617BFABE0F5E7DA`, pkg `com.superpowercalculator.app`, cert SHA-256 `a02c43eae8734044d3f85d4bc094da5b074fad989e1b354414fa11462b0e2be4`, v2 debug |
-| **Device identity** | HONOR JSN-L22, Android 10, API 29, arm64-v8a, serial `XSQ4C19419000318` (redacted in repo reports) |
+| **Device identity** | HONOR JSN-L22, Android 10, API 29, arm64-v8a, serial `<USB_SERIAL_REDACTED>` (redacted in repo reports) |
 | **Installation result** | `Success` (`adb install -r`, no data cleared) |
 | **Launch & rendering evidence** | `MainActivity` RESUMED; `ComposeView` + "SuperPower Calculator" TextView visible; screen capture 153 KB; UI hierarchy dumped |
 | **Background/resume result** | Background via HOME key confirmed; resume via `am start` confirmed (task brought to front, RESUMED) |
@@ -169,7 +169,7 @@ Changes are minimal, within normal OS variance. No Gradle builds, downloads, emu
 | **Storage impact** | C: `-2.5 MiB`, D: `-3.75 MiB` (minimal, normal variance) |
 | **Device settings unchanged** | `accelerometer_rotation=1`, `user_rotation=1` — no modifications |
 | **Git commit** | Report + continuity update committed non-force |
-| **Final remote HEAD** | `00291f2fbf2c2bab5cd097033f61c6309275cb5a` (verified `git ls-remote`) |
+| **Mission 05 published HEAD** | `9ea339d2b73082c9d8480da41d2e28206129f2a2` (independently verified from GitHub) |
 | **Zero Actions runs** | Confirmed |
 | **M04-BLK-01 disposition** | **`RESOLVED`** |
 | **Remaining blockers** | `M04-BLK-02` (rotation `UNKNOWN`), `M04-BLK-03` (API 36 upgrade — Play only) |
@@ -181,4 +181,8 @@ Changes are minimal, within normal OS variance. No Gradle builds, downloads, emu
 
 **Mission 05 verdict: `COMPLETE`** — All bounded physical device qualification smoke checks executed successfully on the authorized HONOR JSN-L22 phone over USB. The rebuilt corrected debug APK (`00B3D3A4...`) installs, launches, renders the Compose UI ("SuperPower Calculator" screen), backgrounds/resumes correctly, and shows no crashes. `M04-BLK-01` is resolved.
 
-P02 foundation remains `PARTIAL` pending Director acceptance and independent architecture review of P02 artifacts. **P03 is NOT authorized.** No Google Play release eligibility is claimed.
+P02 foundation has bounded Architecture Authority acceptance for internal development (see continuity review checkpoint), pending Director ratification. P03 is not authorized by this document. Release remains NO-GO.
+
+## 12. Independent review disposition
+
+Mission 05 publication and two-file scope verified against GitHub. User-provided phone photograph corroborates visible foundation UI; local APK, raw logs and device commands were not independently rerun. The device serial is redacted in current report/continuity; historical Git objects are unchanged. Device-side `/sdcard/ui_dump.xml` cleanup was not established; do not delete any file without confirming ownership and authorization. Rotation original values remain unknown; no further settings changes. Existing build-tool advisories require pre-build risk triage, including CVE-2026-53914; no blanket security waiver. See continuity for next gate.

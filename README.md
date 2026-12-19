@@ -1,6 +1,6 @@
 # SUPERPOWER CALCULATOR
 
-**Status:** P02 Android foundation exists; Mission 04 (`CAL-SOVEREIGN-ANDROID-FOUNDATION-CLOSURE-04`) closed all local security, backup-compilation, merged/packaged manifest, `apksigner`, supply-chain/PGP/license/OSV, cache-forensics, API 36 inventory, and documentation gaps; **P02 remains PARTIAL** solely pending physical USB device smoke of the rebuilt corrected debug APK (no USB phone attached during Mission 04) and Director/Architecture Authority acceptance. **No calculator product features implemented.**  
+**Status:** P02 native Android foundation and bounded Mission 05 USB smoke accepted by Architecture Authority for internal development only, pending Director ratification. Pre-build security/storage gates remain mandatory; release NO-GO. **No calculator product features implemented.**
 **Canonical workspace:** `D:\Job\calculator` · **Canonical branch:** `main` · **Repository visibility:** private
 
 > ## Legacy prototype warning
@@ -31,7 +31,7 @@ The project working identity is **SUPERPOWER CALCULATOR**: *Calculate. Understan
 - **Verification:** Fresh clean offline build (`:app:clean :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` with invocation-scoped `-I` `Cleanup.DISABLED`) — `BUILD SUCCESSFUL` (`60/60` tasks executed); 23/23 JVM tests passed; lint 0 errors, 2 warnings (`OldTargetApi`, `MissingApplicationIcon`). Rebuilt debug APK: `app/build/outputs/apk/debug/app-debug.apk` (`8,709,870` bytes, SHA-256 `00B3D3A41F8CAD877B36D2B74C08B2F7A8991B3588B322F41617BFABE0F5E7DA`).
 - **Physical device status:** Prior pre-correction APK (`5D1E197F...`) smoke was reported on HONOR JSN-L22 (API 29) in Mission 03 with out-of-scope rotation setting changes (original values `UNKNOWN`; orientation `NOT QUALIFIED`). During Mission 04, no authorized USB phone was attached (`adb devices -l` empty), so smoke requalification of the rebuilt corrected debug APK (`00B3D3A4...`) is **`BLOCKED` / `NOT RUN`**.
 
-**Next gate:** Physical USB device smoke of the rebuilt corrected debug APK (`00B3D3A4...`) plus independent review and Director acceptance of P02 before authorizing P03. See `docs/continuity/CALCULATOR_CONTINUE_CHAT.md` `CURRENT RESUME HERE`. P03 is not authorized by these documents.
+**Next gate:** Director authorization for bounded P03 mathematical kernel and pre-build risk/storage checks. Mission 05 physical USB smoke is closed. See continuity `CURRENT RESUME HERE`.
 
 ## Binding governance
 
