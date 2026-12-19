@@ -568,9 +568,15 @@ The Director authorised 06A and ratified the decisions and the conditional build
 
 ---
 
+## Mission 06A — independent source disposition (2026-12-20)
+
+Reviewed `40441ab6e2eab460ead9191f3cdd821885c724a4` / `d885e680f5c6f6bec871551e518a2317b1deea2f`. **SOURCE PARTIAL:** R02/R03/R05/R06/R07 accepted at stated source/evidence boundaries, R01 admission accepted, A01 workspace lifetimes and A02 verifier digit operation accounting remain. See `docs/reports/MISSION-06A-INDEPENDENT-REVIEW.md` for binding final focused correction order, pending Director launch. No repeat of 06/06A. Executor 737 math + 23 per app variant reported, not independently executed. Neon is Director-designated UI/UX lead; design-only preparation can be separately authorized without source writes or Gradle, P04 integration remains gated. No release acceptance.
+
+---
+
 ## CURRENT RESUME HERE
 
-- **Last executed mission:** `CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A`. Independent acceptance `PENDING`. Stop: P04 is not authorised.
+- **Last executed mission:** `CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A`. Independent source disposition `PARTIAL` (A01/A02). P04 product implementation is not authorised.
 - **Last verified Git state:** source and tests at `5f6fff970e247365e503a552cacdf0380b5de2fb`, tree `fc43a063d9e1c8c32f2d46c5b037020be6df463c`, on top of the launch `5dfc54a`. The documentation commit holding this text follows; take the final HEAD from the handoff and verify it with `git ls-remote`.
 - **Source status:** exact kernel on the JVM only; `:app` does not depend on it. Versions `P03-EBNF-1`, `P03-EXACT-2`, `P03-CONTRACT-2`. App runtime, manifest, pins, lockfiles and legacy files unchanged.
 - **Test evidence:** 2026-12-19T20:27:25Z–20:28:27Z, exit 0: 737 math cases (contracts 67, parser 104, engine 566) and 23 app cases per variant, 0 failed, 0 skipped. Lint, APK, device runtime and coverage-guided fuzzing: `NOT RUN`.
@@ -578,6 +584,6 @@ The Director authorised 06A and ratified the decisions and the conditional build
 - **Risk disposition:** CVE-2026-53914 — `BOUNDED_OFFLINE_ACCEPT` was extended for 06A only; **any later build needs a new Director disposition**; patch/release gate `OPEN`.
 - **For P04:** own one `ExactEngine` as the single admission boundary; treat `RESOURCE_LIMIT` / `BUDGET_CONCURRENCY` and `BUDGET_MEMORY` as results without a value; evaluate off the main thread; measure on a physical device.
 - **Carried blockers:** `M04-BLK-02` (original device rotation settings `UNKNOWN`); `M04-BLK-03` (API 36 toolchain, build-tool advisories, Gradle signature verification); `applicationId` still recorded as provisional (ADR-0018).
-- **Next proposed mission (NOT AUTHORIZED until Director launch):** independent review of 06A; after acceptance, P04 Mission 07 once design-token and working-title decisions are made.
-- **Read first:** `AGENTS.md`, this file, the 06A report, `docs/reports/MISSION-06-INDEPENDENT-REVIEW.md`, `docs/mathematics/ENGINE_CONTRACT.md` §12, `docs/roadmap/MASTER_ROADMAP.md` (P04), `docs/quality/PHYSICAL_DEVICE_TESTING_POLICY.md`, `docs/security/SECURITY_BASELINE.md`, `docs/release/RELEASE_GATES.md`.
+- **Next proposed mission (NOT AUTHORIZED until Director launch):** Sonnet 5.5 HIGH — 06A-FINAL, only A01/A02 per `docs/reports/MISSION-06A-INDEPENDENT-REVIEW.md`. After acceptance, Neon leads P04 UI/UX, subject to design-token and working-title decisions.
+- **Read first:** `AGENTS.md`, this file, `docs/reports/MISSION-06A-INDEPENDENT-REVIEW.md`, the 06A report, `docs/reports/MISSION-06-INDEPENDENT-REVIEW.md`, `docs/mathematics/ENGINE_CONTRACT.md` §12, `docs/roadmap/MASTER_ROADMAP.md` (P04), `docs/quality/PHYSICAL_DEVICE_TESTING_POLICY.md`, `docs/security/SECURITY_BASELINE.md`, `docs/release/RELEASE_GATES.md`.
 - **Prohibited:** starting P04 without authorisation; building without the flags and a CVE disposition; dependency or toolchain downloads without approval; emulators or system images; device-setting changes; force push, history rewrite, destructive reset/clean or automatic stash; editing legacy files or the mission order; enabling CI; committing secrets, APKs, logs or `tmp/`; promoting `NOT RUN` or `BLOCKED` to `PASS`.

@@ -1,6 +1,6 @@
 # SUPERPOWER CALCULATOR
 
-**Status:** P02 native Android foundation and bounded Mission 05 USB smoke accepted by Architecture Authority for internal development only, pending Director ratification. Pre-build security/storage gates remain mandatory; release NO-GO. The P03 exact-arithmetic kernel was added under Mission 06; independent source review = PARTIAL; closure 06A executed, its independent acceptance required before P04. **The app exposes no calculator features.**
+**Status:** P02 native Android foundation and bounded Mission 05 USB smoke accepted by Architecture Authority for internal development only, pending Director ratification. Pre-build security/storage gates remain mandatory; release NO-GO. The P03 exact-arithmetic kernel was added under Mission 06; independent source review = PARTIAL; closure 06A independently reviewed; two focused resource-accounting corrections remain before P04 integration. **The app exposes no calculator features.**
 **Canonical workspace:** `D:\Job\calculator` · **Canonical branch:** `main` · **Repository visibility:** private
 
 > ## Legacy prototype warning
@@ -31,7 +31,7 @@ The project working identity is **SUPERPOWER CALCULATOR**: *Calculate. Understan
 - **Verification:** Fresh clean offline build (`:app:clean :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` with invocation-scoped `-I` `Cleanup.DISABLED`) — `BUILD SUCCESSFUL` (`60/60` tasks executed); 23/23 JVM tests passed; lint 0 errors, 2 warnings (`OldTargetApi`, `MissingApplicationIcon`). Rebuilt debug APK: `app/build/outputs/apk/debug/app-debug.apk` (`8,709,870` bytes, SHA-256 `00B3D3A41F8CAD877B36D2B74C08B2F7A8991B3588B322F41617BFABE0F5E7DA`).
 - **Physical device status:** Prior pre-correction APK (`5D1E197F...`) smoke was reported on HONOR JSN-L22 (API 29) in Mission 03 with out-of-scope rotation setting changes (original values `UNKNOWN`; orientation `NOT QUALIFIED`). During Mission 04, no authorized USB phone was attached (`adb devices -l` empty), so smoke requalification of the rebuilt corrected debug APK (`00B3D3A4...`) is **`BLOCKED` / `NOT RUN`**.
 
-**Next gate:** independent acceptance of closure 06A (`docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-REPORT.md`) before P04. See continuity `CURRENT RESUME HERE`.
+**Next gate:** focused A01/A02 qualification in `docs/reports/MISSION-06A-INDEPENDENT-REVIEW.md`; Neon leads P04 UI/UX after acceptance and Director authorization. See continuity `CURRENT RESUME HERE`.
 
 ## Binding governance
 
