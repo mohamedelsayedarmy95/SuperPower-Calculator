@@ -4,7 +4,7 @@ This file is the concise entry point for every engineer or AI agent working in `
 
 ## Read before acting
 
-1. `docs/continuity/CALCULATOR_CONTINUE_CHAT.md` — canonical state; final section `CURRENT RESUME HERE`.
+1. `docs/continuity/CALCULATOR_CONTINUE_CHAT.md` — sole canonical continuity path, relative to repository root (there is no root-level `CALCULATOR_CONTINUE_CHAT.md`); final section `CURRENT RESUME HERE`. All launch instructions must use the full path.
 2. `docs/governance/ENGINEERING_CONSTITUTION.md` and the task-relevant policies in `docs/governance/`.
 3. `docs/features/FEATURE_REGISTRY.md` and `docs/release/RELEASE_GATES.md` — never present planned/unverified work as implemented.
 4. `docs/architecture/MASTER_ARCHITECTURE.md` and `docs/architecture/ARCHITECTURE_DECISIONS.md` for architecture work; `docs/architecture/INTELLIGENT_TUTOR_ARCHITECTURE.md` and `ADAPTIVE_EXPERIENCE_ARCHITECTURE.md` for educational work.
@@ -15,7 +15,7 @@ This file is the concise entry point for every engineer or AI agent working in `
 ## Non-negotiable operating rules
 
 - Execute only the Director-authorized mission and scope. Stop at its boundary.
-- Keep `D:\Job\calculator` as the sole workspace and `docs/continuity/CALCULATOR_CONTINUE_CHAT.md` as the sole continuity record.
+- Keep `D:\Job\calculator` as the sole workspace and the canonical continuity file in item 1 as the sole continuity record.
 - Preserve legacy files (`app.js`, `index.html`, `styles.css`, `Untitled-1.py`) byte-for-byte. Treat them as **LEGACY REFERENCE PROTOTYPE — NON-PRODUCTION — NOT RELEASE QUALIFIED**.
 - Zero additional cost: no paid API, runtime SDK, cloud/billing/trial, or unnecessary paid GitHub feature. Core computation is local and offline. Google Play registration costs require separate explicit authorization.
 - No fake features, fabricated evidence, placeholder success, hidden technical debt, or unverified security/precision claims. Use the controlled feature statuses and evidence labels.
