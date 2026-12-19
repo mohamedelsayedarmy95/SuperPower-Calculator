@@ -53,6 +53,9 @@ class AdversarialBoundaryTest {
     fun power100000IsRefused() = assertEquals(LimitKind.EXPONENT, kind("2^100000"))
 
     @Test
+    fun powerOfOneMillionIsRefused() = assertEquals(LimitKind.EXPONENT, kind("2^1000000"))
+
+    @Test
     fun exponentTowerIsRefusedQuickly() {
         val breach = limitOf(evaluate("2^(2^100)"))
 
