@@ -76,7 +76,10 @@ class ResourceAndThemeContractTest {
         val sectionName = section.tagName
         assertEquals("Backup includes must not be declared in $sectionName", 0, section.getElementsByTagName("include").length)
 
-        val expectedDomains = setOf("root", "file", "database", "sharedpref", "external")
+        val expectedDomains = setOf(
+            "root", "file", "database", "sharedpref", "external",
+            "device_root", "device_file", "device_database", "device_sharedpref",
+        )
         val excludes = section.getElementsByTagName("exclude")
         val excludedDomains = mutableSetOf<String>()
         for (index in 0 until excludes.length) {
