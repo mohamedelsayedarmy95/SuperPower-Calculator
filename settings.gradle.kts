@@ -29,3 +29,4 @@ dependencyResolutionManagement {
 rootProject.name = "SuperPowerCalculator"
 include(":app")
 include(":math:contracts")
+include(":math:parser")
