@@ -584,6 +584,12 @@ GitHub main verified at `f98fa342eb3c7964b06c271f652dcad6e6753fdb` / tree `5cfec
 
 ---
 
+## Pre-P04 integrated audit — Director decision (2026-12-20)
+
+Director selected Sol for one complex integrated audit/remediation/qualification mission (no further Claude assignment). Engineering college students are a primary audience alongside everyday users, students and professionals; preserve the existing scientific/educational roadmap. Neon remains sole UI/UX lead for P04. Authority intake verified executor report and source identities; full independent acceptance is not yet complete. Binding next order: `docs/missions/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT.md`. Known source candidates include AST grouping immutability, negative trace references, lowered numeric admission boundaries and stale Mission 05 status; investigate and close material defects, do not restart the kernel. DeepSeek Chat recommendations are advisory only. Launch requires exact external publication SHA/tree and ratifies the time-bounded internal build-risk disposition in order §5. No P04 or release authorization.
+
+---
+
 ## CURRENT RESUME HERE
 
 - **Last executed mission:** `CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-FINAL` (A01/A02 only). Independent repository review pending; executor evidence received and GitHub identities verified. Last independent source disposition remains `PARTIAL`. P04 product implementation is not authorised.
@@ -594,6 +600,6 @@ GitHub main verified at `f98fa342eb3c7964b06c271f652dcad6e6753fdb` / tree `5cfec
 - **Risk disposition:** CVE-2026-53914 — `BOUNDED_OFFLINE_ACCEPT` was extended for 06A-FINAL only; **any later build needs a new Director disposition**; patch/release gate `OPEN`.
 - **For P04:** own one `ExactEngine` as the single admission boundary; treat `RESOURCE_LIMIT` / `BUDGET_CONCURRENCY` and `BUDGET_MEMORY` as results without a value; do not lower `maxWorkspaceUnits` below what the numeric envelopes need (`ENGINE_CONTRACT.md` §12.4); present an unchecked result as unchecked; evaluate off the main thread; measure on a physical device.
 - **Carried blockers:** `M04-BLK-02` (original device rotation settings `UNKNOWN`); `M04-BLK-03` (API 36 toolchain, build-tool advisories, Gradle signature verification); `applicationId` still recorded as provisional (ADR-0018).
-- **Next proposed mission (NOT AUTHORIZED until Director launch):** Architecture Authority repository-wide review of 06A-FINAL and current implementation. After acceptance and Director authorization, Neon leads P04 UI/UX, subject to design-token and working-title decisions.
-- **Read first:** `AGENTS.md`, this file, `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-FINAL-REPORT.md`, `docs/reports/MISSION-06A-INDEPENDENT-REVIEW.md`, `docs/mathematics/ENGINE_CONTRACT.md` §12, `docs/roadmap/MASTER_ROADMAP.md` (P04), `docs/quality/PHYSICAL_DEVICE_TESTING_POLICY.md`, `docs/security/SECURITY_BASELINE.md`, `docs/release/RELEASE_GATES.md`.
+- **Next mission (Director launch required):** `CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT` — Sol, highest available reasoning effort, one integrated audit/repair/qualification; `docs/missions/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT.md`. After independent acceptance, Neon leads P04 UI/UX subject to design-token and working-title decisions. No repeated Claude work.
+- **Read first:** `AGENTS.md`, this file, `docs/missions/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT.md`, `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-FINAL-REPORT.md`, `docs/reports/MISSION-06A-INDEPENDENT-REVIEW.md`, `docs/mathematics/ENGINE_CONTRACT.md` §12, `docs/roadmap/MASTER_ROADMAP.md` (P04), `docs/quality/PHYSICAL_DEVICE_TESTING_POLICY.md`, `docs/security/SECURITY_BASELINE.md`, `docs/release/RELEASE_GATES.md`.
 - **Prohibited:** starting P04 without authorisation; building without the flags and a CVE disposition; dependency or toolchain downloads without approval; emulators or system images; device-setting changes; force push, history rewrite, destructive reset/clean or automatic stash; editing legacy files or the mission order; enabling CI; committing secrets, APKs, logs or `tmp/`; promoting `NOT RUN` or `BLOCKED` to `PASS`.
