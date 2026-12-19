@@ -165,9 +165,12 @@ internal class TreeBuilder(private val tokens: List<Token>, private val context:
         if (token.kind == TokenKind.INTEGER) {
             return Expr.IntegerLiteral(index, token.text, BigInteger(token.text), token.span)
         }
-        val decimal = BigDecimal(token.text)
-        val value = Rational.of(decimal.unscaledValue(), BigInteger.TEN.pow(decimal.scale()))
-        return Expr.DecimalLiteral(index, token.text, value, token.span)
+        // Converting builds a decimal, a power of ten and their reduction before the value exists.
+        return context.reserve(Stage.PARSING, WorkspaceUnits.operation(BITS_PER_DIGIT * token.text.length)) {
+            val decimal = BigDecimal(token.text)
+            val value = Rational.of(decimal.unscaledValue(), BigInteger.TEN.pow(decimal.scale()))
+            Expr.DecimalLiteral(index, token.text, value, token.span)
+        }
     }
 
     /** Checks the node budget before the node is built. */

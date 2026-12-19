@@ -40,6 +40,34 @@ class VerifierBudgetTest {
         assertEquals(VerificationDisposition.VERIFIED_EXACT, enough.metadata.verification.disposition)
     }
 
+    private fun assertNeedsExactly(operations: Int, expression: String) {
+        assertUncheckable(expression, Budget(maxVerificationOperations = operations - 1))
+        val budget = Budget(maxVerificationOperations = operations)
+        val record = exact(evaluate(expression, budget, VerificationRequirement.REQUIRED)).metadata.verification
+        assertEquals(VerificationDisposition.VERIFIED_EXACT, record.disposition)
+    }
+
+    /** A multiply and an add for each digit after the first, then two cross products and a gcd. */
+    @Test
+    fun readingAMultiDigitLiteralIsCounted() = assertNeedsExactly(7, "123")
+
+    /** As above for three digits, plus the power of ten under the decimal point. */
+    @Test
+    fun readingADecimalLiteralIsCounted() = assertNeedsExactly(8, "12.5")
+
+    /** Many short literals can now use up the unchanged allowance: unchecked, and still right. */
+    @Test
+    fun theProductionAllowanceEndsBetween1000And1001TwoDigitLiterals() {
+        fun sum(terms: Int) = List(terms) { "11" }.joinToString("+")
+
+        val within = exact(evaluate(sum(1000), verification = VerificationRequirement.REQUIRED))
+        assertEquals("11000", within.value.text)
+        assertEquals(VerificationDisposition.VERIFIED_EXACT, within.metadata.verification.disposition)
+
+        assertUncheckable(sum(1001), Budget())
+        assertEquals("11011", exact(evaluate(sum(1001))).value.text)
+    }
+
     @Test
     fun anIntegerAboveTheVerificationCapIsNotBuilt() =
         assertUncheckable("255*255", Budget(maxVerificationBits = 8))

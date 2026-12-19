@@ -16,6 +16,12 @@ internal class VerifierWork(private val context: InvocationContext) {
     private var operations = 0
     private var iterations = 0
 
+    // The verifier's cap bounds every integer it builds.
+    private val envelope = WorkspaceUnits.operation(context.budget.maxVerificationBits.toLong())
+
+    /** Holds the envelope around one comparison: the arithmetic below charges no space itself. */
+    fun <T> holding(comparison: () -> T): T = context.reserve(Stage.VERIFICATION, envelope, comparison)
+
     /** Charges one pass of a verifier loop. */
     fun iterate() {
         context.checkpoint(Stage.VERIFICATION)
@@ -37,20 +43,21 @@ internal class VerifierWork(private val context: InvocationContext) {
 
     fun gcd(x: BigInteger, y: BigInteger): BigInteger = operate(maxOf(bits(x), bits(y))) { x.gcd(y) }
 
-    /** The integer the digits spell, ignoring any decimal point (Horner's scheme). */
+    /**
+     * The integer the digits spell, ignoring any decimal point (Horner's scheme). The first
+     * digit is taken as it is; each later one costs a multiplication and an addition, counted
+     * like any other.
+     */
     fun fromDigits(text: String): BigInteger {
-        val size = BITS_PER_DIGIT * text.length
-        requireWithinCap(size)
-        return context.reserve(Stage.VERIFICATION, 2 * WorkspaceUnits.integer(size)) {
-            var total = BigInteger.ZERO
-            for (character in text) {
-                iterate()
-                if (character != '.') {
-                    total = total.multiply(BigInteger.TEN).add(BigInteger.valueOf((character - '0').toLong()))
-                }
-            }
-            total
+        requireWithinCap(BITS_PER_DIGIT * text.length)
+        var total: BigInteger? = null
+        for (character in text) {
+            iterate()
+            if (character == '.') continue
+            val digit = BigInteger.valueOf((character - '0').toLong())
+            total = total?.let { add(multiply(it, BigInteger.TEN), digit) } ?: digit
         }
+        return checkNotNull(total) { "a literal has a digit" }
     }
 
     /** [resultBits] bounds the result, so an integer above the cap is never built. */
@@ -58,7 +65,7 @@ internal class VerifierWork(private val context: InvocationContext) {
         context.checkpoint(Stage.VERIFICATION)
         if (++operations > context.budget.maxVerificationOperations) throw VerifierExhausted()
         requireWithinCap(resultBits)
-        return context.reserve(Stage.VERIFICATION, WorkspaceUnits.integer(resultBits), compute)
+        return compute()
     }
 
     private fun requireWithinCap(bits: Long) {

@@ -37,7 +37,7 @@ internal class SourceCorrespondence(private val source: String, private val work
 
     /** Null when tree and source correspond, otherwise the range of the first node that does not. */
     fun firstDiscrepancy(root: Expr): SourceSpan? {
-        push(Step.Visit(root, SUM))
+        push { Step.Visit(root, SUM) }
         while (pending.isNotEmpty()) {
             work.iterate()
             val step = pending.removeAt(pending.lastIndex)
@@ -60,24 +60,24 @@ internal class SourceCorrespondence(private val source: String, private val work
 
     /** Pushes the written form of [node] in reverse, so that it is read left to right. */
     private fun expand(node: Expr) {
-        for (group in node.groupingSpans.asReversed()) push(Step.Symbol(node, ")", end = group.end))
-        push(Step.EndsHere(node))
+        for (group in node.groupingSpans.asReversed()) push { Step.Symbol(node, ")", end = group.end) }
+        push { Step.EndsHere(node) }
         when (node) {
-            is Expr.IntegerLiteral -> push(Step.Number(node, node.raw))
-            is Expr.DecimalLiteral -> push(Step.Number(node, node.raw))
+            is Expr.IntegerLiteral -> push { Step.Number(node, node.raw) }
+            is Expr.DecimalLiteral -> push { Step.Number(node, node.raw) }
             is Expr.UnaryOp -> {
-                push(Step.Visit(node.operand, SIGN))
-                push(Step.Symbol(node, if (node.op == UnaryOperator.MINUS) MINUS else PLUS))
+                push { Step.Visit(node.operand, SIGN) }
+                push { Step.Symbol(node, if (node.op == UnaryOperator.MINUS) MINUS else PLUS) }
             }
             is Expr.BinaryOp -> {
                 val (left, spelling, right) = ruleFor(node.op)
-                push(Step.Visit(node.right, right))
-                push(Step.Symbol(node, spelling))
-                push(Step.Visit(node.left, left))
+                push { Step.Visit(node.right, right) }
+                push { Step.Symbol(node, spelling) }
+                push { Step.Visit(node.left, left) }
             }
         }
-        push(Step.StartsHere(node))
-        for (group in node.groupingSpans) push(Step.Symbol(node, "(", start = group.start))
+        push { Step.StartsHere(node) }
+        for (group in node.groupingSpans) push { Step.Symbol(node, "(", start = group.start) }
     }
 
     private fun ruleFor(op: BinaryOperator): Rule = when (op) {
@@ -135,9 +135,10 @@ internal class SourceCorrespondence(private val source: String, private val work
 
     private fun isDigit(character: Char) = character in '0'..'9'
 
-    private fun push(step: Step) {
+    /** The entry is charged before it is built. */
+    private inline fun push(step: () -> Step) {
         work.keep(WorkspaceUnits.RECORD)
-        pending.add(step)
+        pending.add(step())
     }
 
     private companion object {

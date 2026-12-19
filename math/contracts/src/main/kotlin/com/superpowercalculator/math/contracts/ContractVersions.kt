@@ -8,9 +8,9 @@ data class ContractVersions(
 ) {
     companion object {
         val CURRENT = ContractVersions(
-            contract = "P03-CONTRACT-2",
+            contract = "P03-CONTRACT-3",
             grammar = "P03-EBNF-1",
-            engine = "P03-EXACT-2",
+            engine = "P03-EXACT-3",
         )
     }
 }

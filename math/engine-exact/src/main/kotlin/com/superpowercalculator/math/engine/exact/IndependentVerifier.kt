@@ -52,11 +52,11 @@ private class Verification(
         if (discrepancy != null) return VerificationOutcome.Mismatch(checks)
         for (node in childrenFirst(input.root)) {
             work.iterate()
-            val holds = satisfies(node, valueOf(node))
+            val holds = work.holding { satisfies(node, valueOf(node)) }
             record(VerificationMethod.INDEPENDENT_REIMPLEMENTATION, operationOf(node), node.span, holds)
             if (!holds) return VerificationOutcome.Mismatch(checks)
         }
-        val published = input.published == valueOf(input.root) && isCanonical(input.published)
+        val published = work.holding { input.published == valueOf(input.root) && isCanonical(input.published) }
         record(VerificationMethod.STRUCTURAL_CHECK, Operation.CANONICAL_FORM, input.root.span, published)
         return if (published) VerificationOutcome.Passed(checks) else VerificationOutcome.Mismatch(checks)
     }

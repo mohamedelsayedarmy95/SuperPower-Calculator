@@ -7,20 +7,19 @@ import com.superpowercalculator.math.contracts.Measurement
 import com.superpowercalculator.math.contracts.Rational
 import com.superpowercalculator.math.contracts.ResultState
 import com.superpowercalculator.math.contracts.Stage
-import com.superpowercalculator.math.contracts.WorkspaceUnits
 import java.math.BigInteger
 
 /**
  * Canonical rational arithmetic under a budget.
  *
- * Every integer is sized from its operands and charged to the workspace before it is built. A
- * result component above the bit budget is refused before it is allocated; only the sum inside
- * an addition may reach 2 * budget + 1 bits, because cancellation can shrink it again.
+ * Every integer is sized from its operands before it is built. A result component above the bit
+ * budget is refused before it is allocated; only the sum inside an addition may reach
+ * 2 * budget + 1 bits, because cancellation can shrink it again. The caller holds one
+ * [com.superpowercalculator.math.contracts.WorkspaceUnits.operation] envelope around each call.
  */
 internal class ExactArithmetic(private val context: InvocationContext) {
     private val maxBits = context.budget.maxBitLength
     private val maxSumBits = 2L * maxBits + 1
-    private val largestMagnitude by lazy { BigInteger.ONE.shiftLeft(maxBits) - BigInteger.ONE }
 
     /** Accepts a value that did not come from these operations, such as a literal. */
     fun admit(value: Rational): Rational {
@@ -61,9 +60,7 @@ internal class ExactArithmetic(private val context: InvocationContext) {
     private fun crossSum(a: BigInteger, b: BigInteger, c: BigInteger, d: BigInteger): BigInteger {
         val bits = maxOf(productBits(a, b), productBits(c, d)) + 1
         if (bits > maxSumBits) tooLong(bits, Measurement.PREDICTED)
-        return context.reserve(Stage.EVALUATION, 3 * WorkspaceUnits.integer(bits)) {
-            a.multiply(b).add(c.multiply(d))
-        }
+        return a.multiply(b).add(c.multiply(d))
     }
 
     /**
@@ -175,11 +172,13 @@ internal class ExactArithmetic(private val context: InvocationContext) {
         if (x.signum() == 0 || y.signum() == 0) return BigInteger.ZERO
         val most = productBits(x, y)
         if (most - 1 > maxBits) tooLong(most - 1, Measurement.PREDICTED)
-        if (most > maxBits && x.abs() > largestMagnitude.divide(y.abs())) {
+        if (most > maxBits && x.abs() > largestMagnitude().divide(y.abs())) {
             tooLong(maxBits + 1L, Measurement.PREDICTED)
         }
-        return context.reserve(Stage.EVALUATION, WorkspaceUnits.integer(most)) { x.multiply(y) }
+        return x.multiply(y)
     }
+
+    private fun largestMagnitude(): BigInteger = BigInteger.ONE.shiftLeft(maxBits) - BigInteger.ONE
 
     /** An upper bound on the bit length of |x*y|. */
     private fun productBits(x: BigInteger, y: BigInteger): Long =

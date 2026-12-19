@@ -32,13 +32,17 @@ internal fun operandsOf(node: Expr): List<Expr> = when (node) {
 /** Evaluates one tree, left operand first, with an explicit stack. Use once. */
 internal class Evaluator(private val nodeCount: Int, private val context: InvocationContext) {
     private val arithmetic = ExactArithmetic(context)
-    private val values = arrayOfNulls<Rational>(nodeCount)
+
+    // No operation builds an integer wider than the sum inside an addition.
+    private val envelope = WorkspaceUnits.operation(2L * context.budget.maxBitLength + 1)
+    private lateinit var values: Array<Rational?>
     private val events = ArrayList<ExecutionEvent>()
 
     fun evaluate(root: Expr): Evaluation {
         // Per node: its value slot, its place on the stack and its execution event.
         val perNode = 2 * WorkspaceUnits.REFERENCE + WorkspaceUnits.RECORD
         context.retain(Stage.EVALUATION, perNode * nodeCount)
+        values = arrayOfNulls(nodeCount)
         val pending = ArrayList<Expr>()
         pending.add(root)
         while (pending.isNotEmpty()) {
@@ -47,9 +51,12 @@ internal class Evaluator(private val nodeCount: Int, private val context: Invoca
             val missing = operandsOf(node).filter { values[it.index] == null }
             if (missing.isEmpty()) {
                 pending.removeAt(pending.lastIndex)
-                val value = valueAt(node)
-                context.retain(Stage.EVALUATION, WorkspaceUnits.rational(value))
-                values[node.index] = value
+                // Held while the value is built and until it has its own charge.
+                context.reserve(Stage.EVALUATION, envelope) {
+                    val value = valueAt(node)
+                    context.retain(Stage.EVALUATION, WorkspaceUnits.rational(value))
+                    values[node.index] = value
+                }
             } else {
                 pending.addAll(missing.asReversed())
             }

@@ -32,6 +32,8 @@ internal class TraceAssembler(
     private val verified: Boolean,
     private val context: InvocationContext,
 ) {
+    private val sizingCopy = WorkspaceUnits.integer(context.budget.maxBitLength.toLong())
+
     fun assemble(): TraceOutcome {
         val maxSteps = context.budget.maxTraceSteps
         if (evaluation.events.size > maxSteps) {
@@ -43,19 +45,22 @@ internal class TraceAssembler(
         var payload = 0L
         for (event in evaluation.events) {
             context.iterate(Stage.TRACE)
-            val operands = operandsOf(event.node).map {
-                TraceOperand(valueAt(it.index), it.span, stepOfNode[it.index])
-            }
+            val sources = operandsOf(event.node)
             val result = valueAt(event.node.index)
-            payload += STEP_UNITS + CONDITION_UNITS * event.conditions.size + sizeOf(result) +
-                operands.sumOf { REFERENCE_UNITS + if (it.stepIndex == null) sizeOf(it.value) else 0 }
+            // Sizing a negative value copies it, one value at a time.
+            payload += context.reserve(Stage.TRACE, sizingCopy) {
+                STEP_UNITS + CONDITION_UNITS * event.conditions.size + sizeOf(result) +
+                    sources.sumOf { REFERENCE_UNITS + if (it.index in stepOfNode) 0 else sizeOf(valueAt(it.index)) }
+            }
             if (payload > maxPayload) {
                 return TraceOutcome.TooLarge(LimitKind.TRACE_PAYLOAD, maxPayload, payload)
             }
-            // The step, its operand references and its conditions; the values are already charged.
-            val workspace = 2 * WorkspaceUnits.RECORD + operands.size * WorkspaceUnits.RECORD +
+            // The step, its operand references and its conditions, charged before any is built; the
+            // values are already charged.
+            val workspace = 2 * WorkspaceUnits.RECORD + sources.size * WorkspaceUnits.RECORD +
                 event.conditions.size * WorkspaceUnits.REFERENCE
             context.retain(Stage.TRACE, workspace)
+            val operands = sources.map { TraceOperand(valueAt(it.index), it.span, stepOfNode[it.index]) }
             stepOfNode[event.node.index] = steps.size
             steps.add(
                 TraceStep(

@@ -43,4 +43,17 @@ class ParserBoundaryTest {
         assertEquals(LimitKind.MEMORY, tokens.kind)
         assertEquals(Stage.LEXING, tokens.stage)
     }
+
+    /** Converting a decimal holds an envelope that keeping an integer literal does not need. */
+    @Test
+    fun aDecimalIsNotConvertedWithoutItsEnvelope() {
+        val budget = Budget(maxWorkspaceUnits = 1_000)
+
+        val conversion = breach("1.5", budget)
+        assertEquals(LimitKind.MEMORY, conversion.kind)
+        assertEquals(Stage.PARSING, conversion.stage)
+
+        val context = InvocationContext(budget, CancellationToken.NEVER, MonotonicClock.SYSTEM)
+        assertTrue(ExpressionParser().parse("123", "expression", context) is ParseOutcome.Parsed)
+    }
 }

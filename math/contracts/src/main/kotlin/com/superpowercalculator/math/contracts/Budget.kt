@@ -101,8 +101,9 @@ data class Budget(
 
         /**
          * The verifier's own integer operations, so checking cannot spend the evaluator's.
-         * The largest legal expression needs under 9,300. Boundary, with a lowered cap:
-         * VerifierBudgetTest.
+         * Reading a literal costs two for each digit after the first, so a large enough
+         * expression of legal size can run out and is then reported as unchecked.
+         * Boundary, at this cap and lowered: VerifierBudgetTest.
          */
         const val MAX_VERIFICATION_OPERATIONS = 10_000
 

@@ -53,8 +53,11 @@ class ResourceGovernanceTest {
         for (representation in ExactRepresentation.entries) {
             var units = 0
             while (true) {
-                val budget = Budget(maxWorkspaceUnits = units)
-                val result = evaluate("1/8+2^10*3", budget, trace = TraceMode.REQUIRED, representation = representation)
+                // Low numeric caps keep the operation envelopes small, so that what each stage
+                // keeps can be the thing that no longer fits.
+                val budget = Budget(maxWorkspaceUnits = units, maxBitLength = 64, maxVerificationBits = 194)
+                val expression = "1/8+2^10*3+1+1+1+1+1+1"
+                val result = evaluate(expression, budget, trace = TraceMode.REQUIRED, representation = representation)
                 if (result is MathResult.Exact) break
                 val breach = limitOf(result)
                 assertEquals(describe(result), LimitKind.MEMORY, breach.kind)

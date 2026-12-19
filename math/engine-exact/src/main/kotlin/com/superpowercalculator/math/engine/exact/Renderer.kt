@@ -17,21 +17,27 @@ import java.math.BigInteger
 
 /**
  * Puts a canonical value into the representation that was asked for, without ever rounding. The
- * exact length is known and checked before any text of that length is built.
+ * workspace envelope is held before any work starts, and the exact length is known and checked
+ * before any text of that length is built.
  */
 internal class Renderer(private val context: InvocationContext) {
     private val maxUnits = context.budget.maxResultUnits
 
+    // Factoring and counting digits build nothing wider than a power of ten just past a component.
+    private val envelope = WorkspaceUnits.operation(context.budget.maxBitLength.toLong() + BITS_PER_DIGIT)
+
     fun render(value: Rational, representation: ExactRepresentation, span: SourceSpan): ExactValue {
         context.checkpoint(Stage.FORMATTING)
-        return when (representation) {
-            ExactRepresentation.FRACTION -> {
-                val length = fractionLength(value)
-                requireFits(length)
-                context.retain(Stage.FORMATTING, WorkspaceUnits.text(length))
-                ExactValue.Fraction(value)
+        return context.reserve(Stage.FORMATTING, envelope) {
+            when (representation) {
+                ExactRepresentation.FRACTION -> {
+                    val length = fractionLength(value)
+                    requireFits(length)
+                    context.retain(Stage.FORMATTING, WorkspaceUnits.text(length))
+                    ExactValue.Fraction(value)
+                }
+                ExactRepresentation.DECIMAL -> ExactValue.Decimal(decimal(value, span))
             }
-            ExactRepresentation.DECIMAL -> ExactValue.Decimal(decimal(value, span))
         }
     }
 
@@ -63,11 +69,11 @@ internal class Renderer(private val context: InvocationContext) {
         val length = signLength(value) + decimalDigits(whole) + if (scale > 0) 1 + scale else 0
         requireFits(length)
 
-        // The unscaled digits fit in the text, and checking the result multiplies them by the value.
+        // The unscaled digits fit in the text, and checking the result multiplies them by the
+        // value. The text passes through several copies before the result is built.
         val textBits = BITS_PER_DIGIT * length
-        val workspace = 3 * WorkspaceUnits.integer(textBits) +
-            2 * WorkspaceUnits.integer(textBits + Rational.MAX_COMPONENT_BITS) +
-            WorkspaceUnits.text(length)
+        val workspace = WorkspaceUnits.operation(textBits + context.budget.maxBitLength) +
+            TEXT_COPIES * WorkspaceUnits.text(length)
         return context.reserve(Stage.FORMATTING, workspace) {
             val unscaled = value.numerator.abs()
                 .multiply(BigInteger.valueOf(2).pow(scale - twos))
@@ -91,9 +97,7 @@ internal class Renderer(private val context: InvocationContext) {
         if (x.signum() == 0) return 1
         // The constant is just under log10 2, so the first estimate never overshoots.
         var digits = ((x.bitLength() - 1) * LOG10_OF_2_SCALED / LOG_SCALE).toInt() + 1
-        context.reserve(Stage.FORMATTING, WorkspaceUnits.integer(x.bitLength() + BITS_PER_DIGIT)) {
-            while (x >= BigInteger.TEN.pow(digits)) digits++
-        }
+        while (x >= BigInteger.TEN.pow(digits)) digits++
         return digits
     }
 
@@ -122,6 +126,9 @@ internal class Renderer(private val context: InvocationContext) {
     private companion object {
         val FIVE: BigInteger = BigInteger.valueOf(5)
         const val BITS_PER_DIGIT = 4L
+
+        // Plain digits, padded digits, the buffer that joins them and the parse that checks them.
+        const val TEXT_COPIES = 4
         const val LOG10_OF_2_SCALED = 30_102_999_566L
         const val LOG_SCALE = 100_000_000_000L
     }
