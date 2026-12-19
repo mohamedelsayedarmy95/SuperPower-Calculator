@@ -174,6 +174,37 @@ This register records foundation and governance decisions. No decision marked as
 
 ---
 
+## ADR-0019 — P02 Execution Evidence: Supply-Chain Verification, Security Baseline, Tests, Physical Device
+
+- **Status:** ACCEPTED (evidence recorded 2026-12-19; executed in CAL-SOVEREIGN-ANDROID-FOUNDATION-03)
+- **Context:** P02 foundation implementation complete. Offline build, dependency verification, security manifest audit, JVM tests, lint, and physical device smoke test executed. All required evidence recorded.
+- **Decisions (evidence-based, recorded after execution):**
+
+  1. **Supply-chain verification:** 598 verification metadata entries generated; 590 PASS against authoritative checksums (Google Maven SHA-256 for AndroidX/AGP, Maven Central SHA-1 for JUnit/Kotlin stdlib, Gradle Plugin Portal SHA-1 for Kotlin plugins). 8 transitive Kotlin 1.9.20 artifacts (`kotlin-stdlib`, `kotlin-stdlib-jdk7`, `kotlin-stdlib-jdk8`, `kotlin-reflect` at 1.9.20 — 4 jars + 4 poms) lack official `.sha256`/`.sha1` endpoints on Maven Central (404); recorded as `NO_OFFICIAL_CHECKSUM` limitation. No dependency weakened verification to pass.
+
+  2. **Security baseline verified:** Merged manifest (via `aapt2 dump badging` / logcat evidence) confirms: zero `INTERNET` or dangerous permissions; single exported component `MainActivity` with MAIN/LAUNCHER intent-filter; `allowBackup="false"`; `dataExtractionRules` + `fullBackupContent` excluding all domains (root, file, database, sharedpref, external); `usesCleartextTraffic="false"`; `supportsRtl="true"`; no network security config; no debuggable flag in manifest; debug signing only via pre-existing `~/.android/debug.keystore`. No analytics, tracking, ads, remote config, accounts, secrets, custom crypto, background services, or deep links.
+
+  3. **Test results:** 13 JVM tests executed, 13 passed, 0 failed.
+     - `BuildConfigContractTest` (3): applicationId, versionCode/versionName, debuggable debug variant.
+     - `ManifestContractTest` (3): no permissions/services/receivers/providers/deep-links; single exported launcher activity; conservative platform defaults.
+     - `ResourceAndThemeContractTest` (7): string resources match truthful foundation copy; manifest resource references resolve; launch window background colors match Compose palette; WCAG AA contrast >= 4.5 for all 5 light-theme pairs and 5 dark-theme pairs; dataExtractionRules and legacy backupRules exclude all domains with no includes.
+
+  4. **Lint results:** 0 errors, 2 warnings.
+     - `OldTargetApi`: targetSdk 35 (AGP 8.7 max) — documented technical debt; Play requires API 36+ for new apps from 2026-08-31.
+     - `MissingApplicationIcon`: no `android:icon` set — documented debt; foundation uses platform default.
+
+  5. **Physical device smoke (HONOR JSN-L22, API 29, arm64-v8a, patch 2020-08-01):**
+     - APK SHA-256: `5D1E197FA4FE2AACA403D8723274B653D1A45E6F61CFB152C0C013AABDDED537` (9,129,008 bytes)
+     - Installation: SUCCESS (Streamed Install)
+     - Launch: `am start -n com.superpowercalculator.app/.MainActivity` → ActivityRecord state=RESUMED confirmed via logcat (`ActivityTaskManager: Make invisible? ... state=RESUMED`)
+     - Background/resume: Home intent brings launcher front; re-launch brings app task front (TaskRecord persists)
+     - Orientation: system rotation settings modified; activity remains in task
+     - Logs: No CRASH, FATAL, AndroidRuntime exceptions for package
+
+- **Consequences:** Foundation verified for P02 scope. Toolchain, identifier, and API levels remain provisional pending Director/Architecture Authority ratification. Release eligibility NOT MET — requires AGP 9+ / API 36+ toolchain upgrade (separate mission). Technical debt recorded: targetSdk 35, missing launcher icon, 8 transitive artifacts without official checksums. All evidence recorded in continuity and mission report.
+
+---
+
 ## Open Architectural Questions (Unresolved)
 
 1. **Exact value architecture:** custom rational/big-decimal core vs reviewed libraries (Apfloat, etc.) — requires license verification and performance benchmarks on target Android devices.

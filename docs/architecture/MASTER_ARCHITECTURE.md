@@ -1,9 +1,9 @@
 # MASTER ARCHITECTURE — SUPERPOWER CALCULATOR
 
 **Document ID:** ARCH-MASTER-001  
-**Mission:** CAL-SOVEREIGN-FOUNDATION-01; consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01; consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01); **P02 foundation executed under CAL-SOVEREIGN-ANDROID-FOUNDATION-03**  
 **Date:** 2026-12-19  
-**Status:** PROPOSED TARGET ARCHITECTURE — Director-approved direction for subsequent technical qualification. No Android application, Gradle module, or runtime dependency exists.  
+**Status:** **P02 FOUNDATION EXECUTED** — Minimal native Android `:app` module verified (offline build, physical device smoke). Remaining architecture remains PROPOSED TARGET for subsequent technical qualification. No product features implemented.  
 **Authorities:** Project Director (product and final decision), GPT-6.2 (Architecture Authority / independent review)  
 **Product identity:** SUPERPOWER CALCULATOR — “Calculate. Understand. Learn. Teach. Discover.”  
 **Implementing agent of record for this document:** DeepSeek (OpenCode)
@@ -91,14 +91,14 @@ No server component exists. No cloud database, sync service, AI API, or paid API
 
 ---
 
-## 5. Proposed Module Catalog (Not Created)
+## 5. Proposed Module Catalog (P02 `:app` Created)
 
-Names are provisional pending Architecture Authority approval. Every item below is a plan, not an existing directory.
+Names are provisional pending Architecture Authority approval. The `:app` module has been created and verified in P02; all other items remain plans, not existing directories.
 
-| Proposed module | Type | Responsibility | When justified |
-|---|---|---|---|
-| `:app` | Android application | DI wiring, navigation host, application lifecycle, single Activity, theme host | P02 |
-| `:core:designsystem` | Android library | Compose tokens (color/type/spacing/shape), theme (light/dark/AMOLED), reusable accessible controls, previews | P04 (earliest P02 if needed) |
+| Proposed module | Type | Responsibility | When justified | Status |
+|---|---|---|---|---|
+| `:app` | Android application | DI wiring, navigation host, application lifecycle, single Activity, theme host | P02 | **CREATED & VERIFIED** (CAL-SOVEREIGN-ANDROID-FOUNDATION-03) |
+| `:core:designsystem` | Android library | Compose tokens (color/type/spacing/shape), theme (light/dark/AMOLED), reusable accessible controls, previews | P04 (earliest P02 if needed) | PLANNED |
 | `:core:model` | Pure Kotlin | Shared immutable domain value types (Expression, ScalarValue, ResultEnvelope, Diagnostic, Assumptions, Unit, Precision) if not kept in contracts | P03 |
 | `:math:contracts` | Pure Kotlin/JVM | Stable interfaces: parser, evaluator, engine, result states, error taxonomy, budget/cancellation contract, verification/provenance, engine capability descriptors | P03 |
 | `:math:parser` | Pure Kotlin/JVM | Input normalization (Unicode operators, locale decimal separators per config), lexer, Pratt/precedence-climbing parser, versioned AST, depth/size limits, diagnostics with source spans | P03 |

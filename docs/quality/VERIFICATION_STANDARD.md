@@ -145,6 +145,34 @@ Environment: Windows workspace `D:\Job\calculator`; PowerShell; Git 2.54.0.windo
 
 ---
 
+## 5.3 Mission CAL-SOVEREIGN-ANDROID-FOUNDATION-03 (P02) Actual Verification Log (2026-12-19)
+
+Environment: Windows workspace `D:\Job\calculator`; PowerShell; Git 2.54.0.windows.1; GitHub CLI 2.104.0; JDK 17.0.18 (Temurin); Gradle 8.9 (pinned wrapper, offline); Android SDK `D:\Development\Android\Sdk` (platforms 35–37, build-tools 34–37); physical device HONOR JSN-L22 (API 29, arm64-v8a, patch 2020-08-01) serial `XSQ4C19419000318`; pre-existing `~/.android/debug.keystore` (2618 B, SHA-256 `07F0DB84AB205949E8E4F83F6654B0C2DFB494774A2F44758ED12F93BD0AF5B5`). No downloads; no emulator; no paid services; offline-only builds.
+
+| # | Check | Command / Method | Result | Evidence / Limitations |
+|---|---|---|---|---|
+| P02-01 | Pre-build storage gate | `Get-PSDrive C:,D:`; `GRADLE_USER_HOME`/`ANDROID_HOME`/SDK inventory; temp inspection; write estimates | `PASS` — C: 13.0 GiB free, D: 90.4 GiB free; all planned writes bounded on D:; existing caches reused | Baseline recorded in report §2.1 |
+| P02-02 | Toolchain compatibility | Official AGP 8.7.3 / Gradle 8.9 / Kotlin 2.1.0 / Compose 1.7.6 compatibility matrix consulted (AGP 8.7 release notes, AGP/Studio table, built-in Kotlin migration guide); bounded offline probe of preferred AGP 9.2.1 stack failed (missing `kotlin-build-tools-impl:2.2.10`) | `PASS` — selected cached stack: Gradle 8.9, AGP 8.7.3, Kotlin 2.1.0, Compose BOM 2024.12.01, activity-compose 1.9.3, compileSdk 35, targetSdk 35, minSdk 24 | AGP 8.7 max API 35; Play API 36+ requirement recorded as future upgrade debt |
+| P02-03 | Application identity ADR | ADR-0018 recorded provisional `com.superpowercalculator.app` before any source created | `PASS` — recorded in `ARCHITECTURE_DECISIONS.md` | Provisional; Director ratification required |
+| P02-04 | Gradle wrapper generation | `gradlew wrapper --gradle-version 8.9 --distribution-type bin --gradle-distribution-sha256-sum d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab` (offline, cached Gradle 8.9) | `PASS` — wrapper JAR SHA-256 `498495120A03B9A6AB5D155F5DE3C8F0D986A449153702FB80FC80E134484F17` matches official | No download; used extracted 8.9 distribution |
+| P02-05 | Offline build (assembleDebug) | `gradlew.bat --offline --no-daemon -Djava.io.tmpdir=D:\Job\calculator\tmp\os-tmp :app:assembleDebug` | `PASS` — BUILD SUCCESSFUL; APK `app/build/outputs/apk/debug/app-debug.apk` 9,129,008 bytes | SDK XML version warning (platform 36+ XML v4 vs tools v3) non-blocking |
+| P02-06 | Offline unit tests | `gradlew.bat --offline --no-daemon -Djava.io.tmpdir=D:\Job\calculator\tmp\os-tmp :app:testDebugUnitTest` | `PASS` — 13 tests, 0 failures, 0 errors, 0 skipped | BuildConfigContractTest(3), ManifestContractTest(3), ResourceAndThemeContractTest(7) |
+| P02-07 | Lint | `gradlew.bat --offline --no-daemon -Djava.io.tmpdir=D:\Job\calculator\tmp\os-tmp :app:lintDebug` | `PASS` — 0 errors, 2 warnings: `OldTargetApi` (targetSdk 35), `MissingApplicationIcon` | Both documented as technical debt |
+| P02-08 | Dependency verification metadata | `gradlew.bat --offline --no-daemon --write-verification-metadata sha256 --write-locks` | `PASS` — `gradle/verification-metadata.xml` (598 entries, 354 components); `app/gradle.lockfile`, `settings-gradle.lockfile` | Strict mode enabled in `gradle.properties` |
+| P02-09 | Supply-chain verification | Python script vs `verification-metadata.xml` + local cache + Google Maven / Maven Central / Plugin Portal checksum endpoints | `PARTIAL` — 590/598 PASS; 8 transitive Kotlin 1.9.20 artifacts lack official checksum endpoints (404) | Recorded in report §4; no verification weakened |
+| P02-10 | Manifest security audit | `aapt2 dump badging` + merged manifest inspection + logcat | `PASS` — zero INTERNET/dangerous permissions; single exported MainActivity (MAIN/LAUNCHER); allowBackup=false; dataExtractionRules+fullBackupContent exclude all domains; usesCleartextTraffic=false; supportsRtl=true; no networkSecurityConfig; no debuggable flag | Debug signing via pre-existing keystore only |
+| P02-11 | Physical device smoke | `adb install -r` → `am start` → `dumpsys activity` + logcat | `PASS` — Install SUCCESS; MainActivity launched, state=RESUMED confirmed; background/resume via home/re-launch verified; orientation setting attempted; no CRASH/FATAL logs | Single API 29 device; TalkBack/accessibility/font-scale/RTL/tablet NOT RUN; not universal compatibility |
+| P02-12 | Legacy file preservation | `Get-FileHash -Algorithm SHA256` on four root files post-build | `PASS` — all four hashes identical to P00 baseline | Byte-for-byte preserved |
+
+**Limitations recorded:**
+- TargetSdk 35 (AGP 8.7 max) — Play requires API 36+ for new apps from 2026-08-31 (technical debt, separate upgrade mission required).
+- Missing launcher icon — lint `MissingApplicationIcon` warning (technical debt).
+- 8 transitive Kotlin 1.9.20 artifacts without official checksum endpoints — supply-chain limitation, not a build blocker.
+- Single physical device (API 29, arm64-v8a, security patch 2020-08-01) — TalkBack, RTL, font-scale, tablet, foldable, higher API levels NOT RUN.
+- No calculator/product features implemented — foundation only.
+
+---
+
 ## 6. Required Evidence Per Future Feature
 
 Before marking any Android feature `VERIFIED`, the record must include:

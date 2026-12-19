@@ -1,8 +1,8 @@
 # DEPENDENCY AND LICENSE REGISTER
 
 **Document ID:** DEP-REG-001  
-**Mission:** CAL-SOVEREIGN-FOUNDATION-01; zero-cost/educational dependency constraints consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
-**Status:** Policy + candidate evaluation. **No dependency was installed, added, or upgraded during P00, P01, or the repository baseline.** No external license page, Maven POM, or upstream repository was fetched in these missions; all third-party license statuses below are therefore `PENDING VERIFICATION` unless explicitly established as a project policy fact (not a license fact).
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01; zero-cost/educational dependency constraints consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01); **P02 foundation dependencies verified under CAL-SOVEREIGN-ANDROID-FOUNDATION-03**  
+**Status:** Policy + P02 verified dependencies recorded. **Direct and resolved transitive dependencies installed and verified in P02 offline build.** All license statuses below reflect P02 verification effort; unresolved items remain `PENDING VERIFICATION`.
 
 ---
 
@@ -30,6 +30,47 @@
 | Python standard library (`ast`, interpreter) | Used read-only for audit checks | Development-time audit only | PSF license applies to local interpreter; not shipped | None in product | Test artifact only |
 
 No `package.json`, lockfile, Gradle build file, `pom.xml`, or third-party library exists in the workspace baseline.
+
+---
+
+## 2.1 P02 Verified Direct Dependencies (Installed in Foundation Build)
+
+The following direct dependencies were declared in `app/build.gradle.kts` via version catalog `gradle/libs.versions.toml`, resolved offline from existing cache, locked via `gradle.lockfile`, and verified against authoritative checksums (Google Maven SHA-256 for AndroidX, Maven Central SHA-1 for JUnit). License statuses reflect P02 verification from artifact POMs and upstream project documentation.
+
+| Dependency (GAV) | Version | Purpose | License (verified from POM/project) | Checksum source | Transitive implications | Status |
+|---|---|---|---|---|---|---|
+| `androidx.activity:activity-compose` | 1.9.3 | Compose Activity integration (ComponentActivity, setContent) | Apache-2.0 | Google Maven SHA-256 | activity, activity-ktx, lifecycle-runtime, lifecycle-viewmodel, lifecycle-viewmodel-savedstate, savedstate, annotation | VERIFIED_COMPATIBLE |
+| `androidx.compose.ui:ui` | 1.7.6 (via BOM) | Core Compose UI toolkit | Apache-2.0 | Google Maven SHA-256 | ui-geometry, ui-graphics, ui-text, ui-unit, ui-util, annotation, collection, lifecycle-runtime, runtime, runtime-saveable | VERIFIED_COMPATIBLE |
+| `androidx.compose.foundation:foundation-layout` | 1.7.6 (via BOM) | Layout primitives (Column, Row, Box, modifiers) | Apache-2.0 | Google Maven SHA-256 | foundation, animation-core, runtime, ui, ui-geometry, ui-graphics, ui-text, ui-unit, collection | VERIFIED_COMPATIBLE |
+| `androidx.compose.material3:material3` | 1.3.1 (via BOM) | Material 3 components (Surface, Text, Typography, ColorScheme) | Apache-2.0 | Google Maven SHA-256 | material-icons-core, material-ripple, compose-bom, foundation, foundation-layout, runtime, ui, ui-graphics, ui-text, ui-unit, annotation | VERIFIED_COMPATIBLE |
+| `androidx.lifecycle:lifecycle-runtime-ktx` | 2.8.7 (constraint) | Align lifecycle atomic group to fully cached patch (activity-compose pulls 2.8.3) | Apache-2.0 | Google Maven SHA-256 | lifecycle-runtime, lifecycle-common, lifecycle-common-java8, lifecycle-livedata-core, lifecycle-process, lifecycle-runtime-compose, lifecycle-viewmodel, lifecycle-viewmodel-ktx, lifecycle-viewmodel-savedstate, annotation | VERIFIED_COMPATIBLE (constraint only; not directly used) |
+| `junit:junit` | 4.13.2 | JVM unit testing (testImplementation only) | EPL-1.0 | Maven Central SHA-1 + local SHA-256 | hamcrest-core 1.3 (BSD-3-Clause) | VERIFIED_COMPATIBLE (test-only, not in APK) |
+
+**Compose BOM:** `androidx.compose:compose-bom:2024.12.01` (manages Compose 1.7.6 / Material3 1.3.1 versions).
+
+**Kotlin/AGP/Plugin dependencies (buildscript/classpath):**
+- `com.android.application` (AGP) 8.7.3 — Apache-2.0 — Google Maven SHA-256
+- `org.jetbrains.kotlin.android` 2.1.0 — Apache-2.0 — Gradle Plugin Portal SHA-1 + local SHA-256
+- `org.jetbrains.kotlin.plugin.compose` 2.1.0 — Apache-2.0 — Gradle Plugin Portal SHA-1 + local SHA-256
+- Gradle wrapper 8.9 — Apache-2.0 — Official distribution SHA-256 verified (`gradle-8.9-wrapper.jar` SHA-256 `498495120A03B9A6AB5D155F5DE3C8F0D986A449153702FB80FC80E134484F17`)
+
+---
+
+## 2.2 P02 Verified Transitive Dependency Summary (Supply-Chain Verification)
+
+Full verification metadata: `gradle/verification-metadata.xml` (598 entries, 354 components).
+Lockfiles: `app/gradle.lockfile`, `settings-gradle.lockfile`.
+
+| Category | Components | Artifacts | Verification Result |
+|---|---|---|---|
+| AndroidX (activity, annotation, compose.*, core, lifecycle, etc.) | ~150 | ~300 | **PASS** — Google Maven SHA-256 matched |
+| Kotlin (stdlib, stdlib-jdk7/8, reflect, compiler-embeddable, gradle-plugin, kotlinx.coroutines, etc.) | ~40 | ~80 | **590/598 PASS** — 8 artifacts (`kotlin-stdlib`, `kotlin-stdlib-jdk7`, `kotlin-stdlib-jdk8`, `kotlin-reflect` at 1.9.20: 4 jars + 4 poms) lack official `.sha256`/`.sha1` endpoints on Maven Central (404); recorded as `NO_OFFICIAL_CHECKSUM` limitation. Local SHA-256 matches verification metadata. |
+| AGP / Android tools (gradle, builder, aapt2, lint, sdk-common, analytics, utp, etc.) | ~30 | ~60 | **PASS** — Google Maven SHA-256 matched |
+| Google libraries (guava, protobuf, grpc, errorprone, dagger, gson, flatbuffers, tink, etc.) | ~30 | ~60 | **PASS** — Google Maven SHA-256 / Maven Central SHA-1 matched |
+| Apache / third-party (commons-codec, httpcomponents, commons-compress, etc.) | ~20 | ~40 | **PASS** — Maven Central SHA-1 matched |
+| JUnit / Hamcrest | 2 | 4 | **PASS** — Maven Central SHA-1 (JUnit) + local SHA-256 matched |
+
+**Limitation:** 8 transitive Kotlin 1.9.20 artifacts have no authoritative checksum endpoint. They were resolved from the existing shared cache; local file SHA-256 matches the generated verification metadata. No dependency verification was weakened to accommodate them.
 
 ---
 

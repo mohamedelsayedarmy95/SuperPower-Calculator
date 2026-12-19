@@ -101,6 +101,57 @@ These are normative requirements for future phases; none are implemented or veri
 - **Child/student release review:** Google Play audience/Families policy, data safety, permissions, ads/accounts rules, and applicable child-privacy requirements verified from current official sources before any release available to students; no compliance claimed now.
 - **Repository/release hygiene:** private repository; legacy headers preserved but never deployed; repository Actions disabled/verified where permitted; no workflows or automated CI in P01; no secrets/signing material in repository (`GITHUB_ENGINEERING_POLICY.md`, `CI_RESOURCE_GOVERNANCE.md`).
 
+## 3.6 P02 Executed Security Evidence (CAL-SOVEREIGN-ANDROID-FOUNDATION-03)
+
+The following security controls were implemented and verified in the P02 foundation build:
+
+| Control | Implementation | Verification Method | Result |
+|---|---|---|---|
+| No INTERNET permission | `AndroidManifest.xml` declares no `<uses-permission>` | `aapt2 dump permissions` + merged manifest inspection | PASS |
+| No dangerous permissions | Manifest declares zero permissions | `aapt2 dump permissions` | PASS |
+| Single exported component | Only `MainActivity` with MAIN/LAUNCHER | `aapt2 dump badging` + `dumpsys activity` | PASS |
+| Backup exclusion (Android 12+) | `android:dataExtractionRules="@xml/data_extraction_rules"` excluding all domains (root, file, database, sharedpref, external) for cloud-backup and device-transfer | Manifest + resource XML inspection + `ResourceAndThemeContractTest` | PASS |
+| Backup exclusion (pre-12) | `android:fullBackupContent="@xml/backup_rules"` excluding all domains | Manifest + resource XML inspection + `ResourceAndThemeContractTest` | PASS |
+| `allowBackup="false"` | Explicit in manifest `<application>` | Manifest inspection | PASS |
+| `usesCleartextTraffic="false"` | Explicit in manifest `<application>` | Manifest inspection | PASS |
+| `supportsRtl="true"` | Explicit in manifest `<application>` | Manifest inspection | PASS |
+| No network security config | Absent from manifest | Manifest inspection | PASS |
+| No debuggable flag in manifest | Absent from manifest | Manifest inspection | PASS |
+| No analytics/tracking/ads/remote config | No such dependencies in `app/build.gradle.kts` | Dependency inspection + `verification-metadata.xml` | PASS |
+| No accounts/auth | No account-related dependencies/permissions | Dependency/manifest inspection | PASS |
+| No custom crypto | No crypto dependencies | Dependency inspection | PASS |
+| No background services | No `<service>` in manifest | `aapt2 dump xmltree` | PASS |
+| No deep links | No `<data>` in MainActivity intent-filter | Manifest inspection | PASS |
+| Debug signing only | Pre-existing `~/.android/debug.keystore` reused; no production keys | `apksigner verify` + keystore inspection | PASS |
+| Dependency verification | `verification-metadata.xml` (598 entries) + lockfiles; strict mode | `gradlew --write-verification-metadata` + supply-chain script | PARTIAL (590/598 PASS; 8 Kotlin 1.9.20 artifacts lack official checksum endpoints) |
+
+**Manifest excerpt (source):**
+```xml
+<application
+    android:allowBackup="false"
+    android:dataExtractionRules="@xml/data_extraction_rules"
+    android:fullBackupContent="@xml/backup_rules"
+    android:label="@string/app_name"
+    android:supportsRtl="true"
+    android:theme="@style/Theme.SuperPowerCalculator"
+    android:usesCleartextTraffic="false">
+    <activity
+        android:name=".MainActivity"
+        android:exported="true">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+    </activity>
+</application>
+```
+
+**Limitations:**
+- TargetSdk 35 (AGP 8.7 max) requires separate toolchain upgrade for Play release eligibility (API 36+).
+- Missing launcher icon — platform default used.
+- No network traffic possible by design; no network security config needed.
+- Physical device API 29 (Android 10) — newer platform security features (e.g., scoped storage enforcement, auto-revoke permissions) not exercised.
+
 ---
 
 ## 4. Security Baseline Gates Going Forward

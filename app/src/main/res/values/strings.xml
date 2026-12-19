@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SuperPower Calculator</string>
+    <string name="foundation_status_label">Android foundation</string>
+    <string name="foundation_status_body">This first native build verifies the build, launch, and screen foundation only. Calculator features are not implemented yet.</string>
+</resources>

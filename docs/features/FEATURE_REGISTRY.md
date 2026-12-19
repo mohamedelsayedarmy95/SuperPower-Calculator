@@ -1,8 +1,8 @@
 # FEATURE TRUTH REGISTRY
 
 **Document ID:** FEAT-REG-001  
-**Mission:** CAL-SOVEREIGN-FOUNDATION-01; Mission 02 planned Tutor/educational/adaptive capabilities added under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
-**Baseline inspected:** 2026-12-19, four files in `D:\Job\calculator` (web prototype + Python script). No Android features exist. P01 added documentation/registry entries only; no legacy or product code changed.  
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01; Mission 02 planned Tutor/educational/adaptive capabilities added under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01); **P02 Android foundation verified under CAL-SOVEREIGN-ANDROID-FOUNDATION-03**  
+**Baseline inspected:** 2026-12-19, four files in `D:\Job\calculator` (web prototype + Python script). **P02 added native Android `:app` module with verified build, tests, and physical device smoke.**  
 **Purpose:** Record what actually exists versus what is claimed, inferred, broken, dead, or planned. This registry implements the Zero Fake Features Policy (`docs/governance/ZERO_FAKE_FEATURES_POLICY.md`).
 
 ---
@@ -26,6 +26,23 @@
 ---
 
 ## 2. Summary Table
+
+### 2.1 P02 Android Foundation Features (Verified in CAL-SOVEREIGN-ANDROID-FOUNDATION-03)
+
+| ID | Feature | Status | Primary evidence |
+|---|---|---|---|
+| A-001 | Native Android `:app` module (Kotlin, Jetpack Compose, Gradle Kotlin DSL) | VERIFIED | SRC, BUILD, DEVICE |
+| A-002 | Offline Gradle build (Gradle 8.9, AGP 8.7.3, Kotlin 2.1.0, Compose 1.7.6) | VERIFIED | `gradlew.bat --offline :app:assembleDebug` — BUILD SUCCESSFUL |
+| A-003 | Dependency verification + locking (598 entries, 590/598 checksum PASS) | VERIFIED | `gradle/verification-metadata.xml`, `app/gradle.lockfile`, supply-chain script |
+| A-004 | JVM contract tests (BuildConfig, Manifest, Resources/Themes) | VERIFIED | 13 tests, 13 passed, 0 failed (`gradlew :app:testDebugUnitTest`) |
+| A-005 | Lint (0 errors, 2 documented warnings) | VERIFIED | `gradlew :app:lintDebug` — OldTargetApi, MissingApplicationIcon |
+| A-006 | Security baseline manifest (no INTERNET, no dangerous permissions, single exported MainActivity, backup exclusion, cleartext=false) | VERIFIED | `aapt2 dump badging` + merged manifest + `ManifestContractTest` + `ResourceAndThemeContractTest` |
+| A-007 | Minimal Compose UI foundation (FoundationScreen, Material3 theming, WCAG AA contrast, Edge-to-Edge insets, portrait/landscape scroll) | VERIFIED | SRC, DEVICE (MainActivity RESUMED), `ResourceAndThemeContractTest` |
+| A-008 | Physical device smoke (HONOR JSN-L22, API 29, arm64-v8a) | VERIFIED | ADB install SUCCESS, launch RESUMED, background/resume, orientation attempted, no CRASH/FATAL |
+| A-009 | Provisional application identifier `com.superpowercalculator.app` | VERIFIED | ADR-0018, `BuildConfigContractTest`, manifest `package`/`applicationId` |
+| A-010 | Debug APK artifact (SHA-256 `5D1E197FA4FE2AACA403D8723274B653D1A45E6F61CFB152C0C013AABDDED537`, 9,129,008 bytes) | VERIFIED | `app/build/outputs/apk/debug/app-debug.apk` |
+
+### 2.2 Legacy Web Prototype + Python Script Features (Unchanged from P00/P01)
 
 | ID | Feature | Status | Primary evidence |
 |---|---|---|---|
