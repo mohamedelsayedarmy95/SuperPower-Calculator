@@ -301,9 +301,9 @@ Each diagnostic has a stable code, severity, optional span, and localization arg
 
 ---
 
-## 12. P03 Implementation Record (`P03-EBNF-1`, `P03-EXACT-2`, `P03-CONTRACT-2`)
+## 12. P03 Implementation Record (`P03-EBNF-1`, `P03-EXACT-3`, `P03-CONTRACT-3`)
 
-This section records what Mission 06 built and closure 06A corrected (`docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-REPORT.md`). Where an earlier section is broader, the broader text remains a proposal. A change to accepted input, to a computed value or disposition, or to a result type increments the matching identifier.
+This section records what Mission 06 built and closures 06A and 06A-FINAL corrected (`docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-REPORT.md`, `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-FINAL-REPORT.md`). Where an earlier section is broader, the broader text remains a proposal. A change to accepted input, to a computed value or disposition, or to a result type increments the matching identifier.
 
 ### 12.1 Modules and entry point
 
@@ -384,7 +384,18 @@ Defaults are the maxima. A caller may only lower them.
 | trace steps / payload units | 1024 / 65,536 | trace |
 | deadline | 5000 ms, monotonic | every checkpoint |
 
-**Workspace units** (`WorkspaceUnits`) are byte-equivalent sizes of an accounting model: a small record 48, a reference 8, text 48 + 2 per character, an integer 48 + 1 per 8 bits. Kept items (input, tokens, syntax nodes, values, checks, trace steps, rendered text) stay charged; temporaries of one operation are charged while it runs. The total is checked, with saturating addition, before the allocation; exceeding it is `LIMIT_MEMORY` (`BUDGET_MEMORY`). It is **not** a heap limit: object layout, garbage, JDK internals, the caller's own strings, and the quotients, gcds, negations and partial powers held between two operations are not counted. The engine starts no threads.
+**Workspace units** (`WorkspaceUnits`) are byte-equivalent sizes of an accounting model: a small record 48, a reference 8, text 48 + 2 per character, an integer 48 + 1 per 8 bits. Kept items (input, tokens, syntax nodes, values, checks, trace steps, rendered text) stay charged; they are charged before they are built, except computed values, which are built under an envelope and charged before it is released. Numeric work is charged by envelope, `operation(b) = 24 × integer(b)`, held from before the operation starts until its result is charged or dropped:
+
+| Envelope held around | `b` | Units at the production caps |
+|---|---|---|
+| converting one decimal literal | 4 × its characters | at most 13,440 |
+| evaluating one node | 2 × bit budget + 1 | 50,304 |
+| one value check, or the canonical check | verification bit cap | 74,880 |
+| formatting | bit budget + 4 | 25,728 |
+| writing out a decimal, in addition | 4 × its length + bit budget, plus 4 × its text | at most 189,760 |
+| sizing one value for the trace | one `integer(bit budget)` only | 1,072 |
+
+Envelopes shrink when the caller lowers the numeric caps. Verification always runs and its envelope is the widest of the ones every request takes, so a request with default numeric caps needs a little over 75,000 units however small the expression; below that it ends in `BUDGET_MEMORY`, under `OPTIONAL` verification too. The total is checked, with saturating addition, before the charge is taken; exceeding it is `LIMIT_MEMORY` (`BUDGET_MEMORY`). It is **not** a heap limit: object layout, garbage, JDK internals, the caller's own strings and short-lived copies of input text are not counted. The engine starts no threads.
 
 Exceeding a budget gives `RESOURCE_LIMIT` with the limit, the observed or predicted amount, and the stage. A requested cancellation gives `CANCELLED` and takes precedence over every disposition the engine reaches; a deadline that has passed by completion replaces any outcome except a cancellation or an earlier limit, so a late answer is not delivered. No result without a value carries a reusable number or a trace. An unexpected `RuntimeException` becomes `ERROR` / `INTERNAL_ERROR`; JVM `Error`s such as out-of-memory are not caught.
 
@@ -411,13 +422,15 @@ Declared because the mission taxonomy requires them, and never produced: `ARITH_
 | Operation | How it is checked |
 |---|---|
 | the tree is the one the text spells | the tree is written back symbol by symbol against the raw text, with each child's allowed position and each node's source range checked (structural check) |
-| integer and decimal literals | digits re-read by Horner's scheme, compared by cross-multiplication |
+| integer and decimal literals | digits re-read by Horner's scheme (the first digit taken as it is, each later one a counted multiplication and addition), compared by cross-multiplication |
 | unary `+`, `−` | direct integer equation |
 | `+`, `−`, `×`, `÷` | unreduced textbook formula, compared by cross-multiplication |
 | `^` | JDK `BigInteger.pow`, after a size check |
 | published value | equals the root value and is canonical (structural check) |
 
-Neither the source check nor the value checks reuse the parser or the evaluator's arithmetic. They do read the parser's tree and rely on `BigInteger`, so a `BigInteger` defect would not be seen. The source check follows from the grammar being unambiguous; it is argued, not formally proven. The verifier shares the request's deadline, cancellation and workspace; exhausting one of its own three counters means unchecked, not wrong. A `VERIFIED_EXACT` record must contain the source check, and a result without a value can carry neither verified disposition. By per-node count, the largest legal expression needs at most 9,214 verifier operations and stays within 24,578 bits, so those allowances are not exhausted under production maxima.
+Neither the source check nor the value checks reuse the parser or the evaluator's arithmetic. They do read the parser's tree and rely on `BigInteger`, so a `BigInteger` defect would not be seen. The source check follows from the grammar being unambiguous; it is argued, not formally proven. The verifier shares the request's deadline, cancellation and workspace; exhausting one of its own three counters means unchecked, not wrong. A `VERIFIED_EXACT` record must contain the source check, and a result without a value can carry neither verified disposition.
+
+The operation counter covers every multiplication, addition, subtraction, negation, power and gcd the verifier performs, and the bit cap is applied before each. A legal expression can therefore use up the 10,000 operations: a sum of 1,000 two-digit literals is verified and a sum of 1,001 is not. Such a request is reported unchecked (`OPTIONAL`) or `INCONCLUSIVE` (`REQUIRED`), never as a mismatch.
 
 ### 12.7 Trace
 

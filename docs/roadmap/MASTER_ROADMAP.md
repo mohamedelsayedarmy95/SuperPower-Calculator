@@ -3,7 +3,7 @@
 **Document ID:** ROADMAP-001  
 **Mission of origin:** CAL-SOVEREIGN-FOUNDATION-01  
 **Consolidated under:** CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
-**Status:** PROPOSED long-term roadmap; P00/P01 accepted; P02 bounded internal foundation acceptance recorded after Mission 05 USB smoke, pending Director ratification. P03 exact kernel implemented under Director-authorized Mission 06 (executor evidence; independent source review PARTIAL; bounded closure 06A required). Release NO-GO.
+**Status:** PROPOSED long-term roadmap; P00/P01 accepted; P02 bounded internal foundation acceptance recorded after Mission 05 USB smoke, pending Director ratification. P03 exact kernel implemented under Director-authorized Mission 06 (executor evidence; independent source review PARTIAL; closure 06A and follow-up 06A-FINAL executed, independent acceptance pending). Release NO-GO.
 
 This roadmap maps the Director's product vision to bounded, evidence-gated phases. Feature names here are **not implementation claims**. Every roadmap capability is tracked as `PLANNED`/`UNSUPPORTED` in `docs/features/FEATURE_REGISTRY.md` until a later mission completes acceptance criteria and independent review.
 
@@ -158,4 +158,4 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 
 ## 5. Immediate Next Step
 
-Mission 05 USB smoke is closed. Mission 06 implemented the P03 exact kernel. Bounded P03 closure 06A was executed per `docs/reports/MISSION-06-INDEPENDENT-REVIEW.md`. Next: focused final A01/A02 qualification per `docs/reports/MISSION-06A-INDEPENDENT-REVIEW.md`, then independent acceptance and Director-authorized P04 led by Neon (UI/UX). Design-only preparation may be separately authorized; no release eligibility.
+Mission 05 USB smoke is closed. Mission 06 implemented the P03 exact kernel. Closure 06A and its focused follow-up 06A-FINAL (A01/A02) were executed. Next: independent review of 06A-FINAL, then Director-authorized P04 led by Neon (UI/UX). Design-only preparation may be separately authorized; no release eligibility.

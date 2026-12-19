@@ -127,3 +127,12 @@ Section 6 is the Mission 04 snapshot and is left as recorded. What changed since
 | G5 | **PARTIAL** — unchanged; seeded random testing only, no coverage-guided fuzzing or MASVS/MASTG review |
 | CVE-2026-53914 | BOUNDED_OFFLINE_ACCEPT extended for 06A only; **patch/release gate OPEN** |
 | Signing, AAB, Play, CI, spending | Unchanged: none |
+
+## 9. Changes After Follow-up 06A-FINAL (2026-12-19)
+
+| Item | Evaluation |
+|---|---|
+| Product release eligibility | **NOT ELIGIBLE** — unchanged; the kernel is not wired into the app |
+| G3 | **PARTIAL** — corrections for A01 and A02 have executor evidence; independent acceptance pending |
+| CVE-2026-53914 | BOUNDED_OFFLINE_ACCEPT extended for 06A-FINAL only; **patch/release gate OPEN** |
+| Signing, AAB, Play, CI, spending | Unchanged: none |

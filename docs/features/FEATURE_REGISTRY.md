@@ -44,7 +44,7 @@
 
 ### 2.3 P03 Exact Kernel Capabilities (Mission 06)
 
-Host-JVM library behaviour only. **None of these is reachable from the app**, and independent acceptance is pending. Evidence: `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06-REPORT.md` and `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-REPORT.md`; semantics: `docs/mathematics/ENGINE_CONTRACT.md` §12.
+Host-JVM library behaviour only. **None of these is reachable from the app**, and independent acceptance is pending. Evidence: `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06-REPORT.md` and `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-REPORT.md` and `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-FINAL-REPORT.md`; semantics: `docs/mathematics/ENGINE_CONTRACT.md` §12.
 
 | ID | Capability | Status | Primary evidence & explicit limitations |
 |---|---|---|---|

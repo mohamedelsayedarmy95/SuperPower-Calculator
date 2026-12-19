@@ -217,6 +217,20 @@ Same environment and flags as 5.5. Detail and limits: `docs/reports/CAL-SOVEREIG
 
 ---
 
+### 5.7 Closure 06A-FINAL Verification Log (2026-12-19, engine `P03-EXACT-3`)
+
+Source and tests: `c6530efcf349b60181be6a721668909f8f4e2390`, tree `1e0f58ca0db2ef800f387ec950755c6563b65b0c`. All Gradle runs used the guarded offline command (no build or configuration cache, no Kotlin incremental reuse, strict dependency verification, cleanup disabled); each printed the three markers, including no KAPT/KSP task in the graph.
+
+| Run (UTC) | Tasks | Result |
+|---|---|---|
+| 22:23:18–22:23:56 | parser and engine tests, new regressions against unfixed code | exit 1: 8 of the new tests failed (engine 7, parser 1), each on the missing behaviour |
+| 22:25:43–22:26:18 | three math modules | exit 1: 1 failure, the workspace stage sweep (envelopes hid later stages) |
+| 22:26:38–22:27:15 | three math modules | exit 1: the same sweep still missed the trace stage |
+| 22:27:25–22:27:55 | three math modules | exit 0 |
+| 22:28:29–22:29:05 | three math modules, `--rerun-tasks` | **exit 0: 746 cases, 0 failed, 0 errors, 0 skipped** (contracts 67, parser 105, engine 574) |
+
+The last run includes the 120 differential cases (verification `REQUIRED`) and 25,000 seeded inputs (20,000 arbitrary, 5,000 grammar-shaped, seed `0x5EED`); no compiler warnings were printed. `NOT RUN`: `:app` tasks (no app or build input changed; the 06A result of 23 per variant is retained, not repeated), lint, APK, device, coverage-guided fuzzing, CI.
+
 ## 6. Required Evidence Per Future Feature
 
 Before marking any Android feature `VERIFIED`, the record must include:

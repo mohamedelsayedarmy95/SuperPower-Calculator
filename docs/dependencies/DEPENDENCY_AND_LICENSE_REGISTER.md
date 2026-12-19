@@ -224,4 +224,6 @@ For each candidate, record in this file:
 
 **Extension for closure 06A (Director launch, 2026-12-19):** the same disposition and controls applied to that closure's three Gradle runs only. Pins, lockfiles and verification metadata are unchanged, so the recorded advisory evidence was reused without a new scan. Patch/release gate remains **OPEN**; any later build needs a new disposition.
 
+**Extension for follow-up 06A-FINAL (Director launch, 2026-12-19):** the same disposition and controls applied to that follow-up's five math-module Gradle runs only. Pins, lockfiles and verification metadata are unchanged and no dependency artifact was added to the cache. Patch/release gate remains **OPEN**; any later build needs a new disposition.
+
 Residual for every row: a local attacker able to write the workspace or the shared Gradle cache is outside these controls, and Gradle signature verification remains disabled. **Release gate: OPEN.**
