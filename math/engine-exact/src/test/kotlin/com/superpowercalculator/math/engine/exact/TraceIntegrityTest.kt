@@ -158,6 +158,20 @@ class TraceIntegrityTest {
     }
 
     @Test
+    fun theDefaultStepCapAdmits1024StepsInEveryTraceMode() {
+        // Stacked signs give one step each while staying far inside the token and depth caps.
+        val admitted = "-".repeat(1024) + "1"
+        val oneMore = "-$admitted"
+
+        assertEquals(1024, steps(admitted).size)
+        assertEquals("-1", exact(evaluate(oneMore)).value.text)
+        val optional = exact(evaluate(oneMore, trace = TraceMode.OPTIONAL))
+        assertEquals("-1", optional.value.text)
+        assertEquals(DiagnosticCode.TRACE_LIMIT, (optional.metadata.trace as Trace.Unavailable).reason.code)
+        assertEquals(LimitKind.TRACE_STEPS, limitOf(evaluate(oneMore, trace = TraceMode.REQUIRED)).kind)
+    }
+
+    @Test
     fun exposedStepListsCannotBeChanged() {
         val steps = steps("1+1")
 
