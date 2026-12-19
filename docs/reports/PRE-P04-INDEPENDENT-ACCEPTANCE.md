@@ -1,0 +1,32 @@
+# Pre-P04 integrated audit — independent source acceptance
+**Architecture Authority:** GPT-6.2 | **Date:** 2026-12-20 Cairo
+**Verdict: ACCEPTED — bounded P03 host-JVM exact kernel and P02 foundation regression scope.** This is not release, full P04, runtime security or Android integration acceptance. Director retains final phase authority.
+
+## Immutable evidence and publication
+- Approved launch 8689e965679f2e3947f19b6fe7672117136e51bf / d0d83d5929675b4e55c11f73294c732ec79b6ca9.
+- Qualified source fa3a1d6f969f41fe5a0c21596d19b7f4d63d5730 / 9d5cb771080b6c1c0bd9d58ab7ed93aa783f425f.
+- Published evidence 07864952b04f181a03b371d3e7b81139e65acc9f / 823f172cf4f5165f54235e66deab0b5d085074f9.
+- Independently retrieved private repo metadata, main, commit ancestry, all three recursive trees (not truncated), compare result and Actions count. 152→153→154 blobs; 12 source/test paths plus 11 documentation paths match report §6, one new Java test and one new report. No app runtime, manifest, SDK/toolchain, lock, pin, wrapper, earlier mission/report or four legacy blob changes. Zero workflow files and zero Actions runs. Local clean state, fast-forward push exit 0, Actions disabled settings and SHA-256 preservation are executor-reported; Git blobs and remote state independently verified.
+- Publication blocker PA-10 resolved by restored private visibility and ordinary forward publication. Historical executor report is preserved, including its original PARTIAL verdict at the time of writing. The subsequent handoff reports push on 2026-12-19 23:23:55Z. No claim that prior public copies/access have been erased.
+
+## Dispositions
+| ID | Independent disposition |
+|---|---|
+| PA-01 | ACCEPTED. Expr.kt:20–29 snapshots nonempty constructor lists with unmodifiable wrapper; all four nodes share invariant; TreeBuilder.close reserves snapshot and temporary append storage. Actual Java constructor alias mutation and Kotlin getter tests, including all node kinds. |
+| PA-02 | ACCEPTED. Trace.kt:27–31 rejects negative producer index and :58–61 enforces strictly earlier nonnegative index; null remains literal/source reference. Regression and retained trace tests. |
+| PA-03 | ACCEPTED. TreeBuilder.literal/checkIntegerSpelling gates zero-bit denominator, compares significant decimal length and exact bounded 2^cap−1 text, admits decimals only after bounded reduction; no false refusal for 0.5 or leading/trailing zeros in tested cases. Lowered bit-limit diagnostics now occur in parser. Existing hard raw digit/workspace limits and grammar preserved. |
+| PA-04 | ACCEPTED. Current documentation distinguishes Mission 05 P02 smoke pass from historical M04 blocked, orientation and P03 Android NOT RUN. |
+| PA-05 | ACCEPTED within declared logical model. Prior A01 pre-reservation and A02 digit-fold operation accounting retained, along with 1000/1001 boundary. Not a measured heap bound, hard deadline or universal fit claim. |
+| PA-06 | CARRIED as intended consumer constraint, not unresolved kernel defect. Exact display may exceed input/literal limits; no textual re-entry assumption, implicit Ans or truncation. |
+| PA-07 | ACCEPTED for trusted production path. Actual engine result carries provenance; DTO construction alone does not prove computation. |
+| PA-08 | ACCEPTED as regression-test correction. Both SDK-qualified uses-permission tags rejected by guard and fixture. Source manifest unchanged; no claim a live permission exploit was present. |
+| PA-09 | Current identifier redaction accepted. Historic exposure remains; reachable-history pattern scan is executor evidence, no credential match reported, not proof of absence. Director owns assessment of prior public access/copies and any separate incident response. No history rewrite or blanket secret-rotation assertion. |
+| PA-10 | CLOSED for publication only; private verified and approved chain present. Historical public exposure remains PA-09 residual. |
+
+Prior R01–R07 and A01/A02 accepted for internal P03 scope with their documented limitations. No new material source blocker found in this review. Do not repeat kernel qualification absent new concrete failure or changed source/input. Full-tree inventory and static audit were executed by Sol; Authority reviewed the changed source, tests, protected scope, report and relevant prior code, not a separate execution or exhaustive automated security scan.
+
+## Evidence boundaries
+Executor report records 68 contracts + 112 parser + 577 engine = 757 math, plus 24 debug + 24 release JVM = 805 runner cases, 0 failed/errors/skipped. Actual RED witnesses across two runs (1 + 8 failures) and fresh 63-task run with log and XML group digests, 120 Python Fraction cases (99 rational/21 undefined), 25,000 seeded inputs (two runner cases), all 21 historical floors. Source test assertions independently inspected; raw local XML/logs, device, lint, coverage-guided fuzzing, dedicated scanner, heap/performance measurement and APK were NOT RUN by Authority. Accept executor evidence within scope, not independent execution. No new advisory freshness claim: full current OSV scan NOT RUN; 61 distinct historical IDs / 16 affected build components, KGP vulnerability and patch gate remain OPEN; no direct NVD score verification here. Prior internal build exception expired with Sol mission. New builds require explicit disposition and guard preflight. Native Gradle signature enforcement remains disabled. API 36 upgrade and Play policy revalidation separate. Physical P02 smoke only (Mission 05), P03 Android runtime, full accessibility/device, orientation and release gates remain unqualified. No spending authorized.
+
+## Handoff
+P03 exact library source accepted (P03-EBNF-1 / P03-EXACT-4 / P03-CONTRACT-4). The app still displays the foundation screen. Neon owns P04. ADR-0015 already establishes provisional working title SUPERPOWER CALCULATOR; no trademark clearance, appId change or release identity approval. Design-token approval and bounded implementation launch remain Director gates. Next order: docs/missions/CAL-P04-NEON-DESIGN-07A.md, design-only, no Gradle invocation and no app/source change. Prepare a real, implementable native design system and consumer contract for everyday calculator first slice, future engineering/learning expansion via progressive disclosure; not a feature claim or implementation. After design acceptance, issue a distinct implementation order and renewed build disposition. Keep the whole roadmap; no Sol/Claude reassignment for repetitive audits.

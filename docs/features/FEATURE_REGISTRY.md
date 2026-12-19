@@ -44,7 +44,7 @@
 
 ### 2.3 P03 Exact Kernel Capabilities (Mission 06)
 
-Host-JVM library behaviour only. `P03-EXACT-4 / P03-CONTRACT-4` passed 757 math cases in the [pre-P04 audit](../reports/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT-REPORT.md). App integration and independent acceptance remain pending. See [Engine Contract §12](../mathematics/ENGINE_CONTRACT.md#12-p03-implementation-record-p03-ebnf-1-p03-exact-4-p03-contract-4).
+Host-JVM library behaviour only. `P03-EXACT-4 / P03-CONTRACT-4` passed 757 math cases in the [pre-P04 audit](../reports/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT-REPORT.md). Bounded P03 source acceptance is recorded in [independent review](../reports/PRE-P04-INDEPENDENT-ACCEPTANCE.md); app integration remains pending. See [Engine Contract §12](../mathematics/ENGINE_CONTRACT.md#12-p03-implementation-record-p03-ebnf-1-p03-exact-4-p03-contract-4).
 
 | ID | Capability | Status | Primary evidence & explicit limitations |
 |---|---|---|---|
