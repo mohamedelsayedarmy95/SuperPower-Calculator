@@ -1,6 +1,6 @@
 # SUPERPOWER CALCULATOR
 
-**Status:** P02 Android foundation verified (native Kotlin/Compose `:app` module, offline build, physical device smoke). **No calculator product features implemented.**  
+**Status:** P02 Android foundation exists; qualification PARTIAL (prior offline build and device smoke reported, corrected checkpoint awaits local retest). **No calculator product features implemented.**  
 **Canonical workspace:** `D:\Job\calculator` · **Canonical branch:** `main` · **Repository visibility:** private
 
 > ## Legacy prototype warning
@@ -13,12 +13,12 @@ The project working identity is **SUPERPOWER CALCULATOR**: *Calculate. Understan
 | Area | State |
 |---|---|
 | Original prototype | Preserved untouched at repository root; SHA-256 identities recorded in `docs/continuity/CALCULATOR_CONTINUE_CHAT.md` |
-| Android app / Gradle build | **Minimal native `:app` module verified** — Kotlin, Jetpack Compose, Gradle Kotlin DSL, Gradle 8.9 wrapper, AGP 8.7.3, compileSdk 35, targetSdk 35, minSdk 24, offline build successful, debug APK installed and launched on authorized physical device (HONOR JSN-L22, API 29) |
+| Android app / Gradle build | **Minimal native `:app` module present** — Kotlin, Jetpack Compose, Gradle Kotlin DSL, Gradle 8.9 wrapper, AGP 8.7.3, compileSdk 35, targetSdk 35, minSdk 24, offline build successful, debug APK installed and launched on authorized physical device (HONOR JSN-L22, API 29) |
 | Mathematical kernel | Not implemented; contract proposed in `docs/mathematics/ENGINE_CONTRACT.md` |
 | Product features | None implemented beyond the unqualified legacy prototype; roadmap capabilities are `PLANNED`/`UNSUPPORTED` |
-| Automated test suite | **13 meaningful JVM tests passing** — BuildConfig contract, Manifest security contract, Resource/Theme contract (WCAG AA contrast, backup rules, string resources) |
+| Automated test suite | **13 JVM tests reported passing at the pre-review checkpoint; retest pending** — BuildConfig contract, Manifest security contract, Resource/Theme contract (WCAG AA contrast, backup rules, string resources) |
 | CI | Local-first; no workflow files; GitHub Actions disabled at repository level (verified in continuity §L) |
-| Dependencies | **Pinned, locked, verified** — 354 components, 598 artifacts; 590/598 verified against Google Maven / Maven Central / Gradle Plugin Portal checksums; 8 transitive Kotlin 1.9.20 artifacts lack official checksum endpoints (recorded as limitation) |
+| Dependencies | **Pinned, locked; upstream verification PARTIAL** — 354 components, 598 artifacts; 590/598 verified against Google Maven / Maven Central / Gradle Plugin Portal checksums; 8 transitive Kotlin 1.9.20 artifacts lack official checksum endpoints (recorded as limitation) |
 | Cost | Zero added developer expenditure; paid services, billing, and cloud infrastructure are prohibited |
 
 ## P02 Foundation summary (this mission)
@@ -26,10 +26,12 @@ The project working identity is **SUPERPOWER CALCULATOR**: *Calculate. Understan
 - **Application identifier (provisional):** `com.superpowercalculator.app` — no domain ownership, trademark, or Play identity claim; Director ratification required.
 - **Toolchain:** JDK 17.0.18 (Temurin), Gradle 8.9 (pinned wrapper, SHA-256 verified), AGP 8.7.3, Kotlin 2.1.0, Compose compiler plugin 2.1.0, Compose BOM `2024.12.01` (Compose 1.7.6, Material3 1.3.1), `activity-compose` 1.9.3, JUnit 4.13.2.
 - **API levels:** `compileSdk 35`, `targetSdk 35` (AGP 8.7 maximum), `minSdk 24`. Official Play target-API guidance (new apps/updates require API 36+ from 2026-08-31) recorded; this foundation is **not release/Play eligible** and requires a separately authorized toolchain upgrade before release.
-- **Security baseline:** No `INTERNET` permission; `allowBackup="false"`; `dataExtractionRules` + `fullBackupContent` excluding all domains; only `MainActivity` exported (MAIN/LAUNCHER); no network, analytics, tracking, ads, remote config, accounts, secrets, custom crypto, unnecessary exported components, background services, or deep links. Debug signing only via pre-existing `~/.android/debug.keystore`.
+- **Security baseline:** No `INTERNET` permission; `allowBackup="false"`; backup rules corrected to include device-protected domains; source manifest declares only `MainActivity` (MAIN/LAUNCHER). Effective merged/packaged permissions and components, backup resources and signing need requalification; no intentional network, tracking, ads or account features. Debug signing only via pre-existing `~/.android/debug.keystore`.
 - **UI foundation:** Minimal Compose screen (`FoundationScreen`) rendering application name "SuperPower Calculator" with honest foundation status text; Material3 theming with light/dark palette meeting WCAG AA contrast; `enableEdgeToEdge()` with `WindowInsets.safeDrawing` and vertical scroll for portrait/landscape resilience; strings in `res/values/strings.xml`.
-- **Verification:** Offline build (`gradlew.bat --offline --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`) — BUILD SUCCESSFUL; 13 JVM tests passed; lint 0 errors, 2 warnings (OldTargetApi for targetSdk 35 — documented debt; MissingApplicationIcon — documented debt). Dependency verification metadata + lockfiles generated. Supply-chain verification 590/598 PASS against authoritative checksums.
-- **Physical device:** HONOR JSN-L22 (API 29, arm64-v8a, security patch 2020-08-01) — APK installed, MainActivity launched and reached RESUMED state, background/resume verified, orientation setting attempted, no crashes, no FATAL/CRASH logs.
+- **Verification:** Offline build (`gradlew.bat --offline --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`) — BUILD SUCCESSFUL; 13 JVM tests passed; lint 0 errors, 2 warnings (OldTargetApi for targetSdk 35 — documented debt; MissingApplicationIcon — documented debt). Dependency verification metadata + lockfiles generated. Supply-chain verification: 590/598 reported upstream matches; per-artifact evidence pending.
+- **Physical device:** HONOR JSN-L22 (API 29, arm64-v8a, security patch 2020-08-01) — APK installed, MainActivity launched and reached RESUMED state, background/resume verified, orientation setting modified outside scope; orientation NOT QUALIFIED; no crash logs reported.
+
+**Next gate:** P02 closure only; see continuity Q.5. P03 is not authorized by these documents.
 
 ## Binding governance
 
