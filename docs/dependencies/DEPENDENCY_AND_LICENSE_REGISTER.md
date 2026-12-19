@@ -2,7 +2,7 @@
 
 **Document ID:** DEP-REG-001  
 **Mission:** CAL-SOVEREIGN-FOUNDATION-01; zero-cost/educational dependency constraints consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01); **P02 foundation dependencies verified under CAL-SOVEREIGN-ANDROID-FOUNDATION-03**  
-**Status:** Policy + P02 verified dependencies recorded. **Direct and resolved transitive dependencies installed and verified in P02 offline build.** All license statuses below reflect P02 verification effort; unresolved items remain `PENDING VERIFICATION`.
+**Status:** Policy + P02 verified dependencies recorded. **Dependencies resolved from cache; integrity pins recorded; upstream provenance and full transitive license/advisory review remain PARTIAL.** All license statuses below reflect P02 verification effort; unresolved items remain `PENDING VERIFICATION`.
 
 ---
 
@@ -70,7 +70,7 @@ Lockfiles: `app/gradle.lockfile`, `settings-gradle.lockfile`.
 | Apache / third-party (commons-codec, httpcomponents, commons-compress, etc.) | ~20 | ~40 | **PASS** — Maven Central SHA-1 matched |
 | JUnit / Hamcrest | 2 | 4 | **PASS** — Maven Central SHA-1 (JUnit) + local SHA-256 matched |
 
-**Limitation:** 8 transitive Kotlin 1.9.20 artifacts have no authoritative checksum endpoint. They were resolved from the existing shared cache; local file SHA-256 matches the generated verification metadata. No dependency verification was weakened to accommodate them.
+**Limitation:** 8 transitive Kotlin 1.9.20 artifacts reportedly returned 404 for queried checksum endpoints; absence of other authoritative evidence is not established. They were resolved from the existing shared cache; local file SHA-256 matches the generated verification metadata. No dependency verification was weakened to accommodate them.
 
 ---
 
@@ -157,7 +157,7 @@ For each candidate, record in this file:
 - [ ] Android minSdk compatibility and desugaring needs; method/field count; APK size delta measured on release build.
 - [ ] Maintenance signals (last release, issue responsiveness, bus factor); no paid-only support required.
 - [ ] Security: advisory history reviewed; no known critical/high unresolved; no telemetry/network behavior; permissions added by library manifest audited via merged manifest.
-- [ ] Performance benchmark on target device/emulator class.
+- [ ] Performance benchmark on authorized physical target device class (no emulator).
 - [ ] Replacement/mitigation path recorded.
 - [ ] Independent verification approach (hand cases, property tests, oracle) recorded.
 - [ ] Director approval recorded in continuity Decision Register (especially copyleft/proprietary).

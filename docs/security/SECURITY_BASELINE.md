@@ -110,8 +110,8 @@ The following security controls were implemented and verified in the P02 foundat
 | No INTERNET permission | `AndroidManifest.xml` declares no `<uses-permission>` | `aapt2 dump permissions` + merged manifest inspection | PASS |
 | No dangerous permissions | Manifest declares zero permissions | `aapt2 dump permissions` | PASS |
 | Single exported component | Only `MainActivity` with MAIN/LAUNCHER | `aapt2 dump badging` + `dumpsys activity` | PASS |
-| Backup exclusion (Android 12+) | `android:dataExtractionRules="@xml/data_extraction_rules"` excluding all domains (root, file, database, sharedpref, external) for cloud-backup and device-transfer | Manifest + resource XML inspection + `ResourceAndThemeContractTest` | PASS |
-| Backup exclusion (pre-12) | `android:fullBackupContent="@xml/backup_rules"` excluding all domains | Manifest + resource XML inspection + `ResourceAndThemeContractTest` | PASS |
+| Backup exclusion (Android 12+) | `android:dataExtractionRules="@xml/data_extraction_rules"` excluding nine domains including device-protected storage for cloud-backup and device-transfer | Corrected XML + updated JVM assertion; build/test NOT RUN | PARTIAL |
+| Backup exclusion (pre-12) | `android:fullBackupContent="@xml/backup_rules"` excluding nine domains including device-protected storage | Corrected XML + updated JVM assertion; build/test NOT RUN | PARTIAL |
 | `allowBackup="false"` | Explicit in manifest `<application>` | Manifest inspection | PASS |
 | `usesCleartextTraffic="false"` | Explicit in manifest `<application>` | Manifest inspection | PASS |
 | `supportsRtl="true"` | Explicit in manifest `<application>` | Manifest inspection | PASS |
@@ -122,7 +122,7 @@ The following security controls were implemented and verified in the P02 foundat
 | No custom crypto | No crypto dependencies | Dependency inspection | PASS |
 | No background services | No `<service>` in manifest | `aapt2 dump xmltree` | PASS |
 | No deep links | No `<data>` in MainActivity intent-filter | Manifest inspection | PASS |
-| Debug signing only | Pre-existing `~/.android/debug.keystore` reused; no production keys | `apksigner verify` + keystore inspection | PASS |
+| Debug signing only | Pre-existing `~/.android/debug.keystore` reused; no production keys | Install reported successful; explicit `apksigner verify` output not supplied | PARTIAL |
 | Dependency verification | `verification-metadata.xml` (598 entries) + lockfiles; strict mode | `gradlew --write-verification-metadata` + supply-chain script | PARTIAL (590/598 PASS; 8 Kotlin 1.9.20 artifacts lack official checksum endpoints) |
 
 **Manifest excerpt (source):**

@@ -176,13 +176,13 @@ This register records foundation and governance decisions. No decision marked as
 
 ## ADR-0019 — P02 Execution Evidence: Supply-Chain Verification, Security Baseline, Tests, Physical Device
 
-- **Status:** ACCEPTED (evidence recorded 2026-12-19; executed in CAL-SOVEREIGN-ANDROID-FOUNDATION-03)
-- **Context:** P02 foundation implementation complete. Offline build, dependency verification, security manifest audit, JVM tests, lint, and physical device smoke test executed. All required evidence recorded.
+- **Status:** PARTIAL — executor evidence recorded 2026-12-19; independent review identifies open P02 closure requirements (see continuity Q.5).
+- **Context:** P02 foundation implementation exists. Offline build, tests and device smoke are executor-reported; durable manifest, signature and per-artifact trust evidence is incomplete. Independent closure is pending.
 - **Decisions (evidence-based, recorded after execution):**
 
   1. **Supply-chain verification:** 598 verification metadata entries generated; 590 PASS against authoritative checksums (Google Maven SHA-256 for AndroidX/AGP, Maven Central SHA-1 for JUnit/Kotlin stdlib, Gradle Plugin Portal SHA-1 for Kotlin plugins). 8 transitive Kotlin 1.9.20 artifacts (`kotlin-stdlib`, `kotlin-stdlib-jdk7`, `kotlin-stdlib-jdk8`, `kotlin-reflect` at 1.9.20 — 4 jars + 4 poms) lack official `.sha256`/`.sha1` endpoints on Maven Central (404); recorded as `NO_OFFICIAL_CHECKSUM` limitation. No dependency weakened verification to pass.
 
-  2. **Security baseline verified:** Merged manifest (via `aapt2 dump badging` / logcat evidence) confirms: zero `INTERNET` or dangerous permissions; single exported component `MainActivity` with MAIN/LAUNCHER intent-filter; `allowBackup="false"`; `dataExtractionRules` + `fullBackupContent` excluding all domains (root, file, database, sharedpref, external); `usesCleartextTraffic="false"`; `supportsRtl="true"`; no network security config; no debuggable flag in manifest; debug signing only via pre-existing `~/.android/debug.keystore`. No analytics, tracking, ads, remote config, accounts, secrets, custom crypto, background services, or deep links.
+  2. **Security baseline (original executor report; actual merged/packaged manifest evidence and backup requalification pending):** Merged manifest (via `aapt2 dump badging` / logcat evidence) confirms: zero `INTERNET` or dangerous permissions; single exported component `MainActivity` with MAIN/LAUNCHER intent-filter; `allowBackup="false"`; `dataExtractionRules` + `fullBackupContent` excluding all domains (root, file, database, sharedpref, external); `usesCleartextTraffic="false"`; `supportsRtl="true"`; no network security config; no debuggable flag in manifest; debug signing only via pre-existing `~/.android/debug.keystore`. No analytics, tracking, ads, remote config, accounts, secrets, custom crypto, background services, or deep links.
 
   3. **Test results:** 13 JVM tests executed, 13 passed, 0 failed.
      - `BuildConfigContractTest` (3): applicationId, versionCode/versionName, debuggable debug variant.
@@ -201,7 +201,7 @@ This register records foundation and governance decisions. No decision marked as
      - Orientation: system rotation settings modified; activity remains in task
      - Logs: No CRASH, FATAL, AndroidRuntime exceptions for package
 
-- **Consequences:** Foundation verified for P02 scope. Toolchain, identifier, and API levels remain provisional pending Director/Architecture Authority ratification. Release eligibility NOT MET — requires AGP 9+ / API 36+ toolchain upgrade (separate mission). Technical debt recorded: targetSdk 35, missing launcher icon, 8 transitive artifacts without official checksums. All evidence recorded in continuity and mission report.
+- **Consequences:** Foundation source exists; P02 qualification remains PARTIAL. Toolchain, identifier, and API levels remain provisional pending Director/Architecture Authority ratification. Release eligibility NOT MET — requires an API 36+ compatible toolchain (AGP 8.9.1 minimum for API 36) toolchain upgrade (separate mission). Technical debt recorded: targetSdk 35, missing launcher icon, 8 transitive artifacts without official checksums. All evidence recorded in continuity and mission report.
 
 ---
 
