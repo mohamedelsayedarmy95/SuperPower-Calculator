@@ -78,7 +78,52 @@ class EngineLimitTest {
 
     @Test
     fun oversizedLiteralIsRejectedUnderALoweredBitBudget() {
-        assertEquals(LimitKind.BIT_LENGTH, limitOf(evaluate("256", Budget(maxBitLength = 8))).kind)
+        val breach = limitOf(evaluate("256", Budget(maxBitLength = 8)))
+        assertEquals(LimitKind.BIT_LENGTH, breach.kind)
+        assertEquals(Stage.PARSING, breach.stage)
+        assertEquals(Measurement.PREDICTED, breach.measurement)
+        assertEquals(9L, breach.observed)
+    }
+
+    /** PA-03: reduced decimal admission reaches the same bounds through the engine. */
+    @Test
+    fun decimalBitLimitIsMeasuredAfterReduction() {
+        val budget = Budget(maxBitLength = 2)
+        assertEquals("1/2", exact(evaluate("00.5000", budget)).value.text)
+        val breach = limitOf(evaluate("0.25", budget))
+        assertEquals(LimitKind.BIT_LENGTH, breach.kind)
+        assertEquals(Stage.PARSING, breach.stage)
+        assertEquals(Measurement.OBSERVED, breach.measurement)
+        assertEquals(3L, breach.observed)
+    }
+
+    /** PA-06: exact display can exceed either of the separate input limits. */
+    @Test
+    fun renderedFractionTextIsNotAlwaysAdmissibleAsInput() {
+        val within = exact(evaluate("10^1000*10^23")).value
+        assertEquals("1" + "0".repeat(1023), within.text)
+        assertEquals(within.rational, exact(evaluate(within.text)).value.rational)
+
+        val aboveDigits = exact(evaluate("10^1000*10^24")).value.text
+        assertEquals("1" + "0".repeat(1024), aboveDigits)
+        assertEquals(LimitKind.DIGITS, limitOf(evaluate(aboveDigits)).kind)
+
+        // Consecutive bases are coprime, so reducing their powers leaves both components intact.
+        val fraction = exact(evaluate("-(512^910)/(511^910)")).value.text
+        assertEquals(2, fraction.split('/').size)
+        assertEquals(true, fraction.length > Budget.MAX_INPUT_UNITS)
+        assertEquals(LimitKind.INPUT_LENGTH, limitOf(evaluate(fraction)).kind)
+    }
+
+    @Test
+    fun finiteDecimalOutputCanCrossTheLiteralDigitLimit() {
+        val within = exact(evaluate(powerOfTwoQuotient("1", 1023), representation = ExactRepresentation.DECIMAL)).value
+        assertEquals(1025, within.text.length)
+        assertEquals(within.rational, exact(evaluate(within.text)).value.rational)
+
+        val above = exact(evaluate(powerOfTwoQuotient("1", 1024), representation = ExactRepresentation.DECIMAL)).value
+        assertEquals(1026, above.text.length)
+        assertEquals(LimitKind.DIGITS, limitOf(evaluate(above.text)).kind)
     }
 
     @Test

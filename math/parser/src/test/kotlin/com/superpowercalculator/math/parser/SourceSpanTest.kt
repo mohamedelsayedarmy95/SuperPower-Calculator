@@ -4,6 +4,7 @@ import com.superpowercalculator.math.contracts.Rational
 import com.superpowercalculator.math.contracts.SourceSpan
 import java.math.BigInteger
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /** Offsets are half-open UTF-16 units into the raw input; lines and columns are 1-based. */
@@ -42,6 +43,24 @@ class SourceSpanTest {
         assertEquals(2 to 3, range(root.span))
         assertEquals(listOf(1 to 4, 0 to 5), root.groupingSpans.map(::range))
         assertEquals(0 to 5, range(root.extent))
+    }
+
+    /** PA-01: callers cannot change a parsed node's spans through the JVM List getter. */
+    @Test
+    fun everyGroupedNodeHasAnUnmodifiableSpanList() {
+        for (source in listOf("((4))", "((0.5))", "((-4))", "((1+2))")) {
+            val result = parsed(source)
+            val root = result.root
+            val spans = root.groupingSpans.toList()
+            assertEquals(2, spans.size)
+            assertThrows(UnsupportedOperationException::class.java) {
+                (root.groupingSpans as MutableList<SourceSpan>).removeAt(0)
+            }
+            assertEquals(spans, root.groupingSpans)
+            assertEquals(0 to source.length, range(root.extent))
+            assertEquals(1 to source.lastIndex, range(spans.first()))
+            assertEquals(result.nodeCount - 1, root.index)
+        }
     }
 
     @Test

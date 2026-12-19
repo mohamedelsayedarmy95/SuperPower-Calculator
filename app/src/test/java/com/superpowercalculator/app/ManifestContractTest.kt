@@ -17,6 +17,7 @@ class ManifestContractTest {
         val forbiddenTags = listOf(
             "uses-permission",
             "uses-permission-sdk-23",
+            "uses-permission-sdk-m",
             "permission",
             "permission-group",
             "permission-tree",

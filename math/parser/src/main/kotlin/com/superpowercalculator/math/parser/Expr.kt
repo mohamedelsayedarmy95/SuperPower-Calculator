@@ -3,6 +3,7 @@ package com.superpowercalculator.math.parser
 import com.superpowercalculator.math.contracts.Rational
 import com.superpowercalculator.math.contracts.SourceSpan
 import java.math.BigInteger
+import java.util.Collections
 
 enum class UnaryOperator { PLUS, MINUS }
 
@@ -16,10 +17,14 @@ enum class BinaryOperator { ADD, SUB, MUL, DIV, POW }
  * identity equality and a shallow toString: generated recursive members would overflow the call
  * stack on a long chain.
  */
-sealed class Expr {
+sealed class Expr(groupingSpans: List<SourceSpan>) {
     abstract val index: Int
     abstract val span: SourceSpan
-    abstract val groupingSpans: List<SourceSpan>
+    val groupingSpans: List<SourceSpan> = if (groupingSpans.isEmpty()) {
+        emptyList()
+    } else {
+        Collections.unmodifiableList(ArrayList(groupingSpans))
+    }
 
     /** Nodes on the longest path from this node to a leaf. */
     abstract val depth: Int
@@ -36,8 +41,8 @@ sealed class Expr {
         val raw: String,
         val value: BigInteger,
         override val span: SourceSpan,
-        override val groupingSpans: List<SourceSpan> = emptyList(),
-    ) : Expr() {
+        groupingSpans: List<SourceSpan> = emptyList(),
+    ) : Expr(groupingSpans) {
         override val depth: Int get() = 1
 
         override fun grouped(parentheses: SourceSpan) =
@@ -50,8 +55,8 @@ sealed class Expr {
         val raw: String,
         val exact: Rational,
         override val span: SourceSpan,
-        override val groupingSpans: List<SourceSpan> = emptyList(),
-    ) : Expr() {
+        groupingSpans: List<SourceSpan> = emptyList(),
+    ) : Expr(groupingSpans) {
         override val depth: Int get() = 1
 
         override fun grouped(parentheses: SourceSpan) =
@@ -63,8 +68,8 @@ sealed class Expr {
         val op: UnaryOperator,
         val operand: Expr,
         override val span: SourceSpan,
-        override val groupingSpans: List<SourceSpan> = emptyList(),
-    ) : Expr() {
+        groupingSpans: List<SourceSpan> = emptyList(),
+    ) : Expr(groupingSpans) {
         override val depth: Int = operand.depth + 1
 
         override fun grouped(parentheses: SourceSpan) =
@@ -77,8 +82,8 @@ sealed class Expr {
         val left: Expr,
         val right: Expr,
         override val span: SourceSpan,
-        override val groupingSpans: List<SourceSpan> = emptyList(),
-    ) : Expr() {
+        groupingSpans: List<SourceSpan> = emptyList(),
+    ) : Expr(groupingSpans) {
         override val depth: Int = maxOf(left.depth, right.depth) + 1
 
         override fun grouped(parentheses: SourceSpan) =

@@ -116,6 +116,20 @@ class ContractInvariantTest {
     @Test
     fun aStepCannotConsumeItselfOrALaterStep() = rejects { step(1, operandStep = 1) }
 
+    /** PA-02: zero is the first producer index; null denotes a source operand. */
+    @Test
+    fun traceOperandIndexesAreNonnegativeAndReferOnlyToEarlierSteps() {
+        rejects { TraceOperand(Rational.ONE, span, -1) }
+        rejects { step(0, operandStep = -1) }
+        rejects { step(1, operandStep = 2) }
+
+        val first = step(0)
+        val second = step(1, operandStep = 0)
+        assertNull(first.operands.single().stepIndex)
+        assertEquals(0, second.operands.single().stepIndex)
+        assertEquals(listOf(first, second), Trace.Available(listOf(first, second)).steps)
+    }
+
     @Test
     fun exactDecimalRefusesTextThatIsNotTheValue() = rejects { ExactDecimal(Rational.of(1, 3), "0.3333333333") }
 

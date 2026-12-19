@@ -24,7 +24,11 @@ enum class TraceCondition { DIVISOR_NONZERO, BASE_NONZERO, EXPONENT_IS_BOUNDED_I
 enum class Exactness { EXACT }
 
 /** A value a step consumed; [stepIndex] is the step that produced it, if any did. */
-data class TraceOperand(val value: Rational, val span: SourceSpan, val stepIndex: Int?)
+data class TraceOperand(val value: Rational, val span: SourceSpan, val stepIndex: Int?) {
+    init {
+        require(stepIndex == null || stepIndex >= 0) { "operand step index must not be negative" }
+    }
+}
 
 data class StepVerification(
     val disposition: VerificationDisposition,
@@ -52,7 +56,7 @@ class TraceStep(
 
     init {
         require(stepIndex >= 0) { "step index must not be negative" }
-        require(this.operands.all { it.stepIndex == null || it.stepIndex < stepIndex }) {
+        require(this.operands.all { it.stepIndex == null || it.stepIndex in 0 until stepIndex }) {
             "a step can only consume earlier steps"
         }
     }

@@ -107,11 +107,14 @@ internal class TreeBuilder(private val tokens: List<Token>, private val context:
         if (pending.isEmpty()) reject(DiagnosticCode.PARSE_UNEXPECTED_TOKEN, token.span)
         val opening = pending.removeAt(pending.lastIndex).token
         parenthesisDepth--
-        // Grouping copies the node together with every span it already carries.
-        val copied = operands.last().groupingSpans.size + 1
-        context.retain(Stage.PARSING, 2 * WorkspaceUnits.RECORD + WorkspaceUnits.REFERENCE * copied)
-        val parentheses = between(opening.span, token.span)
-        operands[operands.lastIndex] = operands.last().grouped(parentheses)
+        val node = operands.last()
+        val spanSlots = WorkspaceUnits.REFERENCE * (node.groupingSpans.size + 1)
+        // Keep charges for the node, new span, snapshot and wrapper. The append list is temporary.
+        context.retain(Stage.PARSING, 4 * WorkspaceUnits.RECORD + spanSlots)
+        context.reserve(Stage.PARSING, WorkspaceUnits.RECORD + spanSlots) {
+            val parentheses = between(opening.span, token.span)
+            operands[operands.lastIndex] = node.grouped(parentheses)
+        }
     }
 
     private fun push(token: Token, op: BinaryOperator) {
@@ -156,22 +159,62 @@ internal class TreeBuilder(private val tokens: List<Token>, private val context:
         }
     }
 
-    /** Digit counts are already bounded by the lexer, which bounds these conversions. */
+    /** The lexer bounds raw conversion work. The request cap applies to the reduced value. */
     private fun literal(token: Token): Expr {
         val index = nextIndex()
-        // A digit needs under four bits; a decimal also holds the matching power of ten.
-        val components = if (token.kind == TokenKind.INTEGER) 1 else 2
-        context.retain(Stage.PARSING, components * WorkspaceUnits.integer(BITS_PER_DIGIT * token.text.length))
+        val maxBits = context.budget.maxBitLength
+        // Every canonical denominator is positive, including the denominator of zero.
+        if (maxBits == 0) literalTooLong(1, Measurement.PREDICTED)
+        // At most 1024 digits and one point. Even 4 bits per character fits the hard factory cap.
+        val rawBits = BITS_PER_DIGIT * token.text.length
         if (token.kind == TokenKind.INTEGER) {
+            if (rawBits > maxBits) checkIntegerSpelling(token.text, maxBits)
+            context.checkpoint(Stage.PARSING)
+            context.retain(Stage.PARSING, WorkspaceUnits.integer(minOf(rawBits, maxBits.toLong())))
             return Expr.IntegerLiteral(index, token.text, BigInteger(token.text), token.span)
         }
-        // Converting builds a decimal, a power of ten and their reduction before the value exists.
-        return context.reserve(Stage.PARSING, WorkspaceUnits.operation(BITS_PER_DIGIT * token.text.length)) {
+        return context.reserve(Stage.PARSING, WorkspaceUnits.operation(rawBits)) {
             val decimal = BigDecimal(token.text)
             val value = Rational.of(decimal.unscaledValue(), BigInteger.TEN.pow(decimal.scale()))
+            context.checkpoint(Stage.PARSING)
+            val bits = maxOf(value.numerator.bitLength(), value.denominator.bitLength())
+            if (bits > maxBits) literalTooLong(bits.toLong(), Measurement.OBSERVED)
+            context.retain(Stage.PARSING, WorkspaceUnits.rational(value))
             Expr.DecimalLiteral(index, token.text, value, token.span)
         }
     }
+
+    /** Compare significant decimal digits against 2^maxBits - 1 without constructing the input value. */
+    private fun checkIntegerSpelling(raw: String, maxBits: Int) {
+        var first = 0
+        while (first < raw.length && raw[first] == '0') {
+            context.iterate(Stage.PARSING)
+            first++
+        }
+        val digits = raw.length - first
+        if (BITS_PER_DIGIT * digits <= maxBits) return
+
+        // 10^(digits - 1) >= 2^(3 * (digits - 1)); use a lower bound before building a threshold.
+        val exceeds = maxBits + 1L
+        if (3L * (digits - 1) + 1 > maxBits) literalTooLong(exceeds, Measurement.PREDICTED)
+        val workspace = WorkspaceUnits.operation(maxBits + 1L) + WorkspaceUnits.text(maxBits)
+        context.reserve(Stage.PARSING, workspace) {
+            val threshold = (BigInteger.ONE.shiftLeft(maxBits) - BigInteger.ONE).toString()
+            if (digits > threshold.length ||
+                (digits == threshold.length && raw.substring(first) > threshold)
+            ) {
+                literalTooLong(exceeds, Measurement.PREDICTED)
+            }
+        }
+    }
+
+    private fun literalTooLong(bits: Long, measurement: Measurement): Nothing = context.stop(
+        LimitKind.BIT_LENGTH,
+        context.budget.maxBitLength.toLong(),
+        bits,
+        measurement,
+        Stage.PARSING,
+    )
 
     /** Checks the node budget before the node is built. */
     private fun nextIndex(): Int {

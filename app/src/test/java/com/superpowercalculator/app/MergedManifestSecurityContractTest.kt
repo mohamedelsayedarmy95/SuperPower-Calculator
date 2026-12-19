@@ -67,6 +67,23 @@ class MergedManifestSecurityContractTest {
         )
     }
 
+    /** PA-08: Android treats the two SDK-qualified spellings as permission declarations. */
+    @Test
+    fun rejectsBothSdkQualifiedPermissionTags() {
+        for (tag in listOf("uses-permission-sdk-23", "uses-permission-sdk-m")) {
+            val xml = validReleaseManifestFixture().replace(
+                "<application",
+                """<$tag android:name="android.permission.CAMERA" />
+    <application""",
+            )
+            val violations = EffectiveManifestSecurityContract.validate(
+                EffectiveManifestSecurityContract.parseXmlString(xml),
+                expectedDebuggable = false,
+            )
+            assertTrue("Expected <$tag> to be rejected, got: $violations", violations.any { "<$tag>" in it })
+        }
+    }
+
     @Test
     fun rejectsWeakenedCustomPermissionProtectionLevelFixture() {
         val xml = validReleaseManifestFixture().replace(

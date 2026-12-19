@@ -106,7 +106,7 @@ object EffectiveManifestSecurityContract {
     }
 
     private fun validatePermissions(manifest: Document, violations: MutableList<String>) {
-        for (forbiddenTag in listOf("uses-permission-sdk-23", "permission-group", "permission-tree")) {
+        for (forbiddenTag in listOf("uses-permission-sdk-23", "uses-permission-sdk-m", "permission-group", "permission-tree")) {
             val found = manifest.elements(forbiddenTag)
             if (found.isNotEmpty()) {
                 violations += "Forbidden <$forbiddenTag> element(s) present: ${found.size}"
