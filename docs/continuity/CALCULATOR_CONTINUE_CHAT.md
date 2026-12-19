@@ -578,16 +578,22 @@ Director-launched on `1544ad08401397c28cd5c8a8bec95a41e69ee68d` / `345a70dbb776b
 
 ---
 
+## Mission 06A-FINAL — Architecture Authority intake (2026-12-20)
+
+GitHub main verified at `f98fa342eb3c7964b06c271f652dcad6e6753fdb` / tree `5cfec859be72cb0c952fe4b9c22196deefdc34cf`; two forward commits from the approved review checkpoint. Protected source/build/legacy identities unchanged; zero workflow files and Actions runs at intake. Executor report records 746 math cases, 0 failed/skipped, with 46 app cases carried from 06A (not rerun). Independent source acceptance and repository-wide review pending; no P04 launch. Director confirmed Neon as UI/UX lead, DeepSeek Chat external consultation as advisory only, and conservation of Claude capacity. Preserve scope; no further Claude assignment unless justified. Review actual source, tests, security/build risks and feature truth before deciding next gate. No local execution claimed.
+
+---
+
 ## CURRENT RESUME HERE
 
-- **Last executed mission:** `CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-FINAL` (A01/A02 only). Independent review of it is pending; the last independent source disposition on record is `PARTIAL`. P04 product implementation is not authorised.
-- **Last verified Git state:** source and tests at `c6530efcf349b60181be6a721668909f8f4e2390`, tree `1e0f58ca0db2ef800f387ec950755c6563b65b0c`, on top of the launch `1544ad0`. The documentation commit holding this text follows; take the final HEAD from the handoff and verify it with `git ls-remote`.
+- **Last executed mission:** `CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-FINAL` (A01/A02 only). Independent repository review pending; executor evidence received and GitHub identities verified. Last independent source disposition remains `PARTIAL`. P04 product implementation is not authorised.
+- **Last verified Git state:** source and tests at `c6530efcf349b60181be6a721668909f8f4e2390`, tree `1e0f58ca0db2ef800f387ec950755c6563b65b0c`, on top of the launch `1544ad0`. Executor handoff verified at `f98fa342eb3c7964b06c271f652dcad6e6753fdb` / tree `5cfec859be72cb0c952fe4b9c22196deefdc34cf`; subsequent review documentation commits must be pinned externally and verified via remote ref.
 - **Source status:** exact kernel on the JVM only; `:app` does not depend on it. Versions `P03-EBNF-1`, `P03-EXACT-3`, `P03-CONTRACT-3`. App runtime, manifest, pins, lockfiles and legacy files unchanged.
 - **Test evidence:** 2026-12-19T22:28:29Z–22:29:05Z, exit 0: 746 math cases (contracts 67, parser 105, engine 574), 0 failed, 0 skipped. App: 23 per variant from 06A, not rerun. Lint, APK, device runtime and coverage-guided fuzzing: `NOT RUN`.
 - **Build flags (mandatory):** `--offline --no-daemon --no-build-cache --no-configuration-cache --dependency-verification=strict -Pkotlin.incremental=false -I gradle/no-cache-cleanup.init.gradle.kts`, plus the Mission 06 observer and project-local temp directory.
 - **Risk disposition:** CVE-2026-53914 — `BOUNDED_OFFLINE_ACCEPT` was extended for 06A-FINAL only; **any later build needs a new Director disposition**; patch/release gate `OPEN`.
 - **For P04:** own one `ExactEngine` as the single admission boundary; treat `RESOURCE_LIMIT` / `BUDGET_CONCURRENCY` and `BUDGET_MEMORY` as results without a value; do not lower `maxWorkspaceUnits` below what the numeric envelopes need (`ENGINE_CONTRACT.md` §12.4); present an unchecked result as unchecked; evaluate off the main thread; measure on a physical device.
 - **Carried blockers:** `M04-BLK-02` (original device rotation settings `UNKNOWN`); `M04-BLK-03` (API 36 toolchain, build-tool advisories, Gradle signature verification); `applicationId` still recorded as provisional (ADR-0018).
-- **Next proposed mission (NOT AUTHORIZED until Director launch):** independent review of 06A-FINAL. After acceptance, Neon leads P04 UI/UX, subject to design-token and working-title decisions.
+- **Next proposed mission (NOT AUTHORIZED until Director launch):** Architecture Authority repository-wide review of 06A-FINAL and current implementation. After acceptance and Director authorization, Neon leads P04 UI/UX, subject to design-token and working-title decisions.
 - **Read first:** `AGENTS.md`, this file, `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-FINAL-REPORT.md`, `docs/reports/MISSION-06A-INDEPENDENT-REVIEW.md`, `docs/mathematics/ENGINE_CONTRACT.md` §12, `docs/roadmap/MASTER_ROADMAP.md` (P04), `docs/quality/PHYSICAL_DEVICE_TESTING_POLICY.md`, `docs/security/SECURITY_BASELINE.md`, `docs/release/RELEASE_GATES.md`.
 - **Prohibited:** starting P04 without authorisation; building without the flags and a CVE disposition; dependency or toolchain downloads without approval; emulators or system images; device-setting changes; force push, history rewrite, destructive reset/clean or automatic stash; editing legacy files or the mission order; enabling CI; committing secrets, APKs, logs or `tmp/`; promoting `NOT RUN` or `BLOCKED` to `PASS`.
