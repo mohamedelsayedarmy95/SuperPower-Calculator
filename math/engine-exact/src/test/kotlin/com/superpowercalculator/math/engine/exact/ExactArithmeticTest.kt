@@ -64,6 +64,17 @@ class ExactArithmeticTest(private val expression: String, private val expected: 
                 "1/2305843009213693951+1/618970019642690137449562111",
                 "618970021948533146663256062/1427247692705959880439315947500961989719490561",
             ),
+            // Arithmetic from the legacy audit: T1, T2b, T22, T28, T29, T31 and T33.
+            arrayOf("2+3", "5"),
+            arrayOf("1000*1000", "1000000"),
+            arrayOf("5-8", "-3"),
+            arrayOf("(5-8)*2", "-6"),
+            arrayOf("2^3", "8"),
+            arrayOf("2+3+4", "9"),
+            arrayOf("10^2", "100"),
+            arrayOf("1/4", "1/4"),
+            arrayOf("12^2", "144"),
+            arrayOf("9999+1+1", "10001"),
         )
     }
 }
