@@ -42,3 +42,7 @@ Tool installation/upgrade is a separate authorized action, not an incidental ste
 ## 6. P01 Baseline Measurement
 
 Actual C:/D: free/used figures before and after this mission are recorded in `docs/reports/CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02-REPORT.md`; no installs, emulator activity, caches, or shared toolchain changes occurred.
+
+## Shared Gradle cache protection (Mission 04 follow-up)
+
+Mission 04 reported automatic Gradle LRU cleanup during Mission 03, and zero deletions during its protected invocation. Every future authorized Gradle invocation for this project must explicitly pass `-I gradle/no-cache-cleanup.init.gradle.kts` from the repository root (or its verified absolute path), use offline mode unless separately authorized, and check the protection marker. The tracked script replaces the temporary mission script; its exact checked-in version must be locally qualified on the pinned Gradle before relying on it. Do not run unguarded IDE sync, Gradle probes, or wrapper bootstrap. Do not install global init scripts or change shared settings. This does not control unrelated projects, other processes, or project-owned cache cleanup. Continue measuring storage; no blanket retention or download authorization. Reference: https://docs.gradle.org/current/userguide/directory_layout.html .
