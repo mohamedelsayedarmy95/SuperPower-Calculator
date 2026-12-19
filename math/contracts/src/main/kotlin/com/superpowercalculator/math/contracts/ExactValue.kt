@@ -10,12 +10,19 @@ enum class ExactRepresentation { FRACTION, DECIMAL }
 /**
  * A finite decimal spelling of [value], checked for exact equality when constructed. Only
  * rationals whose reduced denominator is 2^i * 5^j have one (T8).
+ *
+ * The check's work is bounded before it starts: the text has at most [MAX_LENGTH] characters and
+ * no more places than the denominator has bits, so no integer it builds exceeds about
+ * 4 * [MAX_LENGTH] + [Rational.MAX_COMPONENT_BITS] bits.
  */
 class ExactDecimal(val value: Rational, val text: String) {
     init {
         require(text.length <= MAX_LENGTH) { "decimal text exceeds $MAX_LENGTH characters" }
         require(CANONICAL_DECIMAL.matches(text)) { "not a canonical decimal" }
         require(text.startsWith("-") == (value.numerator.signum() < 0)) { "sign mismatch" }
+        // 2^i * 5^j has at least max(i, j) + 1 bits, and that many places are all it needs.
+        val places = if ('.' in text) text.length - text.indexOf('.') - 1 else 0
+        require(places < value.denominator.bitLength()) { "more decimal places than the value can have" }
         val parsed = BigDecimal(text)
         require(
             parsed.unscaledValue().multiply(value.denominator) ==

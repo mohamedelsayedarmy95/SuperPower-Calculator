@@ -35,6 +35,9 @@ enum class Operation {
     DIVIDE,
     POWER,
     CANONICAL_FORM,
+
+    /** The parsed tree is the one the source text spells. */
+    SOURCE_CORRESPONDENCE,
 }
 
 /** One check that actually ran, over one source range. Carries no values. */
@@ -63,6 +66,9 @@ class VerificationRecord(
             require(this.checks.isNotEmpty() && this.checks.all { it.passed }) { "every check must have passed" }
             require(this.checks.any { it.method == VerificationMethod.INDEPENDENT_REIMPLEMENTATION }) {
                 "structural checks alone do not establish a value"
+            }
+            require(this.checks.any { it.operation == Operation.SOURCE_CORRESPONDENCE }) {
+                "a full expression needs the check that the tree is the one written"
             }
         }
     }

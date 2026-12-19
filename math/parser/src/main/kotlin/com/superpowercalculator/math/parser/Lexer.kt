@@ -6,6 +6,7 @@ import com.superpowercalculator.math.contracts.LimitKind
 import com.superpowercalculator.math.contracts.Measurement
 import com.superpowercalculator.math.contracts.SourceSpan
 import com.superpowercalculator.math.contracts.Stage
+import com.superpowercalculator.math.contracts.WorkspaceUnits
 
 internal enum class TokenKind { INTEGER, DECIMAL, PLUS, MINUS, STAR, SLASH, CARET, LPAREN, RPAREN, END }
 
@@ -94,7 +95,10 @@ internal class Lexer(
         val start = position
         while (position < source.length && isLetter(source[position])) advance()
         var lookahead = position
-        while (lookahead < source.length && isWhitespace(source[lookahead])) lookahead++
+        while (lookahead < source.length && isWhitespace(source[lookahead])) {
+            context.iterate(Stage.LEXING)
+            lookahead++
+        }
         if (source.getOrNull(lookahead) == '(') {
             reject(DiagnosticCode.SEM_UNKNOWN_FUNCTION, span(start, position))
         }
@@ -133,6 +137,8 @@ internal class Lexer(
         if (tokens.size >= limit) {
             context.stop(LimitKind.TOKENS, limit.toLong(), tokens.size + 1L, Measurement.OBSERVED, Stage.LEXING)
         }
+        // The token, its span and its own copy of the text.
+        context.retain(Stage.LEXING, 2 * WorkspaceUnits.RECORD + WorkspaceUnits.text(position - start))
         tokens.add(Token(kind, source.substring(start, position), span(start, position)))
     }
 

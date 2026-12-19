@@ -6,6 +6,7 @@ import com.superpowercalculator.math.contracts.Rational
 import com.superpowercalculator.math.contracts.Stage
 import com.superpowercalculator.math.contracts.TraceCondition
 import com.superpowercalculator.math.contracts.TraceRule
+import com.superpowercalculator.math.contracts.WorkspaceUnits
 import com.superpowercalculator.math.parser.BinaryOperator
 import com.superpowercalculator.math.parser.Expr
 import com.superpowercalculator.math.parser.UnaryOperator
@@ -29,12 +30,15 @@ internal fun operandsOf(node: Expr): List<Expr> = when (node) {
 }
 
 /** Evaluates one tree, left operand first, with an explicit stack. Use once. */
-internal class Evaluator(nodeCount: Int, private val context: InvocationContext) {
+internal class Evaluator(private val nodeCount: Int, private val context: InvocationContext) {
     private val arithmetic = ExactArithmetic(context)
     private val values = arrayOfNulls<Rational>(nodeCount)
     private val events = ArrayList<ExecutionEvent>()
 
     fun evaluate(root: Expr): Evaluation {
+        // Per node: its value slot, its place on the stack and its execution event.
+        val perNode = 2 * WorkspaceUnits.REFERENCE + WorkspaceUnits.RECORD
+        context.retain(Stage.EVALUATION, perNode * nodeCount)
         val pending = ArrayList<Expr>()
         pending.add(root)
         while (pending.isNotEmpty()) {
@@ -43,7 +47,9 @@ internal class Evaluator(nodeCount: Int, private val context: InvocationContext)
             val missing = operandsOf(node).filter { values[it.index] == null }
             if (missing.isEmpty()) {
                 pending.removeAt(pending.lastIndex)
-                values[node.index] = valueAt(node)
+                val value = valueAt(node)
+                context.retain(Stage.EVALUATION, WorkspaceUnits.rational(value))
+                values[node.index] = value
             } else {
                 pending.addAll(missing.asReversed())
             }

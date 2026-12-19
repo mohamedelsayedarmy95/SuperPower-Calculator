@@ -6,10 +6,11 @@ import com.superpowercalculator.math.contracts.VerificationCheck
 import com.superpowercalculator.math.parser.Expr
 
 /**
- * What the engine computed: [values] holds one value per node, at [Expr.index], and
- * [published] is the value about to be returned.
+ * What the engine read and computed: [source] is the raw expression, [values] holds one value
+ * per node, at [Expr.index], and [published] is the value about to be returned.
  */
 internal class VerificationInput(
+    val source: String,
     val root: Expr,
     val values: Array<Rational?>,
     val published: Rational,

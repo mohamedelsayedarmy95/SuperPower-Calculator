@@ -39,8 +39,9 @@ sealed class StopReason {
 class InvocationStopped(val reason: StopReason) : RuntimeException(null, null, false, false)
 
 /**
- * Deadline, cancellation and counters for exactly one request, shared by every stage so that no
- * stage starts with a fresh allowance. Never reuse an instance or share it between threads.
+ * Deadline, cancellation, counters and working space for exactly one request, shared by every
+ * stage so that no stage starts with a fresh allowance. Never reuse an instance or share it
+ * between threads.
  */
 class InvocationContext(
     val budget: Budget,
@@ -51,6 +52,8 @@ class InvocationContext(
     private val deadlineNanos = budget.deadlineMillis * NANOS_PER_MILLI
     private var iterations = 0
     private var operations = 0
+    private var keptUnits = 0L
+    private var temporaryUnits = 0L
 
     /** Cancellation is tested before the deadline, so a simultaneous pair reports CANCELLED. */
     fun checkpoint(stage: Stage) {
@@ -76,6 +79,36 @@ class InvocationContext(
             Measurement.OBSERVED,
             stage,
         )
+    }
+
+    /**
+     * Charges working space that stays charged until the invocation ends, before it is
+     * allocated. Units are those of [WorkspaceUnits].
+     */
+    fun retain(stage: Stage, units: Long) {
+        requireWorkspace(stage, units)
+        keptUnits += units
+    }
+
+    /** Holds working space for temporaries while [work] runs, on top of what is kept. */
+    fun <T> reserve(stage: Stage, units: Long, work: () -> T): T {
+        requireWorkspace(stage, units)
+        temporaryUnits += units
+        try {
+            return work()
+        } finally {
+            temporaryUnits -= units
+        }
+    }
+
+    private fun requireWorkspace(stage: Stage, units: Long) {
+        require(units >= 0) { "a workspace charge cannot be negative" }
+        val held = keptUnits + temporaryUnits
+        // Both parts are within the budget, so only adding the new charge can overflow.
+        val total = if (units > Long.MAX_VALUE - held) Long.MAX_VALUE else held + units
+        if (total > budget.maxWorkspaceUnits) {
+            stop(LimitKind.MEMORY, budget.maxWorkspaceUnits.toLong(), total, Measurement.PREDICTED, stage)
+        }
     }
 
     /** Charges one pass of an engine-owned loop. */

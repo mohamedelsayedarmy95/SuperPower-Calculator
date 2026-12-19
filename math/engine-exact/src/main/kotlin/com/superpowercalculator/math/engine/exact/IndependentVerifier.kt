@@ -7,18 +7,20 @@ import com.superpowercalculator.math.contracts.SourceSpan
 import com.superpowercalculator.math.contracts.Stage
 import com.superpowercalculator.math.contracts.VerificationCheck
 import com.superpowercalculator.math.contracts.VerificationMethod
+import com.superpowercalculator.math.contracts.WorkspaceUnits
 import com.superpowercalculator.math.parser.BinaryOperator
 import com.superpowercalculator.math.parser.Expr
 import com.superpowercalculator.math.parser.UnaryOperator
 import java.math.BigInteger
 
 /**
- * Checks every node's value by a second route: each rule is restated as an equation between
- * integers and tested by cross-multiplication, without reducing anything, and powers use the
- * JDK's own exponentiation.
+ * Checks a result by a second route. First the tree must be the one the source spells
+ * ([SourceCorrespondence]). Then each rule is restated as an equation between integers and
+ * tested by cross-multiplication, without reducing anything, and powers use the JDK's own
+ * exponentiation.
  *
- * It does not share the evaluator's arithmetic. It does share the parsed tree and BigInteger,
- * so a parsing error or a defect in BigInteger would be invisible to it.
+ * It shares neither the parser nor the evaluator's arithmetic. It does read the parser's tree
+ * and rely on BigInteger, so a defect in BigInteger would be invisible to it.
  */
 internal object IndependentVerifier : Verifier {
     override fun verify(input: VerificationInput, context: InvocationContext): VerificationOutcome =
@@ -30,27 +32,37 @@ private class Verification(
     private val context: InvocationContext,
 ) {
     private val checks = ArrayList<VerificationCheck>()
+    private val work = VerifierWork(context)
 
-    fun run(): VerificationOutcome {
+    fun run(): VerificationOutcome =
+        try {
+            check()
+        } catch (exhausted: VerifierExhausted) {
+            VerificationOutcome.Unavailable(checks)
+        }
+
+    private fun check(): VerificationOutcome {
+        val discrepancy = SourceCorrespondence(input.source, work).firstDiscrepancy(input.root)
+        record(
+            VerificationMethod.STRUCTURAL_CHECK,
+            Operation.SOURCE_CORRESPONDENCE,
+            discrepancy ?: input.root.span,
+            discrepancy == null,
+        )
+        if (discrepancy != null) return VerificationOutcome.Mismatch(checks)
         for (node in childrenFirst(input.root)) {
-            if (exhausted()) return VerificationOutcome.Unavailable(checks)
+            work.iterate()
             val holds = satisfies(node, valueOf(node))
             record(VerificationMethod.INDEPENDENT_REIMPLEMENTATION, operationOf(node), node.span, holds)
             if (!holds) return VerificationOutcome.Mismatch(checks)
         }
-        if (exhausted()) return VerificationOutcome.Unavailable(checks)
         val published = input.published == valueOf(input.root) && isCanonical(input.published)
         record(VerificationMethod.STRUCTURAL_CHECK, Operation.CANONICAL_FORM, input.root.span, published)
         return if (published) VerificationOutcome.Passed(checks) else VerificationOutcome.Mismatch(checks)
     }
 
-    /** One check per node and one for the published form, against the verifier's own budget. */
-    private fun exhausted(): Boolean {
-        context.checkpoint(Stage.VERIFICATION)
-        return checks.size >= context.budget.maxVerificationOperations
-    }
-
     private fun record(method: VerificationMethod, operation: Operation, span: SourceSpan, passed: Boolean) {
+        work.keep(WorkspaceUnits.RECORD)
         checks.add(VerificationCheck(method, operation, span, passed))
     }
 
@@ -60,8 +72,10 @@ private class Verification(
         val pending = ArrayList<Expr>()
         pending.add(root)
         while (pending.isNotEmpty()) {
-            context.checkpoint(Stage.VERIFICATION)
+            work.iterate()
             val node = pending.removeAt(pending.lastIndex)
+            // One slot in the stack and one in the finished order.
+            work.keep(2 * WorkspaceUnits.REFERENCE)
             order.add(node)
             pending.addAll(operandsOf(node))
         }
@@ -70,7 +84,7 @@ private class Verification(
     }
 
     private fun satisfies(node: Expr, value: Rational): Boolean = when (node) {
-        is Expr.IntegerLiteral -> equalsRatio(value, fromDigits(node.raw), BigInteger.ONE)
+        is Expr.IntegerLiteral -> equalsRatio(value, work.fromDigits(node.raw), BigInteger.ONE)
         is Expr.DecimalLiteral -> matchesDecimal(node, value)
         is Expr.UnaryOp -> matchesUnary(node.op, valueOf(node.operand), value)
         is Expr.BinaryOp -> matchesBinary(node.op, valueOf(node.left), valueOf(node.right), value)
@@ -78,21 +92,11 @@ private class Verification(
 
     private fun matchesDecimal(node: Expr.DecimalLiteral, value: Rational): Boolean {
         val fractionDigits = node.raw.length - node.raw.indexOf('.') - 1
-        return equalsRatio(value, fromDigits(node.raw), BigInteger.TEN.pow(fractionDigits))
+        return equalsRatio(value, work.fromDigits(node.raw), work.power(BigInteger.TEN, fractionDigits))
     }
 
-    /** The integer the digits spell, ignoring any decimal point (Horner's scheme). */
-    private fun fromDigits(text: String): BigInteger =
-        text.fold(BigInteger.ZERO) { total, character ->
-            if (character == '.') {
-                total
-            } else {
-                total.multiply(BigInteger.TEN).add(BigInteger.valueOf((character - '0').toLong()))
-            }
-        }
-
     private fun matchesUnary(op: UnaryOperator, operand: Rational, value: Rational): Boolean {
-        val numerator = if (op == UnaryOperator.MINUS) operand.numerator.negate() else operand.numerator
+        val numerator = if (op == UnaryOperator.MINUS) work.negate(operand.numerator) else operand.numerator
         return equalsRatio(value, numerator, operand.denominator)
     }
 
@@ -102,10 +106,12 @@ private class Verification(
         val c = right.numerator
         val d = right.denominator
         return when (op) {
-            BinaryOperator.ADD -> equalsRatio(value, a * d + c * b, b * d)
-            BinaryOperator.SUB -> equalsRatio(value, a * d - c * b, b * d)
-            BinaryOperator.MUL -> equalsRatio(value, a * c, b * d)
-            BinaryOperator.DIV -> c.signum() != 0 && equalsRatio(value, a * d, b * c)
+            BinaryOperator.ADD ->
+                equalsRatio(value, work.add(work.multiply(a, d), work.multiply(c, b)), work.multiply(b, d))
+            BinaryOperator.SUB ->
+                equalsRatio(value, work.subtract(work.multiply(a, d), work.multiply(c, b)), work.multiply(b, d))
+            BinaryOperator.MUL -> equalsRatio(value, work.multiply(a, c), work.multiply(b, d))
+            BinaryOperator.DIV -> c.signum() != 0 && equalsRatio(value, work.multiply(a, d), work.multiply(b, c))
             BinaryOperator.POW -> matchesPower(left, right, value)
         }
     }
@@ -117,8 +123,8 @@ private class Verification(
         if (base.numerator.signum() == 0) return k > 0 && value.numerator.signum() == 0
         val m = if (k < 0) -k else k
         if (!fits(base.numerator.abs(), m) || !fits(base.denominator, m)) return false
-        val numerator = base.numerator.pow(m)
-        val denominator = base.denominator.pow(m)
+        val numerator = work.power(base.numerator, m)
+        val denominator = work.power(base.denominator, m)
         return if (k >= 0) {
             equalsRatio(value, numerator, denominator)
         } else {
@@ -132,10 +138,10 @@ private class Verification(
 
     /** value == numerator / denominator, by cross-multiplication; either side may be unreduced. */
     private fun equalsRatio(value: Rational, numerator: BigInteger, denominator: BigInteger): Boolean =
-        value.numerator * denominator == numerator * value.denominator
+        work.multiply(value.numerator, denominator) == work.multiply(numerator, value.denominator)
 
     private fun isCanonical(value: Rational): Boolean =
-        value.denominator.signum() > 0 && value.numerator.gcd(value.denominator) == BigInteger.ONE
+        value.denominator.signum() > 0 && work.gcd(value.numerator, value.denominator) == BigInteger.ONE
 
     private fun operationOf(node: Expr): Operation = when (node) {
         is Expr.IntegerLiteral -> Operation.INTEGER_LITERAL

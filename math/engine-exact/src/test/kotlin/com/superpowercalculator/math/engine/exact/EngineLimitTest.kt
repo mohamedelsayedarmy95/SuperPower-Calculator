@@ -134,7 +134,7 @@ class EngineLimitTest {
         )
 
         assertEquals(8193L, breach.observed)
-        assertEquals(Measurement.OBSERVED, breach.measurement)
+        assertEquals(Measurement.PREDICTED, breach.measurement)
     }
 
     @Test

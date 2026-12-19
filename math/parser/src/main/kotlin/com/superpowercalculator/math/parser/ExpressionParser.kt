@@ -1,5 +1,6 @@
 package com.superpowercalculator.math.parser
 
+import com.superpowercalculator.math.contracts.ComputationRequest
 import com.superpowercalculator.math.contracts.Diagnostic
 import com.superpowercalculator.math.contracts.InvocationContext
 import com.superpowercalculator.math.contracts.InvocationStopped
@@ -7,6 +8,7 @@ import com.superpowercalculator.math.contracts.LimitKind
 import com.superpowercalculator.math.contracts.Measurement
 import com.superpowercalculator.math.contracts.Stage
 import com.superpowercalculator.math.contracts.StopReason
+import com.superpowercalculator.math.contracts.WorkspaceUnits
 
 sealed class ParseOutcome {
     class Parsed(val root: Expr, val nodeCount: Int) : ParseOutcome()
@@ -31,8 +33,12 @@ sealed class ParseOutcome {
  * Stateless and safe to share; all per-request state lives in the [InvocationContext].
  */
 class ExpressionParser {
-    fun parse(source: String, sourceId: String, context: InvocationContext): ParseOutcome =
-        try {
+    /** @throws IllegalArgumentException if [sourceId] is empty or too long to repeat in spans. */
+    fun parse(source: String, sourceId: String, context: InvocationContext): ParseOutcome {
+        require(sourceId.length in 1..ComputationRequest.MAX_SOURCE_ID_LENGTH) {
+            "sourceId length must be 1..${ComputationRequest.MAX_SOURCE_ID_LENGTH}"
+        }
+        return try {
             checkLength(source, context)
             val tokens = Lexer(source, sourceId, context).tokenize()
             TreeBuilder(tokens, context).build()
@@ -41,6 +47,7 @@ class ExpressionParser {
         } catch (stopped: InvocationStopped) {
             ParseOutcome.Stopped(stopped.reason)
         }
+    }
 
     private fun checkLength(source: String, context: InvocationContext) {
         context.checkpoint(Stage.INPUT)
@@ -54,5 +61,6 @@ class ExpressionParser {
                 Stage.INPUT,
             )
         }
+        context.retain(Stage.INPUT, WorkspaceUnits.text(source.length))
     }
 }

@@ -7,6 +7,7 @@ import com.superpowercalculator.math.contracts.Measurement
 import com.superpowercalculator.math.contracts.Rational
 import com.superpowercalculator.math.contracts.SourceSpan
 import com.superpowercalculator.math.contracts.Stage
+import com.superpowercalculator.math.contracts.WorkspaceUnits
 import java.math.BigDecimal
 import java.math.BigInteger
 
@@ -36,6 +37,8 @@ internal class TreeBuilder(private val tokens: List<Token>, private val context:
         var expectingOperand = true
         for (token in tokens) {
             context.iterate(Stage.PARSING)
+            // Room for the stack entry this token may add.
+            context.retain(Stage.PARSING, WorkspaceUnits.RECORD)
             expectingOperand = if (expectingOperand) acceptOperand(token) else acceptOperator(token)
         }
         return ParseOutcome.Parsed(operands.single(), nodeCount)
@@ -104,6 +107,9 @@ internal class TreeBuilder(private val tokens: List<Token>, private val context:
         if (pending.isEmpty()) reject(DiagnosticCode.PARSE_UNEXPECTED_TOKEN, token.span)
         val opening = pending.removeAt(pending.lastIndex).token
         parenthesisDepth--
+        // Grouping copies the node together with every span it already carries.
+        val copied = operands.last().groupingSpans.size + 1
+        context.retain(Stage.PARSING, 2 * WorkspaceUnits.RECORD + WorkspaceUnits.REFERENCE * copied)
         val parentheses = between(opening.span, token.span)
         operands[operands.lastIndex] = operands.last().grouped(parentheses)
     }
@@ -153,6 +159,9 @@ internal class TreeBuilder(private val tokens: List<Token>, private val context:
     /** Digit counts are already bounded by the lexer, which bounds these conversions. */
     private fun literal(token: Token): Expr {
         val index = nextIndex()
+        // A digit needs under four bits; a decimal also holds the matching power of ten.
+        val components = if (token.kind == TokenKind.INTEGER) 1 else 2
+        context.retain(Stage.PARSING, components * WorkspaceUnits.integer(BITS_PER_DIGIT * token.text.length))
         if (token.kind == TokenKind.INTEGER) {
             return Expr.IntegerLiteral(index, token.text, BigInteger(token.text), token.span)
         }
@@ -167,6 +176,7 @@ internal class TreeBuilder(private val tokens: List<Token>, private val context:
         if (nodeCount >= limit) {
             context.stop(LimitKind.AST_NODES, limit.toLong(), nodeCount + 1L, Measurement.OBSERVED, Stage.PARSING)
         }
+        context.retain(Stage.PARSING, 2 * WorkspaceUnits.RECORD)
         return nodeCount++
     }
 
@@ -188,5 +198,6 @@ internal class TreeBuilder(private val tokens: List<Token>, private val context:
 
     private companion object {
         const val SIGN_PRECEDENCE = 3
+        const val BITS_PER_DIGIT = 4L
     }
 }

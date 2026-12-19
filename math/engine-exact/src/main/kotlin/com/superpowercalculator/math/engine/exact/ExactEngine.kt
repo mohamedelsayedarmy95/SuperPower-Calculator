@@ -5,9 +5,11 @@ import com.superpowercalculator.math.contracts.Diagnostic
 import com.superpowercalculator.math.contracts.DiagnosticCode
 import com.superpowercalculator.math.contracts.InvocationContext
 import com.superpowercalculator.math.contracts.InvocationStopped
+import com.superpowercalculator.math.contracts.LimitKind
 import com.superpowercalculator.math.contracts.MathResult
 import com.superpowercalculator.math.contracts.Measurement
 import com.superpowercalculator.math.contracts.MonotonicClock
+import com.superpowercalculator.math.contracts.Operation
 import com.superpowercalculator.math.contracts.PrecisionInfo
 import com.superpowercalculator.math.contracts.Rational
 import com.superpowercalculator.math.contracts.ResultMetadata
@@ -16,17 +18,23 @@ import com.superpowercalculator.math.contracts.Stage
 import com.superpowercalculator.math.contracts.StopReason
 import com.superpowercalculator.math.contracts.Trace
 import com.superpowercalculator.math.contracts.TraceMode
+import com.superpowercalculator.math.contracts.VerificationCheck
 import com.superpowercalculator.math.contracts.VerificationDisposition
+import com.superpowercalculator.math.contracts.VerificationMethod
 import com.superpowercalculator.math.contracts.VerificationRecord
 import com.superpowercalculator.math.contracts.VerificationRequirement
 import com.superpowercalculator.math.contracts.VerificationScope
+import com.superpowercalculator.math.contracts.WorkspaceUnits
 import com.superpowercalculator.math.parser.ExpressionParser
 import com.superpowercalculator.math.parser.ParseOutcome
+import java.util.concurrent.Semaphore
 
 /**
  * Exact evaluation of one expression: parse, evaluate, verify, render, trace.
  *
- * Stateless and safe to share between threads; every request gets its own [InvocationContext].
+ * Safe to share between threads; every request gets its own [InvocationContext]. One engine
+ * runs at most two evaluations at a time and refuses another instead of queueing it. The limit
+ * belongs to the instance, so a caller that wants it to hold must share one engine.
  * Every failure is a typed result. Only JVM errors such as running out of memory propagate.
  */
 class ExactEngine internal constructor(
@@ -36,15 +44,38 @@ class ExactEngine internal constructor(
     constructor(clock: MonotonicClock = MonotonicClock.SYSTEM) : this(IndependentVerifier, clock)
 
     private val parser = ExpressionParser()
+    private val slots = Semaphore(MAX_ACTIVE_EVALUATIONS)
 
     fun evaluate(request: ComputationRequest): MathResult =
         try {
             val context = InvocationContext(request.budget, request.cancellation, clock)
-            settle(attempt(request, context), request, context)
+            if (slots.tryAcquire()) {
+                try {
+                    settle(attempt(request, context), request, context)
+                } finally {
+                    slots.release()
+                }
+            } else {
+                refuse(request, context)
+            }
         } catch (defect: RuntimeException) {
             // A defect, including one in a caller's token or clock, must never look like an
             // answer or escape as an exception. Its message is not shown.
             rejectedResult(ResultState.ERROR, Diagnostic(DiagnosticCode.INTERNAL_ERROR), request)
+        }
+
+    /** No slot is free. Nothing waits, and a cancellation already requested still wins. */
+    private fun refuse(request: ComputationRequest, context: InvocationContext): MathResult =
+        try {
+            context.stop(
+                LimitKind.CONCURRENCY,
+                MAX_ACTIVE_EVALUATIONS.toLong(),
+                MAX_ACTIVE_EVALUATIONS + 1L,
+                Measurement.OBSERVED,
+                Stage.INPUT,
+            )
+        } catch (stopped: InvocationStopped) {
+            stoppedResult(stopped.reason, request)
         }
 
     private fun attempt(request: ComputationRequest, context: InvocationContext): MathResult =
@@ -67,18 +98,20 @@ class ExactEngine internal constructor(
         val value = checkNotNull(evaluation.values[root.index]) { "expression has no value" }
 
         val diagnostics = ArrayList<Diagnostic>()
-        val record = when (val outcome = verify(VerificationInput(root, evaluation.values, value), context)) {
-            is VerificationOutcome.Passed -> VerificationRecord(
-                VerificationDisposition.VERIFIED_EXACT,
-                VerificationScope.FULL_EXPRESSION,
-                outcome.checks,
-                VERIFIER_LIMITATIONS,
-            )
-            is VerificationOutcome.Mismatch -> return mismatchResult(outcome, request)
-            is VerificationOutcome.Unavailable -> {
+        val outcome = verify(VerificationInput(request.expression, root, evaluation.values, value), context)
+        val record = when {
+            outcome is VerificationOutcome.Mismatch -> return mismatchResult(outcome, request)
+            outcome is VerificationOutcome.Passed && coversExpression(outcome.checks, parsed.nodeCount) ->
+                VerificationRecord(
+                    VerificationDisposition.VERIFIED_EXACT,
+                    VerificationScope.FULL_EXPRESSION,
+                    outcome.checks,
+                    VERIFIER_LIMITATIONS,
+                )
+            else -> {
                 if (request.verification == VerificationRequirement.REQUIRED) return uncheckedResult(request)
                 diagnostics.add(Diagnostic(DiagnosticCode.VERIFY_UNAVAILABLE))
-                VerificationRecord.NOT_CHECKED
+                NOT_CHECKED_IN_FULL
             }
         }
 
@@ -101,8 +134,16 @@ class ExactEngine internal constructor(
     private fun verify(input: VerificationInput, context: InvocationContext): VerificationOutcome {
         context.checkpoint(Stage.VERIFICATION)
         // The verifier gets its own copy of the values, so it cannot change what is published.
-        return verifier.verify(VerificationInput(input.root, input.values.copyOf(), input.published), context)
+        context.retain(Stage.VERIFICATION, WorkspaceUnits.REFERENCE * input.values.size)
+        return verifier.verify(VerificationInput(input.source, input.root, input.values.copyOf(), input.published), context)
     }
+
+    /** The source check, one value check per node and the published form, all passed. */
+    private fun coversExpression(checks: List<VerificationCheck>, nodeCount: Int): Boolean =
+        checks.all { it.passed } &&
+            checks.any { it.operation == Operation.SOURCE_CORRESPONDENCE } &&
+            checks.any { it.operation == Operation.CANONICAL_FORM } &&
+            checks.count { it.method == VerificationMethod.INDEPENDENT_REIMPLEMENTATION } == nodeCount
 
     private fun trace(mode: TraceMode, assembler: TraceAssembler, context: InvocationContext): Trace {
         if (mode == TraceMode.NONE) return Trace.NOT_REQUESTED
@@ -130,10 +171,16 @@ class ExactEngine internal constructor(
     }
 
     private fun mismatchResult(outcome: VerificationOutcome.Mismatch, request: ComputationRequest): MathResult {
-        val span = outcome.checks.firstOrNull { !it.passed }?.span
-        val record = VerificationRecord(VerificationDisposition.FAILED, VerificationScope.NODE, outcome.checks)
+        val failed = outcome.checks.firstOrNull { !it.passed }
+        // A tree that is not the written one puts the whole expression in doubt, not one node.
+        val scope = if (failed?.operation == Operation.SOURCE_CORRESPONDENCE) {
+            VerificationScope.FULL_EXPRESSION
+        } else {
+            VerificationScope.NODE
+        }
+        val record = VerificationRecord(VerificationDisposition.FAILED, scope, outcome.checks)
         return MathResult.Error(
-            Diagnostic(DiagnosticCode.VERIFY_MISMATCH, span),
+            Diagnostic(DiagnosticCode.VERIFY_MISMATCH, failed?.span),
             ResultMetadata(span = null, budget = request.budget, verification = record),
         )
     }
@@ -178,8 +225,16 @@ class ExactEngine internal constructor(
     }
 
     private companion object {
+        const val MAX_ACTIVE_EVALUATIONS = 2
+
+        val NOT_CHECKED_IN_FULL = VerificationRecord(
+            VerificationDisposition.NOT_CHECKED,
+            VerificationScope.NONE,
+            limitations = listOf("The full expression was not checked."),
+        )
+
         val VERIFIER_LIMITATIONS = listOf(
-            "The check reuses the parsed expression tree, so it cannot detect a parsing error.",
+            "The tree is matched to the text by the grammar's rules, not by a formal proof.",
             "Both routes rely on the platform's BigInteger arithmetic.",
         )
     }

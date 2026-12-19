@@ -20,10 +20,18 @@ class ContractInvariantTest {
     private fun check(method: VerificationMethod, passed: Boolean = true) =
         VerificationCheck(method, Operation.ADD, span, passed)
 
+    private val sourceCheck = VerificationCheck(
+        VerificationMethod.STRUCTURAL_CHECK,
+        Operation.SOURCE_CORRESPONDENCE,
+        span,
+        passed = true,
+    )
+
+    /** A full-expression record with the source check in place, so tests can vary the rest. */
     private fun verified(vararg checks: VerificationCheck) = VerificationRecord(
         VerificationDisposition.VERIFIED_EXACT,
         VerificationScope.FULL_EXPRESSION,
-        checks.toList(),
+        checks.toList() + sourceCheck,
     )
 
     private fun step(index: Int, operandStep: Int? = null) = TraceStep(
@@ -134,5 +142,57 @@ class ContractInvariantTest {
         }
 
         assertEquals(StopReason.CancellationRequested(Stage.EVALUATION, "caller", null), stopped.reason)
+    }
+
+    @Test
+    fun aFullExpressionRecordNeedsTheSourceCheck() = rejects {
+        VerificationRecord(
+            VerificationDisposition.VERIFIED_EXACT,
+            VerificationScope.FULL_EXPRESSION,
+            listOf(check(VerificationMethod.INDEPENDENT_REIMPLEMENTATION)),
+        )
+    }
+
+    @Test
+    fun aResultWithoutAValueRefusesAnApproximateVerification() = rejects {
+        val record = VerificationRecord(VerificationDisposition.VERIFIED_APPROXIMATE, VerificationScope.NODE)
+        MathResult.Undefined(reason, metadata(verification = record))
+    }
+
+    @Test
+    fun workspaceIsBoundedAcrossKeptAndTemporaryCharges() {
+        val context = InvocationContext(Budget(maxWorkspaceUnits = 100), CancellationToken.NEVER, MonotonicClock.SYSTEM)
+        context.retain(Stage.PARSING, 60)
+
+        assertEquals("done", context.reserve(Stage.EVALUATION, 40) { "done" })
+        val over = assertThrows(InvocationStopped::class.java) { context.reserve(Stage.EVALUATION, 41) { } }
+        val breach = (over.reason as StopReason.LimitReached).breach
+        assertEquals(LimitKind.MEMORY, breach.kind)
+        assertEquals(101L, breach.observed)
+
+        assertThrows(IllegalStateException::class.java) {
+            context.reserve(Stage.EVALUATION, 40) { error("temporary work failed") }
+        }
+        context.retain(Stage.TRACE, 40)
+        assertThrows(InvocationStopped::class.java) { context.retain(Stage.TRACE, 1) }
+    }
+
+    @Test
+    fun anEnormousChargeSaturatesInsteadOfWrappingAround() {
+        val context = InvocationContext(Budget(), CancellationToken.NEVER, MonotonicClock.SYSTEM)
+        context.retain(Stage.PARSING, 1)
+
+        val over = assertThrows(InvocationStopped::class.java) { context.retain(Stage.PARSING, Long.MAX_VALUE) }
+
+        assertEquals(Long.MAX_VALUE, (over.reason as StopReason.LimitReached).breach.observed)
+    }
+
+    @Test
+    fun exactDecimalRefusesMorePlacesThanTheDenominatorCanNeed() {
+        val places = "0." + "1".repeat(8000)
+
+        val refused = assertThrows(IllegalArgumentException::class.java) { ExactDecimal(Rational.of(1, 2), places) }
+
+        assertEquals("more decimal places than the value can have", refused.message)
     }
 }

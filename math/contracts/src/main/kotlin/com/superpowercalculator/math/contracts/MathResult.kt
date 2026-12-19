@@ -97,9 +97,11 @@ sealed class MathResult(
     ) : MathResult(state, metadata, diagnostics) {
         init {
             require(metadata.trace is Trace.Unavailable) { "a result without a value carries no trace" }
-            require(metadata.verification.disposition != VerificationDisposition.VERIFIED_EXACT) {
-                "a result without a value cannot be verified"
-            }
+            val disposition = metadata.verification.disposition
+            require(
+                disposition != VerificationDisposition.VERIFIED_EXACT &&
+                    disposition != VerificationDisposition.VERIFIED_APPROXIMATE,
+            ) { "a result without a value cannot be verified" }
         }
     }
 

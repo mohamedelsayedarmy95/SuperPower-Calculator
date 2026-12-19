@@ -10,6 +10,7 @@ import com.superpowercalculator.math.contracts.TraceStep
 import com.superpowercalculator.math.contracts.VerificationDisposition
 import com.superpowercalculator.math.contracts.VerificationMethod
 import com.superpowercalculator.math.contracts.VerificationScope
+import com.superpowercalculator.math.contracts.WorkspaceUnits
 import java.math.BigInteger
 
 internal sealed class TraceOutcome {
@@ -51,6 +52,10 @@ internal class TraceAssembler(
             if (payload > maxPayload) {
                 return TraceOutcome.TooLarge(LimitKind.TRACE_PAYLOAD, maxPayload, payload)
             }
+            // The step, its operand references and its conditions; the values are already charged.
+            val workspace = 2 * WorkspaceUnits.RECORD + operands.size * WorkspaceUnits.RECORD +
+                event.conditions.size * WorkspaceUnits.REFERENCE
+            context.retain(Stage.TRACE, workspace)
             stepOfNode[event.node.index] = steps.size
             steps.add(
                 TraceStep(

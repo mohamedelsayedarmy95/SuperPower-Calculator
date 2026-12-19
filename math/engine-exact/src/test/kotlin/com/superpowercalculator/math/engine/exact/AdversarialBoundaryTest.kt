@@ -175,7 +175,8 @@ class AdversarialBoundaryTest {
     @Test
     fun oneEngineServesConcurrentRequests() {
         val engine = ExactEngine()
-        val pool = Executors.newFixedThreadPool(8)
+        // One engine admits two evaluations at a time, so two callers is the most it serves at once.
+        val pool = Executors.newFixedThreadPool(2)
         try {
             val futures = (1..400).map { n ->
                 pool.submit<String> { exact(evaluate("$n/7+$n*$n", engine = engine)).value.text }

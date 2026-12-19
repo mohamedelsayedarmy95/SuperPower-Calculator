@@ -7,17 +7,20 @@ import com.superpowercalculator.math.contracts.Measurement
 import com.superpowercalculator.math.contracts.Rational
 import com.superpowercalculator.math.contracts.ResultState
 import com.superpowercalculator.math.contracts.Stage
+import com.superpowercalculator.math.contracts.WorkspaceUnits
 import java.math.BigInteger
 
 /**
  * Canonical rational arithmetic under a budget.
  *
- * Operands are [Rational]s within the bit budget, so cross products are at most twice that
- * size and safe to build; the components of each result are checked against the budget, and a
- * product or power that cannot fit is refused before it is allocated.
+ * Every integer is sized from its operands and charged to the workspace before it is built. A
+ * result component above the bit budget is refused before it is allocated; only the sum inside
+ * an addition may reach 2 * budget + 1 bits, because cancellation can shrink it again.
  */
 internal class ExactArithmetic(private val context: InvocationContext) {
     private val maxBits = context.budget.maxBitLength
+    private val maxSumBits = 2L * maxBits + 1
+    private val largestMagnitude by lazy { BigInteger.ONE.shiftLeft(maxBits) - BigInteger.ONE }
 
     /** Accepts a value that did not come from these operations, such as a literal. */
     fun admit(value: Rational): Rational {
@@ -45,13 +48,22 @@ internal class ExactArithmetic(private val context: InvocationContext) {
         val common = left.denominator.gcd(denominator)
         val leftPart = left.denominator.divide(common)
         val rightPart = denominator.divide(common)
-        val total = left.numerator.multiply(rightPart).add(numerator.multiply(leftPart))
+        val total = crossSum(left.numerator, rightPart, numerator, leftPart)
         if (total.signum() == 0) return Rational.ZERO
         val remaining = total.gcd(common)
         return Rational.of(
             bounded(total.divide(remaining)),
             product(leftPart, denominator.divide(remaining)),
         )
+    }
+
+    /** a*b + c*d, sized from the operands before either product is built. */
+    private fun crossSum(a: BigInteger, b: BigInteger, c: BigInteger, d: BigInteger): BigInteger {
+        val bits = maxOf(productBits(a, b), productBits(c, d)) + 1
+        if (bits > maxSumBits) tooLong(bits, Measurement.PREDICTED)
+        return context.reserve(Stage.EVALUATION, 3 * WorkspaceUnits.integer(bits)) {
+            a.multiply(b).add(c.multiply(d))
+        }
     }
 
     /**
@@ -106,8 +118,14 @@ internal class ExactArithmetic(private val context: InvocationContext) {
         }
         if (magnitude == 0) return Rational.ONE
 
-        val numerator = magnitudePower(base.numerator.abs(), magnitude)
-        val denominator = magnitudePower(base.denominator, magnitude)
+        // The larger component has the larger power: if that one fits so does the other, and if
+        // it does not, no work has been spent on the other.
+        val absolute = base.numerator.abs()
+        val numeratorIsLarger = absolute >= base.denominator
+        val larger = magnitudePower(if (numeratorIsLarger) absolute else base.denominator, magnitude)
+        val smaller = magnitudePower(if (numeratorIsLarger) base.denominator else absolute, magnitude)
+        val numerator = if (numeratorIsLarger) larger else smaller
+        val denominator = if (numeratorIsLarger) smaller else larger
         val negative = base.numerator.signum() < 0 && magnitude % 2 == 1
         val top = if (sign < 0) denominator else numerator
         val bottom = if (sign < 0) numerator else denominator
@@ -149,13 +167,23 @@ internal class ExactArithmetic(private val context: InvocationContext) {
         return product(a, b)
     }
 
-    /** |x*y| has bits(x) + bits(y) bits or one less, so a hopeless product is never built. */
+    /**
+     * |x*y| has bits(x) + bits(y) bits, or one fewer. When that one bit decides, comparing |x|
+     * with (2^budget - 1) / |y| settles it without building anything above the budget.
+     */
     private fun product(x: BigInteger, y: BigInteger): BigInteger {
         if (x.signum() == 0 || y.signum() == 0) return BigInteger.ZERO
-        val least = x.abs().bitLength().toLong() + y.abs().bitLength() - 1
-        if (least > maxBits) tooLong(least, Measurement.PREDICTED)
-        return bounded(x.multiply(y))
+        val most = productBits(x, y)
+        if (most - 1 > maxBits) tooLong(most - 1, Measurement.PREDICTED)
+        if (most > maxBits && x.abs() > largestMagnitude.divide(y.abs())) {
+            tooLong(maxBits + 1L, Measurement.PREDICTED)
+        }
+        return context.reserve(Stage.EVALUATION, WorkspaceUnits.integer(most)) { x.multiply(y) }
     }
+
+    /** An upper bound on the bit length of |x*y|. */
+    private fun productBits(x: BigInteger, y: BigInteger): Long =
+        if (x.signum() == 0 || y.signum() == 0) 0 else x.abs().bitLength().toLong() + y.abs().bitLength()
 
     private fun bounded(value: BigInteger): BigInteger {
         val bits = value.abs().bitLength()

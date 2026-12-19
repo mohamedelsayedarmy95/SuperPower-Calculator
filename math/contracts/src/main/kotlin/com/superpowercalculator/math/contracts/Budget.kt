@@ -20,6 +20,9 @@ data class Budget(
     val maxTracePayloadUnits: Int = MAX_TRACE_PAYLOAD_UNITS,
     val maxVerificationOperations: Int = MAX_VERIFICATION_OPERATIONS,
     val deadlineMillis: Long = MAX_DEADLINE_MILLIS,
+    val maxWorkspaceUnits: Int = MAX_WORKSPACE_UNITS,
+    val maxVerificationIterations: Int = MAX_VERIFICATION_ITERATIONS,
+    val maxVerificationBits: Int = MAX_VERIFICATION_BITS,
 ) {
     init {
         requireWithin("maxInputUnits", maxInputUnits.toLong(), MAX_INPUT_UNITS.toLong())
@@ -41,6 +44,13 @@ data class Budget(
             MAX_VERIFICATION_OPERATIONS.toLong(),
         )
         requireWithin("deadlineMillis", deadlineMillis, MAX_DEADLINE_MILLIS)
+        requireWithin("maxWorkspaceUnits", maxWorkspaceUnits.toLong(), MAX_WORKSPACE_UNITS.toLong())
+        requireWithin(
+            "maxVerificationIterations",
+            maxVerificationIterations.toLong(),
+            MAX_VERIFICATION_ITERATIONS.toLong(),
+        )
+        requireWithin("maxVerificationBits", maxVerificationBits.toLong(), MAX_VERIFICATION_BITS.toLong())
     }
 
     companion object {
@@ -90,10 +100,26 @@ data class Budget(
         const val MAX_TRACE_PAYLOAD_UNITS = 65_536
 
         /**
-         * The verifier's own counter, so checking cannot spend the evaluator's operations.
-         * Boundary, with a lowered cap: VerificationFailureTest.
+         * The verifier's own integer operations, so checking cannot spend the evaluator's.
+         * The largest legal expression needs under 9,300. Boundary, with a lowered cap:
+         * VerifierBudgetTest.
          */
         const val MAX_VERIFICATION_OPERATIONS = 10_000
+
+        /** The verifier's own loop passes. Boundary, with a lowered cap: VerifierBudgetTest. */
+        const val MAX_VERIFICATION_ITERATIONS = 100_000
+
+        /**
+         * Largest integer the verifier may build: a sum of two cross products of canonical
+         * components. Boundary, with a lowered cap: VerifierBudgetTest.
+         */
+        const val MAX_VERIFICATION_BITS = 3 * Rational.MAX_COMPONENT_BITS + 2
+
+        /**
+         * Logical working space, see [WorkspaceUnits]. It is not a heap limit.
+         * Boundary, with a lowered cap: ResourceGovernanceTest.
+         */
+        const val MAX_WORKSPACE_UNITS = 16_777_216
 
         /** A cooperative safety net, not a real-time promise. Boundary: EngineLimitTest. */
         const val MAX_DEADLINE_MILLIS = 5_000L
@@ -122,6 +148,8 @@ enum class LimitKind(val code: DiagnosticCode) {
     TRACE_STEPS(DiagnosticCode.LIMIT_TRACE_SIZE),
     TRACE_PAYLOAD(DiagnosticCode.LIMIT_TRACE_SIZE),
     DEADLINE(DiagnosticCode.LIMIT_DEADLINE),
+    MEMORY(DiagnosticCode.LIMIT_MEMORY),
+    CONCURRENCY(DiagnosticCode.LIMIT_CONCURRENCY),
 }
 
 /** Whether [LimitBreach.observed] was measured or conservatively predicted before allocating. */

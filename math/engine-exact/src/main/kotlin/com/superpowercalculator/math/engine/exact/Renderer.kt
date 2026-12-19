@@ -12,9 +12,13 @@ import com.superpowercalculator.math.contracts.Rational
 import com.superpowercalculator.math.contracts.ResultState
 import com.superpowercalculator.math.contracts.SourceSpan
 import com.superpowercalculator.math.contracts.Stage
+import com.superpowercalculator.math.contracts.WorkspaceUnits
 import java.math.BigInteger
 
-/** Puts a canonical value into the representation that was asked for, without ever rounding. */
+/**
+ * Puts a canonical value into the representation that was asked for, without ever rounding. The
+ * exact length is known and checked before any text of that length is built.
+ */
 internal class Renderer(private val context: InvocationContext) {
     private val maxUnits = context.budget.maxResultUnits
 
@@ -22,8 +26,9 @@ internal class Renderer(private val context: InvocationContext) {
         context.checkpoint(Stage.FORMATTING)
         return when (representation) {
             ExactRepresentation.FRACTION -> {
-                // A bounded value has at most 4936 characters, so measuring the text is safe.
-                requireFits(value.toString().length, Measurement.OBSERVED)
+                val length = fractionLength(value)
+                requireFits(length)
+                context.retain(Stage.FORMATTING, WorkspaceUnits.text(length))
                 ExactValue.Fraction(value)
             }
             ExactRepresentation.DECIMAL -> ExactValue.Decimal(decimal(value, span))
@@ -54,14 +59,42 @@ internal class Renderer(private val context: InvocationContext) {
         }
 
         val scale = maxOf(twos, fives)
-        // "0." and the fraction digits are the least a scaled value needs.
-        if (scale > 0) requireFits(scale + 2, Measurement.PREDICTED)
-        val unscaled = value.numerator.abs()
-            .multiply(BigInteger.valueOf(2).pow(scale - twos))
-            .multiply(FIVE.pow(scale - fives))
-        val text = withPoint(unscaled.toString(), scale, value.numerator.signum() < 0)
-        requireFits(text.length, Measurement.OBSERVED)
-        return ExactDecimal(value, text)
+        val whole = value.numerator.abs().divide(value.denominator)
+        val length = signLength(value) + decimalDigits(whole) + if (scale > 0) 1 + scale else 0
+        requireFits(length)
+
+        // The unscaled digits fit in the text, and checking the result multiplies them by the value.
+        val textBits = BITS_PER_DIGIT * length
+        val workspace = 3 * WorkspaceUnits.integer(textBits) +
+            2 * WorkspaceUnits.integer(textBits + Rational.MAX_COMPONENT_BITS) +
+            WorkspaceUnits.text(length)
+        return context.reserve(Stage.FORMATTING, workspace) {
+            val unscaled = value.numerator.abs()
+                .multiply(BigInteger.valueOf(2).pow(scale - twos))
+                .multiply(FIVE.pow(scale - fives))
+            val text = withPoint(unscaled.toString(), scale, value.numerator.signum() < 0)
+            check(text.length == length) { "decimal length was mispredicted" }
+            context.retain(Stage.FORMATTING, WorkspaceUnits.text(length))
+            ExactDecimal(value, text)
+        }
+    }
+
+    private fun signLength(value: Rational): Int = if (value.numerator.signum() < 0) 1 else 0
+
+    private fun fractionLength(value: Rational): Int {
+        val numerator = signLength(value) + decimalDigits(value.numerator.abs())
+        return if (value.isInteger) numerator else numerator + 1 + decimalDigits(value.denominator)
+    }
+
+    /** The number of decimal digits of x >= 0, found without writing it out. */
+    private fun decimalDigits(x: BigInteger): Int {
+        if (x.signum() == 0) return 1
+        // The constant is just under log10 2, so the first estimate never overshoots.
+        var digits = ((x.bitLength() - 1) * LOG10_OF_2_SCALED / LOG_SCALE).toInt() + 1
+        context.reserve(Stage.FORMATTING, WorkspaceUnits.integer(x.bitLength() + BITS_PER_DIGIT)) {
+            while (x >= BigInteger.TEN.pow(digits)) digits++
+        }
+        return digits
     }
 
     private fun withPoint(digits: String, scale: Int, negative: Boolean): String {
@@ -74,13 +107,22 @@ internal class Renderer(private val context: InvocationContext) {
         }
     }
 
-    private fun requireFits(units: Int, measurement: Measurement) {
+    private fun requireFits(units: Int) {
         if (units > maxUnits) {
-            context.stop(LimitKind.RESULT_SIZE, maxUnits.toLong(), units.toLong(), measurement, Stage.FORMATTING)
+            context.stop(
+                LimitKind.RESULT_SIZE,
+                maxUnits.toLong(),
+                units.toLong(),
+                Measurement.PREDICTED,
+                Stage.FORMATTING,
+            )
         }
     }
 
     private companion object {
         val FIVE: BigInteger = BigInteger.valueOf(5)
+        const val BITS_PER_DIGIT = 4L
+        const val LOG10_OF_2_SCALED = 30_102_999_566L
+        const val LOG_SCALE = 100_000_000_000L
     }
 }

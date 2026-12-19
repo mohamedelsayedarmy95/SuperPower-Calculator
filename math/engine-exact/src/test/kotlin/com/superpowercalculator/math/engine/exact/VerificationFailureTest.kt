@@ -31,7 +31,7 @@ class VerificationFailureTest {
     private fun verify(expression: String, vararg values: String, published: String = values.last()): VerificationOutcome {
         val root = (ExpressionParser().parse(expression, "expression", context()) as ParseOutcome.Parsed).root
         val computed = values.map(::rational).toTypedArray<Rational?>()
-        return IndependentVerifier.verify(VerificationInput(root, computed, rational(published)), context())
+        return IndependentVerifier.verify(VerificationInput(expression, root, computed, rational(published)), context())
     }
 
     private fun rational(text: String): Rational {
@@ -50,8 +50,8 @@ class VerificationFailureTest {
         val outcome = verify("2+3*4", "2", "3", "4", "12", "14")
 
         assertTrue(outcome is VerificationOutcome.Passed)
-        assertEquals(6, outcome.checks.size)
-        assertEquals(1, outcome.checks.count { it.method == VerificationMethod.STRUCTURAL_CHECK })
+        assertEquals(7, outcome.checks.size)
+        assertEquals(2, outcome.checks.count { it.method == VerificationMethod.STRUCTURAL_CHECK })
         assertTrue(outcome.checks.all { it.passed })
     }
 
@@ -172,7 +172,7 @@ class VerificationFailureTest {
         assertEquals(
             setOf(
                 Operation.DECIMAL_LITERAL, Operation.INTEGER_LITERAL, Operation.DIVIDE,
-                Operation.SUBTRACT, Operation.POWER, Operation.CANONICAL_FORM,
+                Operation.SUBTRACT, Operation.POWER, Operation.CANONICAL_FORM, Operation.SOURCE_CORRESPONDENCE,
             ),
             record.checks.map { it.operation }.toSet(),
         )

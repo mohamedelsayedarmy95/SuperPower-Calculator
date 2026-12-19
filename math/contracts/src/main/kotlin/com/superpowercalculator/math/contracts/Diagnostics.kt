@@ -60,6 +60,8 @@ enum class DiagnosticCode(
     LIMIT_RESULT_SIZE("BUDGET_MEMORY", "The result is too long to show."),
     LIMIT_TRACE_SIZE("BUDGET_MEMORY", "The solution steps are too long to keep."),
     LIMIT_DEADLINE("BUDGET_TIME", "The calculation took too long."),
+    LIMIT_MEMORY("BUDGET_MEMORY", "The calculation needs too much working space."),
+    LIMIT_CONCURRENCY("BUDGET_CONCURRENCY", "Too many calculations are already running."),
     VERIFY_MISMATCH("INTERNAL_ERROR", "An internal check disagreed, so no result is shown."),
     VERIFY_UNAVAILABLE("VERIFICATION", "The result could not be checked.", Severity.WARNING),
     VERIFY_INCONCLUSIVE("VERIFICATION", "The check could not reach a conclusion.", Severity.WARNING),
