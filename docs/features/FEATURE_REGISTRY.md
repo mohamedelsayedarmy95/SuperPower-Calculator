@@ -34,13 +34,27 @@
 | A-001 | Native Android `:app` module (Kotlin, Jetpack Compose, Gradle Kotlin DSL) | `VERIFIED` | SRC, clean offline BUILD (`60/60` tasks), 23 JVM tests; no calculator product features |
 | A-002 | Clean offline Gradle build (Gradle 8.9, AGP 8.7.3, Kotlin 2.1.0, Compose 1.7.6) | `VERIFIED` | `gradlew.bat --offline --no-daemon -I tmp/no-cache-cleanup.init.gradle.kts :app:clean :app:assembleDebug` (`60/60` tasks executed, exit 0); bit-for-bit repeatability `NOT QUALIFIED`; internal API 35 baseline only |
 | A-003 | Dependency verification, locking & upstream provenance (`598` artifacts / `354` components) | `PARTIAL` | `598/598` match local SHA-256 pins & upstream checks (`328` SHA-256, `21` PGP `VALIDSIG` incl. all 8 Kotlin 1.9.20, `249` SHA-1); `81/81` runtime Apache-2.0 (`0` runtime/test OSV advisories); `PARTIAL` because Gradle `<verify-signatures>` is `false` offline, `16` build-tool OSV advisories remain tracked, and P14 Apache-2.0 distribution notices are pending |
-| A-004 | Automated JVM contract tests (BuildConfig, Source Manifest, Resources/Themes/9-domain Backup, Merged Debug/Release Manifest Allowlist + Negative Fixtures) | `VERIFIED` | `23/23` passed, `0` failed, `0` skipped (`:app:testDebugUnitTest`, exit 0) |
+| A-004 | Automated JVM contract tests (BuildConfig, Source Manifest, Resources/Themes/9-domain Backup, Merged Debug/Release Manifest Allowlist + Negative Fixtures) | `VERIFIED` | `23/23` passed, `0` failed, `0` skipped in each of `:app:testDebugUnitTest` and `:app:testReleaseUnitTest` (Mission 06; the build-type test now checks the variant Gradle names) |
 | A-005 | Android Lint (0 errors, 2 documented warnings) | `VERIFIED` | `:app:lintDebug` — 0 errors, 2 warnings (`OldTargetApi` for `targetSdk 35`, `MissingApplicationIcon`) |
 | A-006 | Effective manifest & backup security baseline (0 `INTERNET`/dangerous permissions, narrow component/permission allowlist, 9-domain backup exclusion, `allowBackup=false`, `usesCleartextTraffic=false`, `debuggable` debug-only) | `VERIFIED` | Source + merged debug/release + packaged APK (`aapt2 dump xmltree` incl. compiled `backup_rules.xml` & `data_extraction_rules.xml`) + `MergedManifestSecurityContractTest` (incl. 8 negative fixtures); runtime OS/OEM backup enforcement on untested Android versions `NOT RUN` |
 | A-007 | Minimal Compose UI foundation (`FoundationScreen`, Material3 theming, WCAG AA contrast, Edge-to-Edge insets, scroll) | `PARTIAL` | SRC + `ResourceAndThemeContractTest` (WCAG AA contrast PASS); prior pre-correction APK launch reported on HONOR JSN-L22 API 29; rebuilt corrected APK device smoke `BLOCKED` / `NOT RUN`; TalkBack/RTL/font-scale/orientation `NOT RUN` |
 | A-008 | Physical device smoke on authorized USB device | `PARTIAL` | Mission 03 executor-reported smoke on HONOR JSN-L22 API 29 (`5D1E197F...`; raw logs unrecovered; orientation `NOT QUALIFIED`; rotation settings modified outside scope, originals `UNKNOWN`); Mission 04 rebuilt corrected APK (`00B3D3A4...`) smoke **`BLOCKED` / `NOT RUN`** (no USB device attached) |
 | A-009 | Provisional application identifier `com.superpowercalculator.app` | `VERIFIED` | ADR-0018, `BuildConfigContractTest`, merged debug/release & packaged APK manifests (provisional pending Director ratification) |
 | A-010 | Rebuilt corrected debug APK artifact (`8,709,870` B, SHA-256 `00B3D3A41F8CAD877B36D2B74C08B2F7A8991B3588B322F41617BFABE0F5E7DA`) | `VERIFIED` | Explicit `apksigner verify --verbose --print-certs` exit `0` (APK Signature Scheme v2, `CN=Android Debug` RSA-2048); **debug signing only** (release signing & AAB `NOT RUN`) |
+
+### 2.3 P03 Exact Kernel Capabilities (Mission 06)
+
+Host-JVM library behaviour only. **None of these is reachable from the app**, and independent acceptance is pending. Evidence: `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06-REPORT.md`; semantics: `docs/mathematics/ENGINE_CONTRACT.md` §12.
+
+| ID | Capability | Status | Primary evidence & explicit limitations |
+|---|---|---|---|
+| K-001 | Exact integer and rational arithmetic (`+ − × ÷`, integer powers), exact decimal literals, exact decimal rendering when it terminates | `VERIFIED` | Unit, property and differential tests; no approximate arithmetic, no functions; components capped at 8192 bits |
+| K-002 | Lexer and parser for grammar `P03-EBNF-1` with source spans and diagnostics | `VERIFIED` | Unit, adversarial and seeded robustness tests; no coverage-guided fuzzing; no functions, constants, implicit multiplication or scientific notation |
+| K-003 | Resource budgets, cancellation and deadline | `VERIFIED` | Boundary tests with lowered budgets and an injected clock; JVM `Error`s are not caught; no memory ceiling; Android runtime `NOT RUN` |
+| K-004 | Runtime verification record for each result | `VERIFIED` | Mismatch, required-check and budget tests; shares the parsed tree and `BigInteger` with the evaluator; not a proof |
+| K-005 | Execution trace of rule-linked steps | `VERIFIED` | Trace fidelity and budget tests; data only, no explanation text or UI |
+
+Sections 2.1 and 2.2 below and above are otherwise as recorded by earlier missions.
 
 ### 2.2 Legacy Web Prototype + Python Script Features (Unchanged from P00/P01)
 
@@ -524,8 +538,8 @@ All entries below are **PLANNED** roadmap capabilities or **UNSUPPORTED** in eve
 
 | ID | Capability | Current status | Target phase | Notes / truth constraint |
 |---|---|---|---|---|
-| F-101 | Full expression parser, AST, parentheses, precedence | PLANNED | P03 | Currently unsupported and falsely advertised in shortcuts modal |
-| F-102 | Exact integer/rational/decimal arithmetic; fractions; multiple result representations | PLANNED | P03–P04 | Legacy is binary double only |
+| F-101 | Full expression parser, AST, parentheses, precedence | PARTIAL (kernel only, K-002) | P03–P04 | Not reachable from the app. In the legacy prototype it is unsupported and falsely advertised in the shortcuts modal |
+| F-102 | Exact integer/rational/decimal arithmetic; fractions; multiple result representations | PARTIAL (kernel only, K-001) | P03–P04 | Not reachable from the app. Legacy is binary double only |
 | F-103 | Arbitrary-precision arithmetic & precision controls | PLANNED | P03/P05 | No High-precision library selected/licensed yet |
 | F-104 | Scientific functions complete (inverse/hyperbolic, RAD/GRAD control, domain/branch semantics) | PLANNED | P04–P05 | Legacy partial and inaccurate at special angles |
 | F-105 | Complex numbers | PLANNED | P05 | None exists |
@@ -543,12 +557,23 @@ All entries below are **PLANNED** roadmap capabilities or **UNSUPPORTED** in eve
 | F-117 | Scientific notebook, reproducible records, Sliders/What-If, export/import | PLANNED | P10 | None exists |
 | F-118 | Local educational explanations, step-by-step traces, error localization, multi-method solver | PLANNED | P06/P10/P11 | No fake AI/steps; traces only from real engine rules |
 | F-119 | Camera/handwriting math recognition (local-only) | PLANNED | P11 | License/privacy feasibility unresolved; no paid OCR/AI APIs |
-| F-120 | Calculation Passport, verification engine, multi-method verification, provenance UI | PLANNED | P03/P10/P12 | Verification labels only when real checks exist |
+| F-120 | Calculation Passport, verification engine, multi-method verification, provenance UI | PLANNED | P03/P10/P12 | Verification labels only when real checks exist; the kernel record (K-004) has no UI and no passport |
 | F-121 | Modes (Everyday/Scientific/Professional/Research/Learning/Programmer/Lab/Notebook) | PLANNED | P04+ | Modes expose only implemented capabilities |
-| F-122 | Android native app, themes (light/dark/AMOLED), tablets/foldables, accessibility, i18n (English/Arabic RTL) | PLANNED | P02–P04, P13 | No Android code exists; legacy lacks i18n |
+| F-122 | Android native app, themes (light/dark/AMOLED), tablets/foldables, accessibility, i18n (English/Arabic RTL) | PLANNED | P02–P04, P13 | Only the P02 foundation screen exists; legacy lacks i18n |
 | F-123 | Offline local scientific intelligence (no paid AI) | PLANNED | P10–P11 | Deterministic local parsing/explanation only; no generative fake AI |
 | F-124 | Scientific Dependency Graph, Reverse Physics Solver, Proof-Carrying Solutions | PLANNED | P08/P10 | Differentiators proposed; only claim what is implemented and verified |
 | F-125 | Currency conversion | PLANNED (deferred) | Post-P08 if approved | Never stale/unverified data as live rates; no paid API |
+
+### 4.0 Deferred Out of P03 (Mission 06)
+
+| ID | Capability | Current status | Target phase | Notes / truth constraint |
+|---|---|---|---|---|
+| F-141 | Arabic-Indic digit input | PLANNED | P04 | Currently rejected with a source span |
+| F-142 | Named constants, functions, angle modes | PLANNED | P05 | A call shape is reported `UNSUPPORTED` today |
+| F-143 | Approximate-value entry point and numeric engine | PLANNED | P05 | The approximate result type is declared and never produced |
+| F-144 | Scientific notation | PLANNED | P05 | Currently rejected |
+| F-145 | Implicit multiplication | PLANNED | P05 | Currently rejected; needs a new grammar version |
+| F-146 | n-ary syntax tree | PLANNED | P06 | Only if symbolic work shows it is useful |
 
 ### 4.1 Planned Tutor, Educational, and Adaptive Capability Expansion (P01 — refines F-118/F-121/F-123)
 
@@ -578,6 +603,6 @@ All entries below are **PLANNED only** (docs/architecture/roadmap), **not implem
 
 - Every existing visible control was mapped: function bar (12 controls: sin, cos, tan, log, ln, sqrt, pow, factorial, pi, e, percent, backspace) and keypad (40 controls incl. digits, operators, memory, AC/CE, backspace, equals, scientific shortcuts). All are accounted for in F-001–F-032; the only user-visible controls lacking a distinct working behavior are the advertised keyboard shortcuts documented in F-016/F-017.
 - P01 added F-126–F-140 as planned Tutor/educational/adaptive capabilities only. They refine F-118/F-121/F-123 and have **no implementation, controls, assets, or runtime evidence**. Legacy F-001–F-032 statuses are unchanged because the four legacy files were preserved untouched.
-- No feature is classified `VERIFIED` except the negative security property F-031 (no dynamic code execution in inspected files).
+- No legacy or roadmap feature is classified `VERIFIED` except the negative security property F-031 (no dynamic code execution in inspected files). Foundation (A-) and kernel (K-) entries are library or build evidence, not product features.
 - Harness evidence validates JavaScript logic in Node `vm` with stub DOM; browser DOM/CSS/clipboard/font/dialog behavior and all TalkBack/device testing remain `NOT RUN`.
 - Update rule: any status change requires added evidence in `docs/quality/VERIFICATION_STANDARD.md` or its successor test records and an update to this registry + continuity document. Planned entries never become `VERIFIED` through documentation, compilation, or a passing mock test.

@@ -1,6 +1,6 @@
 # SUPERPOWER CALCULATOR
 
-**Status:** P02 native Android foundation and bounded Mission 05 USB smoke accepted by Architecture Authority for internal development only, pending Director ratification. Pre-build security/storage gates remain mandatory; release NO-GO. **No calculator product features implemented.**
+**Status:** P02 native Android foundation and bounded Mission 05 USB smoke accepted by Architecture Authority for internal development only, pending Director ratification. Pre-build security/storage gates remain mandatory; release NO-GO. The P03 exact-arithmetic kernel was added under Mission 06 (independent acceptance pending). **The app exposes no calculator features.**
 **Canonical workspace:** `D:\Job\calculator` · **Canonical branch:** `main` · **Repository visibility:** private
 
 > ## Legacy prototype warning
@@ -14,9 +14,9 @@ The project working identity is **SUPERPOWER CALCULATOR**: *Calculate. Understan
 |---|---|
 | Original prototype | Preserved untouched at repository root; SHA-256 identities recorded in `docs/continuity/CALCULATOR_CONTINUE_CHAT.md` |
 | Android app / Gradle build | **Minimal native `:app` module present** — Kotlin, Jetpack Compose, Gradle Kotlin DSL, Gradle 8.9 wrapper, AGP 8.7.3, compileSdk 35, targetSdk 35, minSdk 24; fresh offline clean debug build (`60/60` tasks executed) and `apksigner` v2 debug verification PASS; physical device smoke of rebuilt corrected APK `NOT RUN / BLOCKED` (no USB phone connected during Mission 04; prior pre-correction APK smoke reported on HONOR JSN-L22 API 29) |
-| Mathematical kernel | Not implemented; contract proposed in `docs/mathematics/ENGINE_CONTRACT.md` |
+| Mathematical kernel | Exact rational arithmetic only, in `:math:contracts`, `:math:parser`, `:math:engine-exact` (`P03-EBNF-1`, `P03-EXACT-1`); JVM-tested, not used by the app. No functions, constants or approximate arithmetic. See `docs/mathematics/ENGINE_CONTRACT.md` §12 |
 | Product features | None implemented beyond the unqualified legacy prototype; roadmap capabilities are `PLANNED`/`UNSUPPORTED` |
-| Automated test suite | **23 JVM tests passing (0 failed, 0 skipped)** — BuildConfig contract (3), Source Manifest contract (3), Resource/Theme & 9-domain Backup contract (7), Effective Merged Debug/Release Manifest Security Allowlist & Negative Fixtures (10) |
+| Automated test suite | **696 math-kernel cases** (contracts 62, parser 101, engine 533) and **23 app tests in each of the debug and release variants** passing, 0 failed, 0 skipped (Mission 06). App: BuildConfig (3), Source Manifest (3), Resource/Theme & Backup (7), Merged Manifest allowlist and negative fixtures (10) |
 | CI | Local-first; no workflow files; GitHub Actions disabled at repository level (`enabled: false`, 0 workflows, 0 runs — re-verified in Mission 04) |
 | Dependencies | **Pinned, locked; 598/598 upstream-verified (354 components)** — 328 upstream SHA-256, 21 cryptographic PGP `VALIDSIG` (including all 8 Kotlin 1.9.20 artifacts), 249 upstream SHA-1 + local SHA-256; 81/81 shipped runtime components declare Apache-2.0 with 0 OSV advisories; 16 build-tool-only OSV advisories tracked for future upgrade; Gradle `<verify-signatures>` remains `false` offline |
 | Cost | Zero added developer expenditure; paid services, billing, and cloud infrastructure are prohibited |
@@ -31,7 +31,7 @@ The project working identity is **SUPERPOWER CALCULATOR**: *Calculate. Understan
 - **Verification:** Fresh clean offline build (`:app:clean :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` with invocation-scoped `-I` `Cleanup.DISABLED`) — `BUILD SUCCESSFUL` (`60/60` tasks executed); 23/23 JVM tests passed; lint 0 errors, 2 warnings (`OldTargetApi`, `MissingApplicationIcon`). Rebuilt debug APK: `app/build/outputs/apk/debug/app-debug.apk` (`8,709,870` bytes, SHA-256 `00B3D3A41F8CAD877B36D2B74C08B2F7A8991B3588B322F41617BFABE0F5E7DA`).
 - **Physical device status:** Prior pre-correction APK (`5D1E197F...`) smoke was reported on HONOR JSN-L22 (API 29) in Mission 03 with out-of-scope rotation setting changes (original values `UNKNOWN`; orientation `NOT QUALIFIED`). During Mission 04, no authorized USB phone was attached (`adb devices -l` empty), so smoke requalification of the rebuilt corrected debug APK (`00B3D3A4...`) is **`BLOCKED` / `NOT RUN`**.
 
-**Next gate:** Director authorization for bounded P03 mathematical kernel and pre-build risk/storage checks. Mission 05 physical USB smoke is closed. See continuity `CURRENT RESUME HERE`.
+**Next gate:** independent review of Mission 06 (P03 kernel) before any P04 work. See continuity `CURRENT RESUME HERE`.
 
 ## Binding governance
 

@@ -191,6 +191,21 @@ Environment: Windows workspace `D:\Job\calculator`; PowerShell; Git 2.54.0.windo
 
 ---
 
+## 5.5 Mission CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06 (P03) Verification Log (2026-12-19)
+
+Environment: Windows 11, Temurin JDK 17.0.18, pinned Gradle 8.9 wrapper, Kotlin 2.1.0, JUnit 4.13.2, CPython 3.15.2 (oracle generation). Every Gradle run used `--offline --no-daemon --no-build-cache --no-configuration-cache --dependency-verification=strict -Pkotlin.incremental=false`. Full detail and limits: `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06-REPORT.md`.
+
+| # | Check | Result |
+|---|---|---|
+| M06-01 | `--rerun-tasks` of the three `:math:*` test tasks and both app unit-test variants, 18:18:40Z–18:19:14Z | `PASS` — exit 0; 696 math cases (contracts 62, parser 101, engine 533), 23 app cases per variant; 0 failed, 0 skipped |
+| M06-02 | 21 mission category floors (465 distinct cases) | `PASS` — every floor met |
+| M06-03 | Ten single-fault sensitivity runs on mission-owned source | 9 detected on first run; the power-size prediction fault was not, a test was added and it then failed against that fault. Sources restored and hash-checked |
+| M06-04 | Host-JVM latency and allocation baseline | Recorded in the report; no thresholds; says nothing about Android |
+| M06-05 | `:app:lintDebug` under the same flags, 18:11:31Z–18:11:57Z | `PASS` — exit 0; 0 errors, 2 warnings (`OldTargetApi`, `MissingApplicationIcon`), as in Mission 04 |
+| M06-06 | Android device, emulator, APK | `NOT RUN` — outside this mission; no new APK |
+
+---
+
 ## 6. Required Evidence Per Future Feature
 
 Before marking any Android feature `VERIFIED`, the record must include:

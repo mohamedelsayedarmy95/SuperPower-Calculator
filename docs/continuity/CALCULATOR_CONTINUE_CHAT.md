@@ -531,7 +531,7 @@ Architecture Authority verified the prior launch HEAD `53c24badd8aab5e4474839825
 
 ---
 
-## CURRENT RESUME HERE
+## Resume checkpoint after Mission 05 (superseded by Mission 06; kept as history)
 
 - **Last executed mission:** **`CAL-SOVEREIGN-ANDROID-FOUNDATION-DEVICE-SMOKE-05` (P02 Device Smoke Closure)**. **Verdict:** **`COMPLETE`** — physical USB device smoke of the rebuilt corrected debug APK (`00B3D3A4...`) executed successfully on the authorized HONOR JSN-L22 phone (serial `<USB_SERIAL_REDACTED>`, Android 10, API 29, arm64-v8a). All smoke checks passed: install (`adb install -r` without clearing data), launch, foreground `RESUMED` verification, Compose UI rendering (`ComposeView` + "SuperPower Calculator" TextView), background/resume cycle, package-specific logcat crash check (zero CRASH/FATAL). `M04-BLK-01` **RESOLVED**. Director acceptance of P02 and P03 authorization remain separate.
 - **Guarded synchronization checkpoint:** Fast-forwarded cleanly from `09667dd420aa69852ad6aed89b912d8b6e06ad05` to GPT-6.2's approved checkpoint `00291f2fbf2c2bab5cd097033f61c6309275cb5a` (tree `24e759854b1073708946746299c25a5a285c37b1`, incorporating `build: preserve invocation-scoped cache protection and review checkpoint`). Four legacy files preserved byte-identical (`app.js`, `index.html`, `styles.css`, `Untitled-1.py` — SHA-256 §D.1).
@@ -547,3 +547,26 @@ Architecture Authority verified the prior launch HEAD `53c24badd8aab5e4474839825
 - **Exact next proposed mission (NOT AUTHORIZED until Director launch):** CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06 — P03, prelaunch-corrected repository execution order v3.0.1 at `docs/missions/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06.md`; Sonnet 5.5 High Effort. Sync to exact v3.0.1 publication SHA/tree from Director handoff, read order and mandatory context, then pass pre-build security/storage gates. Execute bounded P03 only; no P04.
 - **Required files for next engineer to read first:** `docs/missions/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06.md`, `docs/reports/MISSION-06-PRELAUNCH-READINESS.md`, `AGENTS.md`, `docs/continuity/CALCULATOR_CONTINUE_CHAT.md` (this file), `docs/reports/CAL-SOVEREIGN-ANDROID-FOUNDATION-DEVICE-SMOKE-05-REPORT.md`, `docs/reports/CAL-SOVEREIGN-ANDROID-FOUNDATION-CLOSURE-04-REPORT.md`, `docs/reports/CAL-SOVEREIGN-ANDROID-FOUNDATION-03-REPORT.md`, `docs/governance/STORAGE_AND_TOOLCHAIN_POLICY.md`, `docs/quality/PHYSICAL_DEVICE_TESTING_POLICY.md`, `docs/security/SECURITY_BASELINE.md`, `docs/release/RELEASE_GATES.md`.
 - **Explicitly prohibited for next mission:** starting P03 without explicit authorization; modifying device system settings (`accelerometer_rotation`, `user_rotation`, developer options); installing/running emulators or downloading system images/dependencies without approval; force push/history rewrite/destructive reset/clean/automatic stash; modifying legacy files; enabling CI/GitHub Actions; committing secrets/APKs/logs/tmp; promoting `NOT RUN`/`BLOCKED` to `PASS`.
+
+---
+
+## Mission 06 — P03 exact mathematical kernel execution (2026-12-19)
+
+The Director authorised Mission 06 v3.0.1 and ratified D-01–D-53. It was executed as written, from a guarded fast-forward to `4b1a41d1e7359149fda59c891dd9cab63aa1a6c1`. **Executor verdict: `COMPLETE`. Independent acceptance: PENDING.** Full record: `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06-REPORT.md`.
+
+Delivered: `:math:contracts`, `:math:parser`, `:math:engine-exact` — canonical exact rationals, grammar `P03-EBNF-1`, bounded iterative parsing and evaluation, a second-implementation verification of every operation, and a trace built from executed steps. No calculator UI and no app runtime change. Modules were built test-first; some later guard tests were not (report item 2).
+
+## CURRENT RESUME HERE
+
+- **Last executed mission:** `CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06` (P03), executor verdict `COMPLETE`, not yet independently accepted.
+- **Last verified Git state:** last implementation commit `001ec0eed915cbc54184cef492d19c0d3a7e94cb`, tree `92cf37db8663ef9e34ff2308bdccc13da681acdb`; remote before publication `4b1a41d1e7359149fda59c891dd9cab63aa1a6c1`, tree `77a4e3fa9913c79937c075e5037654bcfccb8aee`. The documentation commit holding this text follows; take the final HEAD from the handoff and verify it with `git ls-remote`.
+- **Source status:** exact kernel on the JVM only. `:app` does not depend on it; the app still shows the P02 foundation screen. Versions `P03-EBNF-1`, `P03-EXACT-1`, `P03-CONTRACT-1`. Legacy files unchanged.
+- **Test evidence:** 2026-12-19T18:18:40Z–18:19:14Z, exit 0: 696 math cases (contracts 62, parser 101, engine 533) and 23 app cases per variant, 0 failed, 0 skipped; `:app:lintDebug` 0 errors, 2 warnings. Physical-device runtime, APK rebuild and coverage-guided fuzzing: `NOT RUN`.
+- **Build flags (mandatory):** `--offline --no-daemon --no-build-cache --no-configuration-cache --dependency-verification=strict -I gradle/no-cache-cleanup.init.gradle.kts`, plus the Mission 06 observer and project-local temp directory (report items 4 and 5).
+- **Risk disposition:** CVE-2026-53914 — `BOUNDED_OFFLINE_ACCEPT` for **Mission 06 only**; KGP 2.1.0 retained; **any later build needs a new Director disposition**; patch/release gate `OPEN`. The other build-tool advisories are recorded in the dependency register; release gates remain open.
+- **Decisions needed:** (O-1) Constitution rule 23 asks for memory and concurrency budgets that the ratified order does not define; (O-2) whether seeded random input satisfies the P03 "parser fuzz" gate or coverage-guided fuzzing is required.
+- **Carried blockers:** `M04-BLK-02` (original device rotation settings `UNKNOWN`); `M04-BLK-03` (API 36 toolchain, build-tool advisories, Gradle signature verification); `applicationId` still recorded as provisional (ADR-0018).
+- **Cost and storage:** no spend, download, emulator or CI. C: 13,855,432,704 → 11,907,137,536 B free (mostly unattributed); D: 96,458,358,784 → 96,428,142,592 B free; Gradle cache +4,952,145 B. Actions disabled, 0 workflows, 0 runs (17:55Z).
+- **Next proposed mission (NOT AUTHORIZED):** `CAL-SOVEREIGN-EVERYDAY-CALCULATOR-07` — P04 first slice: expression entry and keypad over `ExactEngine`, typed results and diagnostics, off-main-thread evaluation with cancellation, TalkBack semantics, physical-device smoke. Needs independent acceptance of Mission 06, a ruling on O-1, the P04 roadmap prerequisites and Director authorisation.
+- **Read first:** `AGENTS.md`, this file, the Mission 06 report, `docs/mathematics/ENGINE_CONTRACT.md` §12, `docs/roadmap/MASTER_ROADMAP.md` (P04), `docs/quality/PHYSICAL_DEVICE_TESTING_POLICY.md`, `docs/security/SECURITY_BASELINE.md`, `docs/release/RELEASE_GATES.md`.
+- **Prohibited:** starting P04 without authorisation; building without the flags and a CVE disposition; dependency or toolchain downloads without approval; emulators or system images; device-setting changes; force push, history rewrite, destructive reset/clean or automatic stash; editing legacy files or the mission order; enabling CI; committing secrets, APKs, logs or `tmp/`; promoting `NOT RUN` or `BLOCKED` to `PASS`.

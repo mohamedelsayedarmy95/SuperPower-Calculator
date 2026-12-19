@@ -3,7 +3,7 @@
 **Document ID:** ARCH-MASTER-001  
 **Mission:** CAL-SOVEREIGN-FOUNDATION-01; consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01); **P02 foundation executed under CAL-SOVEREIGN-ANDROID-FOUNDATION-03**  
 **Date:** 2026-12-19  
-**Status:** **P02 FOUNDATION EXECUTED** — Minimal native Android `:app` module verified (offline build, physical device smoke). Remaining architecture remains PROPOSED TARGET for subsequent technical qualification. No product features implemented.  
+**Status:** **P02 FOUNDATION EXECUTED** — Minimal native Android `:app` module verified (offline build, physical device smoke). Remaining architecture remains PROPOSED TARGET for subsequent technical qualification. **P03 exact kernel added under Mission 06** (`:math:contracts`, `:math:parser`, `:math:engine-exact`; executor evidence, independent acceptance pending). The app does not use it yet; no product feature is exposed.  
 **Authorities:** Project Director (product and final decision), GPT-6.2 (Architecture Authority / independent review)  
 **Product identity:** SUPERPOWER CALCULATOR — “Calculate. Understand. Learn. Teach. Discover.”  
 **Implementing agent of record for this document:** DeepSeek (OpenCode)
@@ -91,18 +91,18 @@ No server component exists. No cloud database, sync service, AI API, or paid API
 
 ---
 
-## 5. Proposed Module Catalog (P02 `:app` Created)
+## 5. Proposed Module Catalog (P02 `:app` and P03 Kernel Created)
 
-Names are provisional pending Architecture Authority approval. The `:app` module has been created and verified in P02; all other items remain plans, not existing directories.
+Names are provisional pending Architecture Authority approval. The `:app` module was created in P02 and the three `:math:*` kernel modules marked CREATED in P03; all other items remain plans, not existing directories.
 
 | Proposed module | Type | Responsibility | When justified | Status |
 |---|---|---|---|---|
 | `:app` | Android application | DI wiring, navigation host, application lifecycle, single Activity, theme host | P02 | **CREATED & VERIFIED** (CAL-SOVEREIGN-ANDROID-FOUNDATION-03) |
 | `:core:designsystem` | Android library | Compose tokens (color/type/spacing/shape), theme (light/dark/AMOLED), reusable accessible controls, previews | P04 (earliest P02 if needed) | PLANNED |
 | `:core:model` | Pure Kotlin | Shared immutable domain value types (Expression, ScalarValue, ResultEnvelope, Diagnostic, Assumptions, Unit, Precision) if not kept in contracts | P03 |
-| `:math:contracts` | Pure Kotlin/JVM | Stable interfaces: parser, evaluator, engine, result states, error taxonomy, budget/cancellation contract, verification/provenance, engine capability descriptors | P03 |
-| `:math:parser` | Pure Kotlin/JVM | Input normalization (Unicode operators, locale decimal separators per config), lexer, Pratt/precedence-climbing parser, versioned AST, depth/size limits, diagnostics with source spans | P03 |
-| `:math:engine-exact` | Pure Kotlin/JVM | Exact integer/rational arithmetic and decimal representation policy behind contracts | P03–P04 |
+| `:math:contracts` | Pure Kotlin/JVM | Canonical `Rational`, exact values, result states, error taxonomy, budget/cancellation contract, verification and trace types. Engine capability descriptors are not built | P03 | **CREATED** (Mission 06) |
+| `:math:parser` | Pure Kotlin/JVM | Lexer with three operator aliases, iterative shunting-yard parser, versioned AST, depth/size limits, diagnostics with source spans. Locale decimal separators are deferred | P03 | **CREATED** (Mission 06) |
+| `:math:engine-exact` | Pure Kotlin/JVM | Exact rational arithmetic, exact decimal rendering, independent verification and trace assembly behind contracts | P03–P04 | **CREATED** (Mission 06) |
 | `:math:engine-numeric` | Pure Kotlin/JVM | Approximate numeric functions (roots, exp/log, trig with domain/branch policy), precision/rounding rules | P04–P05 |
 | `:math:verify` | Pure Kotlin/JVM | Independent-check strategies allowed by phase (interval/residual checks, exact cross-checks), explicit verification status; never mislabels numeric evidence as proof | P03+ |
 | `:math:algebra` / `:math:calculus` / `:math:solvers` | Pure Kotlin/JVM | Symbolic manipulation, differentiation, integration, equation solving, systems — split only when code justifies | P06+ |
@@ -129,7 +129,7 @@ The normative contract is `docs/mathematics/ENGINE_CONTRACT.md`. Summary:
 Input text (already bounded)
   → Normalization (Unicode, locale, whitespace; pure, logged in trace)
   → Lexing (tokens with spans; rejects illegal code-like constructs)
-  → Parsing (bounded recursion; AST with source spans; grammar version)
+  → Parsing (bounded depth and size; AST with source spans; grammar version)
   → Semantic Validation (symbols, arity, known operators/functions, unit syntax)
   → Domain & Assumption Validation (real/complex mode, angle mode, non-zero denominators, branch ranges)
   → Resource Budget Validation (size, depth, precision, iterations, deadline, cancellation)
@@ -140,6 +140,8 @@ Input text (already bounded)
   → Structured Result (state, value or symbolic form, assumptions, units, precision, provenance, diagnostics)
   → Presentation (formatting only; locale/RTL-aware; no state mutation of numeric value)
 ```
+
+P03 implements the parts of this pipeline that exact arithmetic needs: there is no separate normalisation, domain-and-assumption or engine-selection stage, and there is one engine. `docs/mathematics/ENGINE_CONTRACT.md` §12 records what is built.
 
 Engine selection must never silently downgrade correctness expectations: if an exact engine is required by user mode but unavailable, return `UNSUPPORTED` or `APPROXIMATE` explicitly rather than an unlabeled float. `INCONCLUSIVE` is distinct from `NO_SOLUTION`.
 

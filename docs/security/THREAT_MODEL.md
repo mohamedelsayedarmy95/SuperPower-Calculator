@@ -118,7 +118,7 @@ Severity reflects potential impact and realistic exploitability in the product c
 ## 4. Required Controls (Design Requirements)
 
 ### 4.1 Input, parser, and computation
-- Strict input size limits at UI/platform boundary AND in parser (defense in depth). Proposed initial ceilings for P03 (to be finalized with benchmarks): input text ≤ 4,096 code points for keypad/expression bar, AST depth ≤ 128, tokens ≤ 2,048, precision ≤ documented maximum per engine, wall-clock deadline ≤ e.g. 2–5 s default for interactive computation with cancellable extension. These numbers are **proposals**, not implemented limits.
+- Strict input size limits at UI/platform boundary AND in parser (defense in depth). Proposed initial ceilings for P03 (to be finalized with benchmarks): input text ≤ 4,096 code points for keypad/expression bar, AST depth ≤ 128, tokens ≤ 2,048, precision ≤ documented maximum per engine, wall-clock deadline ≤ e.g. 2–5 s default for interactive computation with cancellable extension. These numbers are **proposals**, not implemented limits. The P03 kernel's implemented limits are in `docs/mathematics/ENGINE_CONTRACT.md` §12.4; its tree-depth limit is 4,096 with iterative traversal, not the 128 proposed here (decision D-03).
 - No `eval`/`Function`/dynamic classloading/script engines for expressions.
 - Parser produces spans for diagnostics; never logs raw secrets.
 - Engines pure, deterministic, budget-aware; result states structured per `ENGINE_CONTRACT.md`.

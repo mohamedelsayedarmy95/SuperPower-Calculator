@@ -2,7 +2,7 @@
 
 **Document ID:** MATH-STD-001  
 **Mission:** CAL-SOVEREIGN-FOUNDATION-01; educational/adaptive correctness consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
-**Status:** Normative standard; no scientific engine is implemented yet.  
+**Status:** Normative standard. No scientific engine exists; the P03 exact-arithmetic kernel (Mission 06) is the only implemented computation and is not yet used by the app.  
 **Scope:** Every computation, transformation, display, explanation, and verification claim in the Android product, and the disposition of the legacy web prototype. Related: `ENGINE_CONTRACT.md` §7.1, `docs/architecture/INTELLIGENT_TUTOR_ARCHITECTURE.md`, `docs/architecture/ADAPTIVE_EXPERIENCE_ARCHITECTURE.md`.
 
 ---
@@ -120,6 +120,12 @@ Mathematical verification has levels; the result provenance must state which was
 **Prohibited:** calling a numeric residual "proof"; calling self-generated expected values "independent verification"; badging results "Verified" when only unit tests passed on a subset; using the same flawed algorithm as both implementation and oracle.
 
 **Current legacy prototype verification status:** `FAIL` for scientific correctness. Only a small set of arithmetic happy paths works (`2 + 3 = 5`, `0.1 + 0.2 = 0.3` after display rounding, `sin 30° = 0.5`, etc.); chained operations, constants in expressions, percent, special angles, and keyboard input have confirmed defects (see audit T1–T34).
+
+---
+
+### 5.0 What `VERIFIED_EXACT` means in the P03 kernel
+
+Each node's value is restated by a second route (unreduced integer equations checked by cross-multiplication; JDK exponentiation for powers) and the published value is checked for canonical form. It is the "exact cross-engine check" level above, with limited independence: both routes read the same parsed tree and use `BigInteger`. The development-time differential oracle is Python's `fractions` module, which reduces by GCD as the engine does. Neither is a formal proof. Coverage by operation: `ENGINE_CONTRACT.md` §12.6.
 
 ---
 

@@ -2,7 +2,7 @@
 
 **Document ID:** MATH-CONTRACT-001  
 **Mission:** CAL-SOVEREIGN-FOUNDATION-01; educational extension consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
-**Status:** PROPOSED SPECIFICATION — no code exists yet. Normative for P03+ implementations; educational trace extension is phase-gated P06/P10.  
+**Status:** Specification, partly implemented. The P03 exact kernel (Mission 06) implements the subset recorded in §12; every other capability here remains proposed. Normative for P03+ implementations; educational trace extension is phase-gated P06/P10.  
 **Module boundary target:** pure Kotlin/JVM (`:math:contracts`, `:math:parser`, engines, planned `:education:contracts`/`:education:explain`); zero imports from `android.*`, Compose, or persistence frameworks.  
 **Related:** `MATHEMATICAL_CORRECTNESS_STANDARD.md`, `docs/architecture/INTELLIGENT_TUTOR_ARCHITECTURE.md`, `docs/architecture/ADAPTIVE_EXPERIENCE_ARCHITECTURE.md`.
 
@@ -89,6 +89,8 @@ Exactly the controlled result states (additional internal subtypes allowed, wire
 ---
 
 ## 4. Conceptual Kotlin/JVM Interfaces (Specification Only — Not Compiled)
+
+This sketch predates the implementation. The compiled P03 types differ (§12.5) and are authoritative for what exists.
 
 ```kotlin
 // Package placeholder: proposed, not created.
@@ -182,7 +184,7 @@ Serialization/wire schema for notebook/replay is a separate versioned DTO layer 
 
 ## 5. Math Input Language Contract (Initial Scope Proposal)
 
-To keep P03 bounded while allowing growth:
+To keep P03 bounded while allowing growth (the grammar P03 actually accepts is §12.2; named constants, function calls and angle modes are deferred):
 
 - **P03 grammar target:** decimal/integer literals, `+ − × ÷ ^` with documented precedence and right-associative exponentiation, unary minus with explicit precedence rule, parentheses, named constants (`π`, `e`) treated by exact/symbolic policy, function calls with validated arity, degree/radian/gradian mode attached to trig semantics, implicit multiplication only if specified and tested (otherwise require explicit `×` with a diagnostic).
 - **Explicitly deferred:** assignment/variables persistence (P04), symbolic calculus/solvers (P06), matrices/vectors (P08), unit annotations (P08), programmer bases/bitwise (P09), custom user functions (later approval).
@@ -265,6 +267,7 @@ Proposed categories (P03 finalizes exact strings):
 - Math: `DIVISION_BY_ZERO`, `DOMAIN_OUT_OF_RANGE`, `SINGULARITY`, `DIMENSION_MISMATCH`, `INDETERMINATE_FORM`, `OVERFLOW`, `UNDERFLOW`, `NO_CONVERGENCE`, `NO_SOLUTION_PROVEN`, `INFINITE_SOLUTIONS`
 - Resource/control: `BUDGET_INPUT`, `BUDGET_DEPTH`, `BUDGET_PRECISION`, `BUDGET_ITERATIONS`, `BUDGET_TIME`, `BUDGET_MEMORY`, `BUDGET_CONCURRENCY`, `CANCELLED`
 - System: `INTERNAL_ERROR`, `PERSISTENCE_INVALID`, `IMPORT_INVALID`, `UNSUPPORTED_PLATFORM_STATE`
+- Added by P03: `VERIFICATION` (a check did not run or could not conclude) and `TRACE` (no solution steps)
 
 Each diagnostic has a stable code, severity, optional span, and localization arguments. Messages never include secrets or raw stack traces shown to users.
 
@@ -295,3 +298,123 @@ Each diagnostic has a stable code, severity, optional span, and localization arg
 5. Storage wire schema for exact rationals/symbolic expressions.
 6. Mandatory verification level per feature and how `VERIFIED` badges may be shown without overclaiming.
 7. Educational specification items pending P06/P10: exact `DerivationStep` schema beyond the §7.1 envelope, rule-ID registry, localization content model, strategy/classification taxonomy, and practice/exam generator contracts (also see `ARCHITECTURE_DECISIONS.md` open questions 9–12). None are implemented or authorized by P01.
+
+---
+
+## 12. P03 Implementation Record (`P03-EBNF-1`, `P03-EXACT-1`, `P03-CONTRACT-1`)
+
+This section records what Mission 06 built. Where an earlier section is broader, the broader text remains a proposal. A change to accepted input, to a computed value or disposition, or to a result type increments the matching identifier.
+
+### 12.1 Modules and entry point
+
+| Module | Contents | Depends on |
+|---|---|---|
+| `:math:contracts` | `Rational`, exact values, result types and states, diagnostics, budgets, invocation context, verification and trace types | Kotlin stdlib |
+| `:math:parser` | lexer, shunting-yard tree builder, immutable `Expr` tree with source spans | `:math:contracts` |
+| `:math:engine-exact` | evaluation, independent verification, rendering, trace assembly | `:math:contracts`, `:math:parser` |
+
+`ExactEngine.evaluate(ComputationRequest): MathResult` is the only computation path. The pipeline is parse, evaluate, verify, render, trace, completion check. It reads no storage, network or Android API and holds no mutable state between calls.
+
+### 12.2 Grammar `P03-EBNF-1`
+
+```
+expr       ::= add_expr
+add_expr   ::= mul_expr (('+' | '-') mul_expr)*
+mul_expr   ::= unary_expr (('*' | '/') unary_expr)*
+unary_expr ::= ('+' | '-') unary_expr | power_expr
+power_expr ::= atom ('^' unary_expr)?
+atom       ::= INTEGER | DECIMAL | '(' expr ')'
+INTEGER    ::= [0-9]+
+DECIMAL    ::= [0-9]+ '.' [0-9]+
+```
+
+- `^` is right-associative and binds tighter than a prefix sign: `2^3^2` is 512, `-2^2` is −4, `(-2)^2` is 4, `2^-3` is 1/8.
+- Whitespace is U+0009–U+000D and U+0020 only. The only non-ASCII input accepted is three operator aliases: `−` (U+2212), `×` (U+00D7), `÷` (U+00F7). No Unicode normalisation is applied.
+- No implicit multiplication, scientific notation, grouping separators, names, constants or functions. A decimal needs digits on both sides of the point.
+- Spans are half-open UTF-16 ranges into the raw input with 1-based line and column; CR LF is one line break and tabs are not expanded. Parentheses are recorded on the node they enclose and are not nodes.
+- A name followed by `(` is `SEM_UNKNOWN_FUNCTION` (`UNSUPPORTED`); a name otherwise is `LEX_UNEXPECTED_CHAR`. `,` is `SEM_AMBIGUOUS_INPUT` (`ERROR`). `%`, `!` and `=` are `SEM_UNSUPPORTED_OPERATOR` (`UNSUPPORTED`).
+
+### 12.3 Exact semantics
+
+Every value is a `Rational`: coprime `BigInteger` components, positive denominator, sign carried by the numerator, zero as 0/1, each component at most 8192 bits. It renders as `n` when the denominator is 1 and as `n/d` otherwise. No `Double` or `Float` is used.
+
+| Operation | Rule |
+|---|---|
+| Decimal literal | unscaled digits over 10^scale, then reduced |
+| `+`, `−` | T3: over the least common multiple of the denominators |
+| `×` | T2: cross-cancel before multiplying |
+| `÷` | T5: multiply by the normalised reciprocal; a zero divisor is `UNDEFINED` / `ARITH_DIVISION_BY_ZERO` |
+| `^` | T4/T6: integer exponent only, by left-to-right square-and-multiply; a negative exponent takes the reciprocal |
+
+For `^` the exponent is evaluated first. It must be a whole number after reduction (`2^(4/2)` is 4; `2^0.5` is `UNSUPPORTED` / `SEM_NON_INTEGER_EXPONENT`) with magnitude at most 1000. `0^0` is `UNDEFINED` / `ARITH_ZERO_TO_ZERO` and zero to a negative power is `UNDEFINED` / `ARITH_ZERO_TO_NEG`. Result size is predicted from the operands' bit lengths before a power or product is built.
+
+The default representation is the canonical fraction. A caller may require a decimal: it exists only when the denominator is 2^i·5^j (T8) and is otherwise `UNSUPPORTED` / `SEM_NON_TERMINATING_DECIMAL`. Nothing is rounded or silently switched to another representation.
+
+### 12.4 Budgets and dispositions
+
+Defaults are the maxima. A caller may only lower them.
+
+| Budget | Maximum | Checked at |
+|---|---|---|
+| input length (UTF-16 units) | 4096 | before lexing |
+| digits per literal | 1024 | lexing |
+| tokens | 2048 | lexing |
+| parenthesis depth | 64 | parsing |
+| tree depth / nodes | 4096 / 4096 | parsing |
+| exponent magnitude | 1000 | evaluation |
+| bit length of a component | 8192 | evaluation, predicted |
+| operations / loop iterations | 10,000 / 100,000 | operations in evaluation; iterations in lexing through trace, except verification |
+| verification checks | 10,000 (own counter) | verification |
+| result length (units) | 8192 | formatting |
+| trace steps / payload units | 1024 / 65,536 | trace |
+| deadline | 5000 ms, monotonic | every checkpoint |
+
+There is no separate memory or concurrency budget. Memory is bounded only indirectly, by the size limits above, and the engine starts no threads, so concurrency belongs to the caller.
+
+Exceeding a budget gives `RESOURCE_LIMIT` with the limit, the observed or predicted amount, and the stage. A requested cancellation gives `CANCELLED` and takes precedence over every disposition the engine reaches; a deadline that has passed by completion replaces any outcome except a cancellation or an earlier limit, so a late answer is not delivered. No result without a value carries a reusable number or a trace. An unexpected `RuntimeException` becomes `ERROR` / `INTERNAL_ERROR`; JVM `Error`s such as out-of-memory are not caught.
+
+Result states produced: `EXACT`, `UNDEFINED`, `INCONCLUSIVE`, `UNSUPPORTED`, `RESOURCE_LIMIT`, `CANCELLED`, `ERROR`. `APPROXIMATE`, `CONDITIONALLY_VALID`, `NO_SOLUTION` and `INFINITE_SOLUTIONS` are declared and never produced by P03.
+
+Declared because the mission taxonomy requires them, and never produced: `ARITH_OVERFLOW_LIMIT` (oversize values report `LIMIT_BIT_LENGTH`), `VERIFY_INCONCLUSIVE` (the verifier answers pass, mismatch or unavailable), `VERIFY_NOT_RUN` and `TRACE_ORIGIN_INVALID` (steps are built only from execution events).
+
+### 12.5 Public shapes
+
+- `ComputationRequest(expression, budget, verification, trace, representation, cancellation, sourceId)`. There is no angle mode, number domain, variable context or timestamp because nothing in P03 reads one.
+- `MathResult` is a sealed hierarchy: only the `Exact`, `Approximate` and `ConditionallyValid` variants can hold a value, and P03 produces only `Exact`. Every result carries its diagnostics, and its metadata carries the budget and versions.
+- Diagnostics have a stable code, severity, span, arguments, a localisation key and an English fallback. `DiagnosticCode.contractCategory` maps each code to §8.
+
+### 12.6 Verification: method, coverage and limits
+
+`OPTIONAL` may answer unchecked and says so. `REQUIRED` returns no value without a complete check.
+
+| Outcome | `OPTIONAL` | `REQUIRED` |
+|---|---|---|
+| every check passed | value, `VERIFIED_EXACT`, full-expression scope | same |
+| any check failed | `ERROR` / `VERIFY_MISMATCH`, no value | same |
+| verification budget exhausted | value, `NOT_CHECKED`, with a diagnostic | `INCONCLUSIVE` / `VERIFY_UNAVAILABLE` |
+
+| Operation | How it is checked |
+|---|---|
+| integer and decimal literals | digits re-read by Horner's scheme, compared by cross-multiplication |
+| unary `+`, `−` | direct integer equation |
+| `+`, `−`, `×`, `÷` | unreduced textbook formula, compared by cross-multiplication |
+| `^` | JDK `BigInteger.pow`, after a size check |
+| published value | equals the root value and is canonical (structural check) |
+
+The verifier does not reuse the evaluator's arithmetic. It does share the parsed tree and `BigInteger`, so a parsing defect or a `BigInteger` defect would not be seen. It is a check, not a proof. Under production maxima the verification budget cannot be exhausted (at most 4097 checks against 10,000), so `VERIFY_UNAVAILABLE` is reachable only with a lowered budget.
+
+### 12.7 Trace
+
+`NONE` keeps nothing. `OPTIONAL` drops a trace that would exceed its budgets and says why. `REQUIRED` then returns `RESOURCE_LIMIT`. A trace is complete or absent, never partial. Steps are recorded from the operations the evaluator executed, in order, each with operands, result, rule, conditions, source span and verification state.
+
+| Rule identifier (version 1) | Operation |
+|---|---|
+| `decimal.to-rational` | decimal literal |
+| `T7.unary-plus`, `T7.unary-minus` | sign |
+| `T3.add-lcm`, `T3.subtract-lcm` | addition, subtraction |
+| `T2.multiply-cross-cancel` | multiplication |
+| `T5.divide-by-reciprocal` | division |
+| `T4.power-positive`, `T6.power-negative` | power by sign of the exponent |
+| `power.zero-exponent`, `power.zero-base` | the two trivial powers |
+
+Integer literals are operands, not steps. The payload budget counts 16 units per step, 4 per condition, the result's estimated decimal length, and 4 per operand (plus its length when no earlier step produced it). It bounds retained content; it is not a heap measurement.

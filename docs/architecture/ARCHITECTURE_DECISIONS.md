@@ -212,9 +212,24 @@ This register records foundation, governance, and P02 Android foundation decisio
 
 ---
 
+## ADR-0020 — P03 Exact Kernel
+
+- **Status:** IMPLEMENTED under Director authorization of Mission 06 v3.0.1 (decisions D-01–D-53 ratified there); executor evidence, independent acceptance pending.
+- **Context:** ADR-0005, ADR-0006 and ADR-0009 left the value model, engine and budget parameters to P03.
+- **Decision:**
+  1. Three pure-JVM modules: `:math:contracts`, `:math:parser`, `:math:engine-exact`. No Android types and no third-party runtime library beyond the Kotlin standard library. The Kotlin JVM plugin is applied versionless, reusing the already pinned plugin artifact (D-44).
+  2. `Rational` is a final, non-data class over `BigInteger`: coprime components, positive denominator, at most 8192 bits each, constructed only through validating factories.
+  3. A hand-written lexer and iterative shunting-yard parser (grammar `P03-EBNF-1`); no recursion proportional to input.
+  4. `ExactEngine` is the single computation path. Budgets are hard maxima that callers may only lower.
+  5. Verification restates each operation by a second route and is labelled with what it shares (parsed tree, `BigInteger`).
+  6. Traces are built only from recorded execution events and are complete or absent.
+- **Consequences:** Semantics and limits are recorded in `ENGINE_CONTRACT.md` §12. Approximate arithmetic, functions, constants, angle modes, scientific notation, implicit multiplication, Arabic-Indic input and an n-ary tree are deferred (`MASTER_ROADMAP.md`). The fuzzing consequence of ADR-0008/ADR-0014 is met only by a seeded robustness test, not by coverage-guided fuzzing.
+
+---
+
 ## Open Architectural Questions (Unresolved)
 
-1. **Exact value architecture:** custom rational/big-decimal core vs reviewed libraries (Apfloat, etc.) — requires license verification and performance benchmarks on target Android devices.
+1. **Exact value architecture:** RESOLVED for exact rationals in P03 (ADR-0020: a small `Rational` over JDK `BigInteger`). Approximate/big-decimal numerics and any library for them remain open; target-device performance is still unmeasured.
 2. **Symbolic engine choice:** build-vs-adopt (Symja vs custom) — license, APK size, method count, startup, cancellation behavior, and correctness all unverified.
 3. **Graphing rendering stack:** Compose Canvas vs dedicated engine — deferred to P07 after 2D correctness/budget design.
 4. **Minimum Android API / target API:** must be chosen at P02/P14 against official Google Play requirements at that time; not frozen in P00/P01.

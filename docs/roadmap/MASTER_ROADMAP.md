@@ -3,7 +3,7 @@
 **Document ID:** ROADMAP-001  
 **Mission of origin:** CAL-SOVEREIGN-FOUNDATION-01  
 **Consolidated under:** CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
-**Status:** PROPOSED long-term roadmap; P00/P01 accepted; P02 bounded internal foundation acceptance recorded after Mission 05 USB smoke, pending Director ratification. P03 not started or authorized by this document. Release NO-GO.
+**Status:** PROPOSED long-term roadmap; P00/P01 accepted; P02 bounded internal foundation acceptance recorded after Mission 05 USB smoke, pending Director ratification. P03 exact kernel implemented under Director-authorized Mission 06 (executor evidence, independent acceptance pending). Release NO-GO.
 
 This roadmap maps the Director's product vision to bounded, evidence-gated phases. Feature names here are **not implementation claims**. Every roadmap capability is tracked as `PLANNED`/`UNSUPPORTED` in `docs/features/FEATURE_REGISTRY.md` until a later mission completes acceptance criteria and independent review.
 
@@ -39,7 +39,8 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 **Evidence:** `docs/reports/CAL-SOVEREIGN-ANDROID-FOUNDATION-03-REPORT.md`, `docs/reports/CAL-SOVEREIGN-ANDROID-FOUNDATION-CLOSURE-04-REPORT.md`, `docs/continuity/CALCULATOR_CONTINUE_CHAT.md`, `gradle/verification-metadata.xml`, `app/gradle.lockfile`.
 
 ### P03 — Mathematical Kernel and Expression Execution Contracts
-**Status:** NOT STARTED.  
+**Status:** DONE IN MISSION (PENDING INDEPENDENT INSPECTION/ACCEPTANCE) for the exact-arithmetic subset (Mission 06; `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06-REPORT.md`).  
+**Deferred out of P03, with target phase:** Arabic-Indic digit input (P04); named constants, functions and angle modes (P05); an approximate-value entry point and numeric engine (P05); scientific notation (P05); implicit multiplication (P05); an n-ary syntax tree, only if symbolic work shows it is useful (P06). The scope line below is the original plan and includes some of these.  
 **Scope:** Create pure Kotlin/JVM modules (`:math:contracts`, `:math:parser`, initial exact/rational engine and minimal numeric engine as justified). Implement `ENGINE_CONTRACT`: typed values, diagnostics, budgets, cancellation token, result states, provenance/verification record, bounded lexer/parser/AST with source spans, initial grammar (numbers, operators, parentheses, unary minus, constants, selected functions), angle-mode enum, exact integer/rational arithmetic, structured unsupported/inconclusive/resource outcomes. Implement contract tests, parser fuzz/limit tests, exactness tests, and regression suite for all P00 audit logic cases (T1–T34 translate to kernel/state-machine tests where applicable). No UI required.
 **Acceptance criteria:** Contract tests pass across engines; baseline math cases meet `ENGINE_CONTRACT` §5.1 semantics (e.g., `1000×1000+1` exact `1,000,001`; `2÷3×3` exact `2`; `1÷0` → `UNDEFINED`; deep input returns `RESOURCE_LIMIT`, not stack overflow; cancellation works within budget); parser has no eval/dynamic code; verification report records commands/output and limitations; dependency additions verified and registered; Architecture Authority review.  
 **Prerequisites:** P02 build/test infrastructure; numeric engine choice/licensing decision (BigInteger/BigDecimal vs approved library).
@@ -157,4 +158,4 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 
 ## 5. Immediate Next Step
 
-Mission 05 USB smoke is closed. Next: Director ratification and bounded P03 authorization, with pre-build security/storage gate; no release eligibility.
+Mission 05 USB smoke is closed. Mission 06 implemented the P03 exact kernel. Next: independent review and acceptance of Mission 06, then a Director decision on a bounded P04 mission; no release eligibility.
