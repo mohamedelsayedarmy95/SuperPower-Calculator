@@ -11,7 +11,10 @@ import java.math.BigInteger
  * bounded by [MAX_COMPONENT_BITS].
  *
  * T1: a rational value has exactly one coprime pair with a positive denominator, so equality
- * over the two components (R6) and the matching hashCode (R7) are value equality.
+ * over the two components (R6) and the matching hashCode (R7) are value equality. Proof: if
+ * a/b = c/d are both in lowest terms with b, d > 0, then a*d = c*b; b is coprime to a, so it
+ * divides d, and d likewise divides b, hence b = d and a = c.
+ * Tests: RationalNormalizationTest, RationalEqualityTest, RationalConstructionTest.
  *
  * This is deliberately not a data class: a generated copy() would bypass [of].
  */

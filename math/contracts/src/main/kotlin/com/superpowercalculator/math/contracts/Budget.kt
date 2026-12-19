@@ -44,24 +44,58 @@ data class Budget(
     }
 
     companion object {
+        /** Bounds the lexer before it starts. Boundary: ParserLimitTest. */
         const val MAX_INPUT_UNITS = 4096
+
+        /** Bounds decimal construction. Boundary: ParserLimitTest. */
         const val MAX_DIGITS_PER_LITERAL = 1024
+
+        /** Bounds the work of a power. Boundary: AdversarialBoundaryTest, EngineLimitTest. */
         const val MAX_ABS_EXPONENT = 1000
+
+        /** Bounds token storage. Boundary: ParserLimitTest. */
         const val MAX_TOKENS = 2048
+
+        /** Bounds grouping. Boundary: ParserLimitTest. */
         const val MAX_PAREN_DEPTH = 64
 
-        /** 4096 rather than 64 so ordinary left-associative chains are accepted (decision D-03). */
+        /**
+         * 4096 rather than 64 so ordinary left-associative chains are accepted (decision D-03).
+         * Traversals are iterative. Boundary, with a lowered cap: ParserLimitTest.
+         */
         const val MAX_AST_DEPTH = 4096
+
+        /** Bounds tree allocation. Boundary, with a lowered cap: ParserLimitTest. */
         const val MAX_AST_NODES = 4096
+
+        /** Bounds each component, about 2467 digits. Boundary: AdversarialBoundaryTest. */
         const val MAX_BIT_LENGTH = Rational.MAX_COMPONENT_BITS
+
+        /** Bounds arithmetic work. Boundary, with a lowered cap: EngineLimitTest. */
         const val MAX_OPERATIONS = 10_000
+
+        /** Bounds the engine's own loops. Boundary, with a lowered cap: ParserLimitTest. */
         const val MAX_ITERATIONS = 100_000
+
+        /** Bounds rendered text. Boundary: EngineLimitTest. */
         const val MAX_RESULT_UNITS = ExactDecimal.MAX_LENGTH
+
+        /** Bounds the number of trace steps. Boundary: TraceIntegrityTest. */
         const val MAX_TRACE_STEPS = 1024
 
-        /** Caps retained trace content, which a step count alone does not bound (decision D-33). */
+        /**
+         * Caps retained trace content, which a step count alone does not bound (decision D-33).
+         * Boundary, with a lowered cap: TraceIntegrityTest.
+         */
         const val MAX_TRACE_PAYLOAD_UNITS = 65_536
+
+        /**
+         * The verifier's own counter, so checking cannot spend the evaluator's operations.
+         * Boundary, with a lowered cap: VerificationFailureTest.
+         */
         const val MAX_VERIFICATION_OPERATIONS = 10_000
+
+        /** A cooperative safety net, not a real-time promise. Boundary: EngineLimitTest. */
         const val MAX_DEADLINE_MILLIS = 5_000L
     }
 }

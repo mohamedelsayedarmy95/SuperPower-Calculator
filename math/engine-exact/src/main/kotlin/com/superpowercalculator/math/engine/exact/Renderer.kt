@@ -30,7 +30,13 @@ internal class Renderer(private val context: InvocationContext) {
         }
     }
 
-    /** T8: a finite decimal exists exactly when the reduced denominator is 2^i * 5^j. */
+    /**
+     * T8: a finite decimal exists exactly when the reduced denominator is 2^i * 5^j.
+     *
+     * Such a denominator divides 10^max(i, j). Any other prime factor divides no power of ten,
+     * and it cannot cancel against the coprime numerator.
+     * Tests: DecimalConversionTest, EngineLimitTest.
+     */
     private fun decimal(value: Rational, span: SourceSpan): ExactDecimal {
         val twos = value.denominator.getLowestSetBit()
         var rest = value.denominator.shiftRight(twos)

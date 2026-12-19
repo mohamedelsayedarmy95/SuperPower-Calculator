@@ -69,6 +69,11 @@ internal class Evaluator(nodeCount: Int, private val context: InvocationContext)
         return value
     }
 
+    /**
+     * T7: stacked signs compose by parity. Nothing is folded: each sign runs as its own step,
+     * minus negating only the numerator, so the result is negative for an odd count of minus
+     * signs on a positive operand. Tests: UnarySignTest, TraceIntegrityTest.
+     */
     private fun unary(node: Expr.UnaryOp): Rational {
         context.chargeOperation(Stage.EVALUATION)
         val operand = valueOf(node.operand)

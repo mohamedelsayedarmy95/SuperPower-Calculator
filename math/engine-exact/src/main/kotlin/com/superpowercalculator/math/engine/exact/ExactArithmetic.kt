@@ -33,7 +33,14 @@ internal class ExactArithmetic(private val context: InvocationContext) {
     fun subtract(left: Rational, right: Rational): Rational =
         sum(left, right.numerator.negate(), right.denominator)
 
-    /** T3: add over the least common denominator, then remove the one factor that can remain. */
+    /**
+     * T3: add over the least common denominator, then remove the one factor that can remain.
+     *
+     * For a/b and c/d in lowest terms, g = gcd(b, d), b1 = b/g, d1 = d/g and
+     * t = a*d1 + c*b1. gcd(t, b1) = gcd(a*d1, b1) = 1, and likewise gcd(t, d1) = 1, so t can
+     * share factors with the denominator g*b1*d1 only through g.
+     * Tests: ExactArithmeticTest, PropertyTest, DifferentialOracleTest, TraceIntegrityTest.
+     */
     private fun sum(left: Rational, numerator: BigInteger, denominator: BigInteger): Rational {
         val common = left.denominator.gcd(denominator)
         val leftPart = left.denominator.divide(common)
@@ -47,7 +54,14 @@ internal class ExactArithmetic(private val context: InvocationContext) {
         )
     }
 
-    /** T2: cancel across the two fractions before multiplying. */
+    /**
+     * T2: cancel across the two fractions before multiplying.
+     *
+     * For a/b and c/d in lowest terms, dividing a and d by gcd(a, d), and c and b by
+     * gcd(c, b), leaves each numerator factor coprime to each denominator factor, so the
+     * product is already in lowest terms.
+     * Tests: ExactArithmeticTest, PropertyTest, DifferentialOracleTest, TraceIntegrityTest.
+     */
     fun multiply(left: Rational, right: Rational): Rational {
         val first = left.numerator.gcd(right.denominator)
         val second = right.numerator.gcd(left.denominator)
@@ -57,7 +71,12 @@ internal class ExactArithmetic(private val context: InvocationContext) {
         )
     }
 
-    /** T5: multiply by the reciprocal, keeping its denominator positive. */
+    /**
+     * T5: multiply by the reciprocal, keeping its denominator positive.
+     *
+     * For c != 0 the reciprocal of c/d is (sign(c)*d)/|c|, which is in lowest terms because
+     * c/d is. Tests: NegativeExponentTest, ExactArithmeticTest, TraceIntegrityTest.
+     */
     fun divide(left: Rational, right: Rational): Rational {
         if (right.numerator.signum() == 0) {
             throw OperationRejected(ResultState.UNDEFINED, DiagnosticCode.ARITH_DIVISION_BY_ZERO)
@@ -69,7 +88,14 @@ internal class ExactArithmetic(private val context: InvocationContext) {
         return multiply(left, reciprocal)
     }
 
-    /** T4 and T6, with the undefined and out-of-reach cases decided before any multiplication. */
+    /**
+     * T4 and T6, with the undefined and out-of-reach cases decided before any multiplication.
+     *
+     * T4: a and b have no common prime, so a^k and b^k have none, and (a/b)^k = a^k/b^k is in
+     * lowest terms. T6: for a != 0, (a/b)^-k is the reciprocal (T5) of a^k/b^k, with the sign
+     * of a^k in the numerator.
+     * Tests: NegativeExponentTest, AdversarialBoundaryTest, EngineLimitTest.
+     */
     fun power(base: Rational, exponent: Rational): Rational {
         val magnitude = boundedExponent(exponent)
         val sign = exponent.numerator.signum()
