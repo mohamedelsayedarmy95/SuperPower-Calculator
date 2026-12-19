@@ -12,9 +12,10 @@ The development laptop is shared with other projects (including StockMind and Sh
 
 ## 2. Prohibited Actions
 
-Unless a future mission is explicitly authorized by the Director with a storage/cost assessment:
+**Unconditional project prohibition:** installing or running Android Emulator, creating or modifying AVDs, and downloading Android system images. Lack of a physical device is a verification blocker, not an exception. Only an explicit Director amendment of this policy can change this prohibition.
 
-- Installing or running Android Emulator; creating or modifying AVDs; downloading Android system images.
+For the remaining items, a future mission requires explicit Director authorization with a storage/cost assessment:
+
 - Installing duplicate Android Studio, Android SDK, JDK, Gradle distributions, or IDE copies.
 - Downloading large AI models or language models into the project/environment.
 - Creating additional clones, worktrees, Docker environments, or WSL environments.
@@ -30,10 +31,14 @@ Unless a future mission is explicitly authorized by the Director with a storage/
 - Keep new project artifacts on D: where practical; use the approved OS temp directory only for small transient test artifacts and do not create large evidence bundles. No tools or dependency caches are to be placed in the repository.
 - Physical Android devices over USB/ADB are the runtime test target instead of emulators (see `docs/quality/PHYSICAL_DEVICE_TESTING_POLICY.md`). Do not enable developer options or modify device state outside an authorized test mission.
 
-## 4. Toolchain Decisions
+## 4. Pre-build storage gate
+
+Before invoking a build, wrapper bootstrap, dependency resolver or IDE sync, inventory compatible installed/cached artifacts, the actual Gradle user home and temporary directories, and free space on both volumes. Prefer a bounded offline probe using the existing compatible cache; never duplicate a cache just to make a build pass. If a download or material additional write is required, report exact missing coordinates/versions, destination, estimated download and installed sizes, and remaining disk headroom; stop before downloading until explicitly authorized. Do not delete or relocate unrelated data to recover space. Normal build-generated cache writes, if authorized, must be measured and distinguished from changing shared cache configuration or deleting shared contents. Attribute unexplained disk deltas only when supported by evidence.
+
+## 5. Toolchain Decisions
 
 Tool installation/upgrade is a separate authorized action, not an incidental step inside a feature mission. If an existing tool is incompatible, document the evidence and request Director approval for the smallest compliant change. Prefer JVM tests for Android-independent math logic and reuse already-present tools.
 
-## 5. P01 Baseline Measurement
+## 6. P01 Baseline Measurement
 
 Actual C:/D: free/used figures before and after this mission are recorded in `docs/reports/CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02-REPORT.md`; no installs, emulator activity, caches, or shared toolchain changes occurred.

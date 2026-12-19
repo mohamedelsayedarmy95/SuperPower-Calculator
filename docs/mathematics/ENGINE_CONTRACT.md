@@ -38,7 +38,9 @@ MathematicalInput
   → [Presentation adapter formats for UI; not part of engine]
 ```
 
-Every stage returns either a success value or a structured failure diagnostic. No stage may throw raw host-language exceptions across the contract boundary; unexpected internal exceptions are captured and converted to `INTERNAL_ERROR` with a correlation-safe diagnostic (without leaking secrets/paths).
+Every stage returns either a success value or a structured failure diagnostic. No stage may throw raw host-language exceptions across the contract boundary; unexpected internal exceptions are mapped to result state `ERROR` with an `INTERNAL_ERROR` diagnostic code (without leaking secrets/paths). Cancellation must not be swallowed or mislabeled as an internal failure; fatal process errors must not be converted into successful results.
+
+**End-to-end budget invariant:** the pre-dispatch budget-validation stage is not the first resource guard. Validate request limits and establish a monotonic deadline before normalization, and enforce bounded input, token count, nesting/depth, AST nodes, numeric literal digits/exponents, expansion/output size and cancellation during each applicable stage, including semantic validation, independent verification, trace generation and serialization. Avoid constructing large integers, strings or trees before checking their cost. A timeout/cancellation must not produce an authoritative success payload. Non-cooperative computations require a qualified isolation/termination strategy before adoption.
 
 ### Stage requirements
 
@@ -81,6 +83,7 @@ Exactly the controlled result states (additional internal subtypes allowed, wire
 - Failure to find a solution must never automatically become `NO_SOLUTION`; default is `INCONCLUSIVE` unless the engine can justify proof under the domain.
 - A symbolic unevaluated form (e.g., `Integral(exp(x^2), x)`) may be a valid exact/symbolic payload with state `EXACT` or `UNSUPPORTED` depending on whether the operation's contract requires closed form; status must be explicit.
 - `ERROR` must not be stored as a calculable value; subsequent operations on an error require a new valid input, never propagation as if it were a symbol.
+- A failed required verification (`CHECK_FAILED`) invalidates the candidate result. Return `ERROR` for an established internal inconsistency or `INCONCLUSIVE` when correctness cannot be established; do not expose the rejected candidate as an authoritative or reusable answer. A required but unavailable/inconclusive verification must also prevent a verified-success claim. Optional verification not performed may accompany an otherwise supported result only with an explicit `NOT_CHECKED` status and no verification badge. A failed derivation check cannot be displayed as a valid step; report the trace limitation separately if the final result has independent support.
 - UI strings are localization keys derived from states/diagnostics, never raw engine text concatenated from untrusted input.
 
 ---
