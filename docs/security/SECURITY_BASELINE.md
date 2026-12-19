@@ -101,56 +101,33 @@ These are normative requirements for future phases; none are implemented or veri
 - **Child/student release review:** Google Play audience/Families policy, data safety, permissions, ads/accounts rules, and applicable child-privacy requirements verified from current official sources before any release available to students; no compliance claimed now.
 - **Repository/release hygiene:** private repository; legacy headers preserved but never deployed; repository Actions disabled/verified where permitted; no workflows or automated CI in P01; no secrets/signing material in repository (`GITHUB_ENGINEERING_POLICY.md`, `CI_RESOURCE_GOVERNANCE.md`).
 
-## 3.6 P02 Executed Security Evidence (CAL-SOVEREIGN-ANDROID-FOUNDATION-03)
+## 3.6 P02 Executed Security Evidence (Mission 03 + Mission 04 Closure)
 
-The following security controls were implemented and verified in the P02 foundation build:
+The following security controls were verified across `app/src/main/AndroidManifest.xml`, merged debug manifest, merged release manifest, and packaged debug APK (`app-debug.apk`, SHA-256 `00B3D3A41F8CAD877B36D2B74C08B2F7A8991B3588B322F41617BFABE0F5E7DA`) in Mission 04 (`CAL-SOVEREIGN-ANDROID-FOUNDATION-CLOSURE-04`):
 
-| Control | Implementation | Verification Method | Result |
+| Control | Effective Implementation (Source + Merged + Packaged) | Verification Method (Mission 04) | Result |
 |---|---|---|---|
-| No INTERNET permission | `AndroidManifest.xml` declares no `<uses-permission>` | `aapt2 dump permissions` + merged manifest inspection | PASS |
-| No dangerous permissions | Manifest declares zero permissions | `aapt2 dump permissions` | PASS |
-| Single exported component | Only `MainActivity` with MAIN/LAUNCHER | `aapt2 dump badging` + `dumpsys activity` | PASS |
-| Backup exclusion (Android 12+) | `android:dataExtractionRules="@xml/data_extraction_rules"` excluding nine domains including device-protected storage for cloud-backup and device-transfer | Corrected XML + updated JVM assertion; build/test NOT RUN | PARTIAL |
-| Backup exclusion (pre-12) | `android:fullBackupContent="@xml/backup_rules"` excluding nine domains including device-protected storage | Corrected XML + updated JVM assertion; build/test NOT RUN | PARTIAL |
-| `allowBackup="false"` | Explicit in manifest `<application>` | Manifest inspection | PASS |
-| `usesCleartextTraffic="false"` | Explicit in manifest `<application>` | Manifest inspection | PASS |
-| `supportsRtl="true"` | Explicit in manifest `<application>` | Manifest inspection | PASS |
-| No network security config | Absent from manifest | Manifest inspection | PASS |
-| No debuggable flag in manifest | Absent from manifest | Manifest inspection | PASS |
-| No analytics/tracking/ads/remote config | No such dependencies in `app/build.gradle.kts` | Dependency inspection + `verification-metadata.xml` | PASS |
-| No accounts/auth | No account-related dependencies/permissions | Dependency/manifest inspection | PASS |
-| No custom crypto | No crypto dependencies | Dependency inspection | PASS |
-| No background services | No `<service>` in manifest | `aapt2 dump xmltree` | PASS |
-| No deep links | No `<data>` in MainActivity intent-filter | Manifest inspection | PASS |
-| Debug signing only | Pre-existing `~/.android/debug.keystore` reused; no production keys | Install reported successful; explicit `apksigner verify` output not supplied | PARTIAL |
-| Dependency verification | `verification-metadata.xml` (598 entries) + lockfiles; strict mode | `gradlew --write-verification-metadata` + supply-chain script | PARTIAL (590/598 PASS; 8 Kotlin 1.9.20 artifacts lack official checksum endpoints) |
+| No `INTERNET` or dangerous permissions | Zero `INTERNET`/network/dangerous permissions. Only app-internal signature permission `com.superpowercalculator.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (`protectionLevel="signature"`, `0x2`) declared + requested by `androidx.core:core:1.13.1` | `ManifestContractTest` (source) + `MergedManifestSecurityContractTest` (debug & release merged + negative fixtures) + `aapt2 dump permissions` & `aapt2 dump xmltree` | `PASS` |
+| Minimized & allowlisted components | 1 exported launcher activity (`MainActivity`, `MAIN`/`LAUNCHER`, 0 `<data>`); 1 non-exported startup provider (`androidx.startup.InitializationProvider`, `exported="false"`, 0 URI grants, 3 allowlisted initializers); 1 permission-gated receiver (`androidx.profileinstaller.ProfileInstallReceiver`, `exported="true"`, restricted to `android.permission.DUMP`, 4 allowlisted profile actions); 0 `<service>`, 0 `<activity-alias>` | `MergedManifestSecurityContractTest` (debug & release + 8 negative fixtures incl. `assertThrows`) + `manifest-merger-{debug,release}-report.txt` + `aapt2 dump xmltree` | `PASS` |
+| Backup exclusion (Android 12+) | `android:dataExtractionRules="@xml/data_extraction_rules"` excluding all 9 documented domains (`root`, `file`, `database`, `sharedpref`, `external`, `device_root`, `device_file`, `device_database`, `device_sharedpref`) with `path="."` and 0 `<include>` for `<cloud-backup>` and `<device-transfer>` | `ResourceAndThemeContractTest` + fresh offline build + `aapt2 dump xmltree app-debug.apk --file res/xml/data_extraction_rules.xml` | `PASS` (source/compiled APK; runtime OS/OEM backup behavior on untested Android versions `NOT RUN`) |
+| Backup exclusion (pre-12) | `android:fullBackupContent="@xml/backup_rules"` excluding all 9 documented domains with `path="."` and 0 `<include>` | `ResourceAndThemeContractTest` + fresh offline build + `aapt2 dump xmltree app-debug.apk --file res/xml/backup_rules.xml` | `PASS` (source/compiled APK; runtime OS/OEM backup behavior `NOT RUN`) |
+| `allowBackup="false"` & `usesCleartextTraffic="false"` | Explicit in `<application>` across source, merged debug, merged release, and packaged APK; no `networkSecurityConfig` | `ManifestContractTest` + `MergedManifestSecurityContractTest` + `aapt2 dump xmltree` | `PASS` |
+| Effective `debuggable` & `testOnly` | `debuggable="true"` in debug build only; `debuggable` absent in merged release manifest; `testOnly` absent in both | `MergedManifestSecurityContractTest` (debug & release + negative fixture) + `aapt2 dump xmltree` | `PASS` |
+| No analytics/tracking/ads/accounts/custom crypto | Zero such dependencies or permissions | `app/gradle.lockfile` + `gradle/verification-metadata.xml` + manifest audit | `PASS` |
+| Explicit debug APK signing check | Pre-existing `~/.android/debug.keystore` reused (debug only; no production keys or AAB) | `apksigner.bat verify --verbose --print-certs app-debug.apk` -> exit `0` (`Verifies`, APK Signature Scheme v2, `CN=Android Debug` RSA-2048, cert SHA-256 `a02c43eae8...`) | `PASS` (debug signing only; release signing `NOT RUN`) |
+| Dependency integrity, provenance & advisories | Strict verification (`598` artifacts / `354` components), lockfiles, `<verify-signatures>false</verify-signatures>` offline | Mission 04 audit: `598/598` match local metadata SHA-256 & upstream check (`328` SHA-256, `21` PGP `VALIDSIG` incl. all 8 Kotlin 1.9.20, `249` SHA-1); OSV.dev: `0` runtime/test advisories, `16` build-tool-only advisories | `PARTIAL` (stronger upstream PGP verified for runtime/test/Kotlin 1.9.20; Gradle native `<verify-signatures>` remains `false` offline; 16 build-tool advisories tracked for upgrade) |
 
-**Manifest excerpt (source):**
-```xml
-<application
-    android:allowBackup="false"
-    android:dataExtractionRules="@xml/data_extraction_rules"
-    android:fullBackupContent="@xml/backup_rules"
-    android:label="@string/app_name"
-    android:supportsRtl="true"
-    android:theme="@style/Theme.SuperPowerCalculator"
-    android:usesCleartextTraffic="false">
-    <activity
-        android:name=".MainActivity"
-        android:exported="true">
-        <intent-filter>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent-filter>
-    </activity>
-</application>
-```
+**Dependency-contributed manifest entries (explicitly retained & justified):**
+1. `com.superpowercalculator.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (`<permission protectionLevel="signature">` + `<uses-permission>`, provenance: `androidx.core:core:1.13.1`) — AndroidX Core backport for `ContextCompat.RECEIVER_NOT_EXPORTED` on API < 33; signature-restricted to same-key app only; prevents third-party spoofing of dynamic receivers.
+2. `android:appComponentFactory="androidx.core.app.CoreComponentFactory"` (provenance: `androidx.core:core:1.13.1`) — standard AndroidX Core component factory required by Jetpack/Compose.
+3. `androidx.startup.InitializationProvider` (`exported="false"`, `authorities="com.superpowercalculator.app.androidx-startup"`, 0 URI grants, initializers: `EmojiCompatInitializer`, `ProcessLifecycleInitializer`, `ProfileInstallerInitializer`; provenance: `androidx.startup:1.1.1`, `emoji2:1.3.0`, `lifecycle-process:2.8.7`, `profileinstaller:1.3.1`) — app-private startup provider required by Compose/Lifecycle/Emoji2; inaccessible externally.
+4. `androidx.profileinstaller.ProfileInstallReceiver` (`exported="true"`, `android:permission="android.permission.DUMP"`, 4 `androidx.profileinstaller.action.*` filters; provenance: `androidx.profileinstaller:1.3.1`) — ART baseline-profile installation receiver; restricted to system/shell callers holding `android.permission.DUMP` (signature/privileged/development), inaccessible to normal third-party apps.
 
 **Limitations:**
-- TargetSdk 35 (AGP 8.7 max) requires separate toolchain upgrade for Play release eligibility (API 36+).
-- Missing launcher icon — platform default used.
-- No network traffic possible by design; no network security config needed.
-- Physical device API 29 (Android 10) — newer platform security features (e.g., scoped storage enforcement, auto-revoke permissions) not exercised.
+- `targetSdk 35` (AGP 8.7 max) is internal-only and not Play eligible (API 36+ required as of 2026-08-31).
+- Missing launcher icon (`MissingApplicationIcon` lint warning; platform default used).
+- Corrected Mission 04 debug APK (`00B3D3A4...`) was not smoke-tested on physical hardware because no USB device was connected during Mission 04 (`BLOCKED` / `NOT RUN`).
+- OWASP MASVS/MASTG official review and fuzzing remain `NOT RUN` (scheduled for P03/P12).
 
 ---
 

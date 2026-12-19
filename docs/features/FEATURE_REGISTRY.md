@@ -1,8 +1,8 @@
 # FEATURE TRUTH REGISTRY
 
 **Document ID:** FEAT-REG-001  
-**Mission:** CAL-SOVEREIGN-FOUNDATION-01; Mission 02 planned Tutor/educational/adaptive capabilities added under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01); **P02 Android foundation verified under CAL-SOVEREIGN-ANDROID-FOUNDATION-03**  
-**Baseline inspected:** 2026-12-19, four files in `D:\Job\calculator` (web prototype + Python script). **P02 added native Android `:app` module with verified build, tests, and physical device smoke.**  
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01; Mission 02 planned Tutor/educational/adaptive capabilities added under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01); P02 Android foundation added under CAL-SOVEREIGN-ANDROID-FOUNDATION-03; **P02 statuses reconciled under CAL-SOVEREIGN-ANDROID-FOUNDATION-CLOSURE-04 (Mission 04)**  
+**Baseline inspected:** 2026-12-19, four files in `D:\Job\calculator` (web prototype + Python script). **P02 added native Android `:app` module; Mission 04 closed local build, manifest/backup security, signing, and supply-chain evidence, while physical USB device smoke of the rebuilt corrected debug APK remains `BLOCKED` / `NOT RUN`.**  
 **Purpose:** Record what actually exists versus what is claimed, inferred, broken, dead, or planned. This registry implements the Zero Fake Features Policy (`docs/governance/ZERO_FAKE_FEATURES_POLICY.md`).
 
 ---
@@ -27,20 +27,20 @@
 
 ## 2. Summary Table
 
-### 2.1 P02 Android Foundation Features (Verified in CAL-SOVEREIGN-ANDROID-FOUNDATION-03)
+### 2.1 P02 Android Foundation Capabilities (Reconciled in Mission 04)
 
-| ID | Feature | Status | Primary evidence |
+| ID | Foundation Capability | Status | Primary evidence & explicit limitations |
 |---|---|---|---|
-| A-001 | Native Android `:app` module (Kotlin, Jetpack Compose, Gradle Kotlin DSL) | VERIFIED | SRC, BUILD, DEVICE |
-| A-002 | Offline Gradle build (Gradle 8.9, AGP 8.7.3, Kotlin 2.1.0, Compose 1.7.6) | VERIFIED | `gradlew.bat --offline :app:assembleDebug` — BUILD SUCCESSFUL |
-| A-003 | Dependency verification + locking (598 entries, 590/598 checksum PASS) | VERIFIED | `gradle/verification-metadata.xml`, `app/gradle.lockfile`, supply-chain script |
-| A-004 | JVM contract tests (BuildConfig, Manifest, Resources/Themes) | VERIFIED | 13 tests, 13 passed, 0 failed (`gradlew :app:testDebugUnitTest`) |
-| A-005 | Lint (0 errors, 2 documented warnings) | VERIFIED | `gradlew :app:lintDebug` — OldTargetApi, MissingApplicationIcon |
-| A-006 | Security baseline manifest (no INTERNET, no dangerous permissions, single exported MainActivity, backup exclusion, cleartext=false) | VERIFIED | `aapt2 dump badging` + merged manifest + `ManifestContractTest` + `ResourceAndThemeContractTest` |
-| A-007 | Minimal Compose UI foundation (FoundationScreen, Material3 theming, WCAG AA contrast, Edge-to-Edge insets, portrait/landscape scroll) | VERIFIED | SRC, DEVICE (MainActivity RESUMED), `ResourceAndThemeContractTest` |
-| A-008 | Physical device smoke (HONOR JSN-L22, API 29, arm64-v8a) | VERIFIED | ADB install SUCCESS, launch RESUMED, background/resume, orientation attempted, no CRASH/FATAL |
-| A-009 | Provisional application identifier `com.superpowercalculator.app` | VERIFIED | ADR-0018, `BuildConfigContractTest`, manifest `package`/`applicationId` |
-| A-010 | Debug APK artifact (SHA-256 `5D1E197FA4FE2AACA403D8723274B653D1A45E6F61CFB152C0C013AABDDED537`, 9,129,008 bytes) | VERIFIED | `app/build/outputs/apk/debug/app-debug.apk` |
+| A-001 | Native Android `:app` module (Kotlin, Jetpack Compose, Gradle Kotlin DSL) | `VERIFIED` | SRC, clean offline BUILD (`60/60` tasks), 23 JVM tests; no calculator product features |
+| A-002 | Clean offline Gradle build (Gradle 8.9, AGP 8.7.3, Kotlin 2.1.0, Compose 1.7.6) | `VERIFIED` | `gradlew.bat --offline --no-daemon -I tmp/no-cache-cleanup.init.gradle.kts :app:clean :app:assembleDebug` (`60/60` tasks executed, exit 0); bit-for-bit repeatability `NOT QUALIFIED`; internal API 35 baseline only |
+| A-003 | Dependency verification, locking & upstream provenance (`598` artifacts / `354` components) | `PARTIAL` | `598/598` match local SHA-256 pins & upstream checks (`328` SHA-256, `21` PGP `VALIDSIG` incl. all 8 Kotlin 1.9.20, `249` SHA-1); `81/81` runtime Apache-2.0 (`0` runtime/test OSV advisories); `PARTIAL` because Gradle `<verify-signatures>` is `false` offline, `16` build-tool OSV advisories remain tracked, and P14 Apache-2.0 distribution notices are pending |
+| A-004 | Automated JVM contract tests (BuildConfig, Source Manifest, Resources/Themes/9-domain Backup, Merged Debug/Release Manifest Allowlist + Negative Fixtures) | `VERIFIED` | `23/23` passed, `0` failed, `0` skipped (`:app:testDebugUnitTest`, exit 0) |
+| A-005 | Android Lint (0 errors, 2 documented warnings) | `VERIFIED` | `:app:lintDebug` — 0 errors, 2 warnings (`OldTargetApi` for `targetSdk 35`, `MissingApplicationIcon`) |
+| A-006 | Effective manifest & backup security baseline (0 `INTERNET`/dangerous permissions, narrow component/permission allowlist, 9-domain backup exclusion, `allowBackup=false`, `usesCleartextTraffic=false`, `debuggable` debug-only) | `VERIFIED` | Source + merged debug/release + packaged APK (`aapt2 dump xmltree` incl. compiled `backup_rules.xml` & `data_extraction_rules.xml`) + `MergedManifestSecurityContractTest` (incl. 8 negative fixtures); runtime OS/OEM backup enforcement on untested Android versions `NOT RUN` |
+| A-007 | Minimal Compose UI foundation (`FoundationScreen`, Material3 theming, WCAG AA contrast, Edge-to-Edge insets, scroll) | `PARTIAL` | SRC + `ResourceAndThemeContractTest` (WCAG AA contrast PASS); prior pre-correction APK launch reported on HONOR JSN-L22 API 29; rebuilt corrected APK device smoke `BLOCKED` / `NOT RUN`; TalkBack/RTL/font-scale/orientation `NOT RUN` |
+| A-008 | Physical device smoke on authorized USB device | `PARTIAL` | Mission 03 executor-reported smoke on HONOR JSN-L22 API 29 (`5D1E197F...`; raw logs unrecovered; orientation `NOT QUALIFIED`; rotation settings modified outside scope, originals `UNKNOWN`); Mission 04 rebuilt corrected APK (`00B3D3A4...`) smoke **`BLOCKED` / `NOT RUN`** (no USB device attached) |
+| A-009 | Provisional application identifier `com.superpowercalculator.app` | `VERIFIED` | ADR-0018, `BuildConfigContractTest`, merged debug/release & packaged APK manifests (provisional pending Director ratification) |
+| A-010 | Rebuilt corrected debug APK artifact (`8,709,870` B, SHA-256 `00B3D3A41F8CAD877B36D2B74C08B2F7A8991B3588B322F41617BFABE0F5E7DA`) | `VERIFIED` | Explicit `apksigner verify --verbose --print-certs` exit `0` (APK Signature Scheme v2, `CN=Android Debug` RSA-2048); **debug signing only** (release signing & AAB `NOT RUN`) |
 
 ### 2.2 Legacy Web Prototype + Python Script Features (Unchanged from P00/P01)
 

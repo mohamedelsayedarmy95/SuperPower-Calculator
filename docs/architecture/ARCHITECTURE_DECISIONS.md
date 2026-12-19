@@ -5,7 +5,7 @@
 **Consolidated under:** CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01)  
 **Status key:** `PROPOSED` (awaiting decision), `ACCEPTED DIRECTION` (approved for subsequent technical qualification; implementation not started), `ACCEPTED` (binding policy), `EXECUTED` (performed with evidence in continuity/report), `REJECTED`, `SUPERSEDED`.
 
-This register records foundation and governance decisions. No decision marked as a direction or proposal has been implemented. No Android code, Gradle build, or dependency exists yet in `D:\Job\calculator`; P01 established only the preserved initial Git baseline, governance documentation, and private repository publication.
+This register records foundation, governance, and P02 Android foundation decisions. Decisions marked `ACCEPTED DIRECTION` or `PROPOSED` remain pending phase-gated implementation/ratification. Only the minimal native `:app` foundation module exists (no calculator product features); legacy files remain preserved untouched.
 
 ---
 
@@ -201,7 +201,14 @@ This register records foundation and governance decisions. No decision marked as
      - Orientation: system rotation settings modified; activity remains in task
      - Logs: No CRASH, FATAL, AndroidRuntime exceptions for package
 
-- **Consequences:** Foundation source exists; P02 qualification remains PARTIAL. Toolchain, identifier, and API levels remain provisional pending Director/Architecture Authority ratification. Release eligibility NOT MET — requires an API 36+ compatible toolchain (AGP 8.9.1 minimum for API 36) toolchain upgrade (separate mission). Technical debt recorded: targetSdk 35, missing launcher icon, 8 transitive artifacts without official checksums. All evidence recorded in continuity and mission report.
+- **Consequences:** Foundation source exists; P02 qualification remains PARTIAL. Toolchain, identifier, and API levels remain provisional pending Director/Architecture Authority ratification. Release eligibility NOT MET — requires an API 36+ compatible toolchain (AGP 8.9.1 minimum for API 36) upgrade (separate mission). Technical debt recorded: targetSdk 35, missing launcher icon, build-tool OSV advisories, and offline `<verify-signatures>false</verify-signatures>`. All evidence recorded in continuity and mission reports.
+- **Mission 04 (`CAL-SOVEREIGN-ANDROID-FOUNDATION-CLOSURE-04`) reconciliation addendum (2026-12-19):**
+  - **Backup exclusion:** Verified all 9 Android Auto Backup domains (including `device_root`, `device_file`, `device_database`, `device_sharedpref`) in source XML, `ResourceAndThemeContractTest`, and compiled APK binary XML (`aapt2 dump xmltree`).
+  - **Effective manifest allowlist:** Audited actual merged debug manifest (`debuggable="true"`), merged release manifest (`debuggable` absent), and packaged debug APK manifest (`aapt2 dump xmltree`). Explicitly documented and allowlisted dependency-contributed `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (`signature`, `androidx.core:1.13.1`), `CoreComponentFactory`, `androidx.startup.InitializationProvider` (`exported="false"`, 3 allowlisted initializers), and `androidx.profileinstaller.ProfileInstallReceiver` (`exported="true"`, restricted by `android.permission.DUMP`). Added `EffectiveManifestSecurityContract` + `MergedManifestSecurityContractTest` (10 tests including 8 negative fixtures) wired to merged debug/release manifest tasks.
+  - **Explicit APK signing:** Verified rebuilt clean debug APK (`8,709,870` bytes, SHA-256 `00B3D3A41F8CAD877B36D2B74C08B2F7A8991B3588B322F41617BFABE0F5E7DA`) with `apksigner verify --verbose --print-certs` (exit 0, APK Signature Scheme v2, `CN=Android Debug` RSA-2048). Release signing not qualified.
+  - **Supply chain, licenses, advisories, JavaPoet:** Reconciled 598/598 artifacts across 354 components (328 upstream SHA-256, 21 cryptographic PGP `VALIDSIG` including all 8 Kotlin 1.9.20 artifacts under JetBrains `Kotlin Release` key `2FBA29D08D2E25EE84C132C30729A0AFF8999A87`, 249 upstream SHA-1 + local SHA-256). All 81 shipped runtime components declare Apache-2.0 with 0 OSV advisories; 16 build-tool-only OSV advisories recorded for upgrade tracking. Retained buildscript `javapoet:1.13.0` override for offline AGP 8.7.3 compatibility (to remove on authorized AGP upgrade).
+  - **API 36 read-only inventory:** Confirmed no complete API 36-compatible AGP stack (`>= 8.9.1`) is cached offline (`gradle-8.11.1`/`8.13` missing; AGP `8.10.1`/`8.12.0`/`9.2.1` incomplete). API 35 remains internal-only.
+  - **Remaining closure gap:** Physical USB device smoke of the rebuilt corrected debug APK (`00B3D3A4...`) is `BLOCKED` / `NOT RUN` (no authorized USB device connected during Mission 04), and original pre-Mission-03 device rotation settings remain `UNKNOWN`. Therefore P02 remains **`PARTIAL`**.
 
 ---
 

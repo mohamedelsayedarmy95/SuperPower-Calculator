@@ -1,8 +1,8 @@
 # DEPENDENCY AND LICENSE REGISTER
 
 **Document ID:** DEP-REG-001  
-**Mission:** CAL-SOVEREIGN-FOUNDATION-01; zero-cost/educational dependency constraints consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01); **P02 foundation dependencies verified under CAL-SOVEREIGN-ANDROID-FOUNDATION-03**  
-**Status:** Policy + P02 verified dependencies recorded. **Dependencies resolved from cache; integrity pins recorded; upstream provenance and full transitive license/advisory review remain PARTIAL.** All license statuses below reflect P02 verification effort; unresolved items remain `PENDING VERIFICATION`.
+**Mission:** CAL-SOVEREIGN-FOUNDATION-01; zero-cost/educational dependency constraints consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01); P02 foundation dependencies added under CAL-SOVEREIGN-ANDROID-FOUNDATION-03; **upstream provenance, PGP verification, transitive POM licenses, OSV advisories, and JavaPoet override audited under CAL-SOVEREIGN-ANDROID-FOUNDATION-CLOSURE-04 (Mission 04)**  
+**Status:** Policy + P02 dependency register updated with Mission 04 evidence. All 598 pinned artifacts (354 components) match local `gradle/verification-metadata.xml` SHA-256 pins and an authoritative upstream cryptographic check (328 SHA-256, 21 PGP `VALIDSIG`, 249 SHA-1). **Distinction enforced:** POM-declared licenses are verified for 81/81 shipped runtime components (all Apache-2.0, 0 OSV advisories), while full distribution-obligation review (shipping `NOTICE`/attribution bundles) remains required before public release at P14; Gradle `<verify-signatures>` remains `false` offline; 16 build-tool-only OSV advisories are tracked for the future API 36+ toolchain upgrade. Future candidates remain `PENDING VERIFICATION`.
 
 ---
 
@@ -33,44 +33,53 @@ No `package.json`, lockfile, Gradle build file, `pom.xml`, or third-party librar
 
 ---
 
-## 2.1 P02 Verified Direct Dependencies (Installed in Foundation Build)
+## 2.1 P02 Direct Dependencies (Foundation Build — Mission 04 Provenance Reconciled)
 
-The following direct dependencies were declared in `app/build.gradle.kts` via version catalog `gradle/libs.versions.toml`, resolved offline from existing cache, locked via `gradle.lockfile`, and verified against authoritative checksums (Google Maven SHA-256 for AndroidX, Maven Central SHA-1 for JUnit). License statuses reflect P02 verification from artifact POMs and upstream project documentation.
+The following direct dependencies are declared in `app/build.gradle.kts` via version catalog `gradle/libs.versions.toml`, resolved offline from the existing shared cache, locked in `app/gradle.lockfile`, and strictly pinned in `gradle/verification-metadata.xml`. Note: **POM-declared license** is distinguished from full distribution-obligation review (`VERIFIED_NEEDS_OBLIGATIONS` before public APK/AAB distribution at P14, because Apache-2.0 requires preserving copyright/license/NOTICE attributions).
 
-| Dependency (GAV) | Version | Purpose | License (verified from POM/project) | Checksum source | Transitive implications | Status |
-|---|---|---|---|---|---|---|
-| `androidx.activity:activity-compose` | 1.9.3 | Compose Activity integration (ComponentActivity, setContent) | Apache-2.0 | Google Maven SHA-256 | activity, activity-ktx, lifecycle-runtime, lifecycle-viewmodel, lifecycle-viewmodel-savedstate, savedstate, annotation | VERIFIED_COMPATIBLE |
-| `androidx.compose.ui:ui` | 1.7.6 (via BOM) | Core Compose UI toolkit | Apache-2.0 | Google Maven SHA-256 | ui-geometry, ui-graphics, ui-text, ui-unit, ui-util, annotation, collection, lifecycle-runtime, runtime, runtime-saveable | VERIFIED_COMPATIBLE |
-| `androidx.compose.foundation:foundation-layout` | 1.7.6 (via BOM) | Layout primitives (Column, Row, Box, modifiers) | Apache-2.0 | Google Maven SHA-256 | foundation, animation-core, runtime, ui, ui-geometry, ui-graphics, ui-text, ui-unit, collection | VERIFIED_COMPATIBLE |
-| `androidx.compose.material3:material3` | 1.3.1 (via BOM) | Material 3 components (Surface, Text, Typography, ColorScheme) | Apache-2.0 | Google Maven SHA-256 | material-icons-core, material-ripple, compose-bom, foundation, foundation-layout, runtime, ui, ui-graphics, ui-text, ui-unit, annotation | VERIFIED_COMPATIBLE |
-| `androidx.lifecycle:lifecycle-runtime-ktx` | 2.8.7 (constraint) | Align lifecycle atomic group to fully cached patch (activity-compose pulls 2.8.3) | Apache-2.0 | Google Maven SHA-256 | lifecycle-runtime, lifecycle-common, lifecycle-common-java8, lifecycle-livedata-core, lifecycle-process, lifecycle-runtime-compose, lifecycle-viewmodel, lifecycle-viewmodel-ktx, lifecycle-viewmodel-savedstate, annotation | VERIFIED_COMPATIBLE (constraint only; not directly used) |
-| `junit:junit` | 4.13.2 | JVM unit testing (testImplementation only) | EPL-1.0 | Maven Central SHA-1 + local SHA-256 | hamcrest-core 1.3 (BSD-3-Clause) | VERIFIED_COMPATIBLE (test-only, not in APK) |
+| Dependency (GAV) | Version | Classification | Purpose | POM-Declared License | Strongest Upstream Check (Mission 04) | OSV Advisories | Status |
+|---|---|---|---|---|---|---|---|
+| `androidx.activity:activity-compose` | 1.9.3 | RUNTIME | Compose Activity integration (`ComponentActivity`, `setContent`) | Apache-2.0 | Google Maven SHA-256 | 0 | `VERIFIED_NEEDS_OBLIGATIONS` (Apache-2.0 notice at P14) |
+| `androidx.compose.ui:ui` | 1.7.6 (via BOM) | RUNTIME | Core Compose UI toolkit | Apache-2.0 | Google Maven SHA-256 | 0 | `VERIFIED_NEEDS_OBLIGATIONS` (Apache-2.0 notice at P14) |
+| `androidx.compose.foundation:foundation-layout` | 1.7.6 (via BOM) | RUNTIME | Layout primitives (`Column`, `Row`, `Box`, modifiers) | Apache-2.0 | Google Maven SHA-256 | 0 | `VERIFIED_NEEDS_OBLIGATIONS` (Apache-2.0 notice at P14) |
+| `androidx.compose.material3:material3` | 1.3.1 (via BOM) | RUNTIME | Material 3 components (`Surface`, `Text`, `Typography`, `ColorScheme`) | Apache-2.0 | Google Maven SHA-256 | 0 | `VERIFIED_NEEDS_OBLIGATIONS` (Apache-2.0 notice at P14) |
+| `androidx.lifecycle:lifecycle-runtime-ktx` | 2.8.7 (constraint) | RUNTIME | Aligns lifecycle atomic group to fully cached patch (activity-compose pulls 2.8.3 whose cached AARs are incomplete) | Apache-2.0 | Google Maven SHA-256 | 0 | `VERIFIED_NEEDS_OBLIGATIONS` (constraint only) |
+| `junit:junit` | 4.13.2 | TEST | JVM unit testing (`testImplementation` only; never shipped in APK) | EPL-1.0 | Maven Central PGP `VALIDSIG` (SHA-256, key `FF6E2C001948C5F2F38B0CC385911F425EC61B51`) + SHA-1 | 0 | `VERIFIED_COMPATIBLE` (test-only) |
 
-**Compose BOM:** `androidx.compose:compose-bom:2024.12.01` (manages Compose 1.7.6 / Material3 1.3.1 versions).
+**Compose BOM:** `androidx.compose:compose-bom:2024.12.01` (Apache-2.0; Google Maven SHA-256; manages Compose `1.7.6` / Material3 `1.3.1`).
 
-**Kotlin/AGP/Plugin dependencies (buildscript/classpath):**
-- `com.android.application` (AGP) 8.7.3 — Apache-2.0 — Google Maven SHA-256
-- `org.jetbrains.kotlin.android` 2.1.0 — Apache-2.0 — Gradle Plugin Portal SHA-1 + local SHA-256
-- `org.jetbrains.kotlin.plugin.compose` 2.1.0 — Apache-2.0 — Gradle Plugin Portal SHA-1 + local SHA-256
-- Gradle wrapper 8.9 — Apache-2.0 — Official distribution SHA-256 verified (`gradle-8.9-wrapper.jar` SHA-256 `498495120A03B9A6AB5D155F5DE3C8F0D986A449153702FB80FC80E134484F17`)
+**Buildscript/plugin dependencies (BUILD_TOOL — not shipped in APK):**
+- `com.android.application` / `com.android.tools.build:gradle:8.7.3` — Apache-2.0 — Google Maven SHA-256.
+- `org.jetbrains.kotlin.android` / `org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.0` — Apache-2.0 — Maven Central SHA-256/SHA-1; **OSV advisory `GHSA-r937-wjx7-w2jp` (`CVE-2026-53914`, MODERATE: Kotlin Build Cache unsafe deserialization — build-time only, mitigated locally by offline execution without remote build cache; tracked for upgrade).**
+- `org.jetbrains.kotlin.plugin.compose` / `compose-compiler-gradle-plugin:2.1.0` — Apache-2.0 — Maven Central SHA-1 / PGP `VALIDSIG` (`kotlin-compose-compiler-plugin-embeddable:2.1.0`).
+- `com.squareup:javapoet:1.13.0` (forced in root `build.gradle.kts` `buildscript.configurations.classpath`) — Apache-2.0 — Maven Central SHA-1 + local SHA-256; 0 OSV advisories. **Dependency path & rationale (verified Mission 04):** `com.android.tools.build:gradle:8.7.3` and `androidx.databinding:databinding-compiler-common:8.7.3` declare `javapoet:1.10.0` (buildscript runtime). Although `javapoet-1.10.0.jar` exists in `modules-2/files-2.1`, Gradle 8.9's offline `MavenRepo` metadata index fails to resolve `javapoet-1.10.0.jar` (`tmp/gradle-help-2.log`, `tmp/gradle-help-debug.log`), whereas `1.13.0` is indexed, ABI-compatible (`1.x` minor increment), Apache-2.0, and buildscript-only. **Disposition:** retain for offline P02 provisional stack; remove during the separately authorized API 36+ AGP upgrade.
+- Gradle wrapper `8.9` — Apache-2.0 — Official distribution SHA-256 pinned in `gradle-wrapper.properties` (`d725d707...`); `gradle-wrapper.jar` SHA-256 `498495120A03B9A6AB5D155F5DE3C8F0D986A449153702FB80FC80E134484F17`.
 
 ---
 
-## 2.2 P02 Verified Transitive Dependency Summary (Supply-Chain Verification)
+## 2.2 P02 Transitive Supply-Chain, License, and Advisory Audit (Mission 04 Closure)
 
-Full verification metadata: `gradle/verification-metadata.xml` (598 entries, 354 components).
-Lockfiles: `app/gradle.lockfile`, `settings-gradle.lockfile`.
+Full local integrity metadata: `gradle/verification-metadata.xml` (**598 artifact entries across 354 components**, strict mode enabled, `<verify-metadata>true</verify-metadata>`, `<verify-signatures>false</verify-signatures>`). Lockfiles: `app/gradle.lockfile`, `settings-gradle.lockfile`.
 
-| Category | Components | Artifacts | Verification Result |
-|---|---|---|---|
-| AndroidX (activity, annotation, compose.*, core, lifecycle, etc.) | ~150 | ~300 | **PASS** — Google Maven SHA-256 matched |
-| Kotlin (stdlib, stdlib-jdk7/8, reflect, compiler-embeddable, gradle-plugin, kotlinx.coroutines, etc.) | ~40 | ~80 | **590/598 PASS** — 8 artifacts (`kotlin-stdlib`, `kotlin-stdlib-jdk7`, `kotlin-stdlib-jdk8`, `kotlin-reflect` at 1.9.20: 4 jars + 4 poms) lack official `.sha256`/`.sha1` endpoints on Maven Central (404); recorded as `NO_OFFICIAL_CHECKSUM` limitation. Local SHA-256 matches verification metadata. |
-| AGP / Android tools (gradle, builder, aapt2, lint, sdk-common, analytics, utp, etc.) | ~30 | ~60 | **PASS** — Google Maven SHA-256 matched |
-| Google libraries (guava, protobuf, grpc, errorprone, dagger, gson, flatbuffers, tink, etc.) | ~30 | ~60 | **PASS** — Google Maven SHA-256 / Maven Central SHA-1 matched |
-| Apache / third-party (commons-codec, httpcomponents, commons-compress, etc.) | ~20 | ~40 | **PASS** — Maven Central SHA-1 matched |
-| JUnit / Hamcrest | 2 | 4 | **PASS** — Maven Central SHA-1 (JUnit) + local SHA-256 matched |
+**Integrity vs authenticity distinction:** Locally generated SHA-256 pins in `gradle/verification-metadata.xml` prove local cache consistency only. Mission 04 independently verified all 598 artifacts against authoritative upstream repositories without downloading any missing build dependencies or weakening verification:
 
-**Limitation:** 8 transitive Kotlin 1.9.20 artifacts reportedly returned 404 for queried checksum endpoints; absence of other authoritative evidence is not established. They were resolved from the existing shared cache; local file SHA-256 matches the generated verification metadata. No dependency verification was weakened to accommodate them.
+| Classification | Components | Artifacts | Local SHA-256 = Metadata | Upstream SHA-256 | Upstream PGP `VALIDSIG` | Upstream SHA-1 + Local SHA-256 | Unresolved | OSV Advisories |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| **RUNTIME** (shipped in APK) | 81 | 136 | 136 / 136 | 119 | 9 (RSA-3072/SHA-512) | 8 (6 old Google Maven AndroidX + 2 `listenablefuture:1.0`) | **0** | **0** |
+| **TEST** (unit/androidTest only) | 7 | 13 | 13 / 13 | 7 | 4 (JUnit 4.13.2 + Compose compiler plugin) | 2 (`hamcrest-core:1.3`) | **0** | **0** |
+| **BUILD_TOOL** (AGP/Kotlin/Lint buildscript only) | 266 | 449 | 449 / 449 | 202 | 8 (all 8 Kotlin 1.9.20 artifacts) | 239 (234 also have `.asc` available upstream) | **0** | **16 build-tool components** |
+| **Total** | **354** | **598** | **598 / 598** | **328** | **21** | **249** | **0** | **0 runtime/test; 16 build-tool** |
+
+- **Resolution of the 8 previously unresolved Kotlin 1.9.20 artifacts (`BUILD_TOOL` only — not in APK):** Maven Central omits `.sha1`/`.sha256` sidecars for `org.jetbrains.kotlin:{kotlin-stdlib,kotlin-stdlib-jdk7,kotlin-stdlib-jdk8,kotlin-reflect}:1.9.20` (returning HTTP 404), which caused Mission 03's checksum-only script to fail. However, Maven Central publishes authoritative PGP detached signatures (`.asc`, RSA-3072 + SHA-512) for all 8 artifacts. Mission 04 cryptographically verified all 8 local cached files (`gpg --verify`, isolated temp keyring): **8/8 `GOODSIG` / `VALIDSIG`** signed by `Kotlin Release <kt-a@jetbrains.com>` (primary key `2FBA29D08D2E25EE84C132C30729A0AFF8999A87`, signing subkey `6F538074CCEBF35F28AF9B066A0975F8B1127B83`), cross-confirmed identical to the signing key used for `kotlin-stdlib:2.1.0.jar.asc`. In addition, PGP-verified `kotlin-stdlib-1.9.20.module` embeds the exact matching SHA-256 (`28a35bcd...`) and SHA-512 (`13d18c47...`) of `kotlin-stdlib-1.9.20.jar`.
+- **SHA-1 assurance caveat:** Upstream SHA-1 matches (`249/598`, of which only `8` are shipped runtime artifacts: `androidx.autofill:1.0.0`, `androidx.interpolator:1.0.0`, `androidx.versionedparcelable:1.1.1` where Google Maven exposes `.sha1` only, and `com.google.guava:listenablefuture:1.0` whose `.asc` key `BDB5FA4FE719D787FB3D3197F6D4A1D411E9D1AE` was not served by the two queried public keyservers) do **not** provide the same collision resistance or publisher-identity assurance as SHA-256 or PGP signatures. Enabling Gradle native `<verify-signatures>true</verify-signatures>` requires an authorized online keyring/metadata update in a future hardening pass.
+- **Transitive POM-declared license summary (parsed from all 354 local cached POMs):**
+  - **Shipped RUNTIME (`81/81`):** 100% declare Apache License, Version 2.0. Zero GPL, LGPL, AGPL, EPL, CDDL, MPL, or proprietary components in the APK. Distribution obligations (Apache-2.0 `NOTICE` / attribution bundling) remain required before public release (P14).
+  - **TEST (`7/7`):** 5 Apache-2.0, 1 EPL-1.0 (`junit:junit:4.13.2`), 1 BSD-3-Clause (`org.hamcrest:hamcrest-core:1.3`). Never shipped in APK.
+  - **BUILD_TOOL (`266`):** Predominantly Apache-2.0, BSD-3-Clause, MIT, Bouncy Castle, EDL-1.0; includes build-time-only weak-copyleft/reciprocal components inside AGP/Kotlin toolchains (`trove4j:1.0.20200330` LGPL-2.1, `jna`/`jna-platform:5.6.0` LGPL-2.1/Apache-2.0 dual, `juniversalchardet:1.0.3` MPL-1.1, EE4J/JAXB/Activation/`javax.annotation-api` EPL-2.0 or CDDL+GPLv2+CE, `junit-bom` EPL-2.0) and 5 build-tool parent/metadata POMs lacking `<licenses>` tags (`net.java:jvnet-parent:1/3`, `org.sonatype.oss:oss-parent:7/9`, `org.tensorflow:tensorflow-lite-metadata:0.1.0-rc2`). None are shipped in the APK.
+- **Public security advisory audit (`https://api.osv.dev/v1/querybatch`, 2026-12-19, free/public OpenSSF OSV database):**
+  - **Shipped RUNTIME (81 components):** **0 advisories.**
+  - **TEST (7 components):** **0 advisories.**
+  - **BUILD_TOOL (266 components):** **16 build-tool-only components** have recorded OSV advisories (`kotlin-gradle-plugin:2.1.0` `GHSA-r937-wjx7-w2jp`/`CVE-2026-53914` MODERATE; AGP 8.7.3 transitive `netty-* 4.1.93.Final`, `bcprov/bcpkix-jdk18on 1.77`, `commons-compress 1.21`, `commons-io 2.13.0`, `guava 32.0.1-jre`, `protobuf-java 3.22.3`, `httpclient 4.5.6`, `jose4j 0.9.5`, `jdom2 2.0.6`). None enter the APK; builds execute locally offline; all are tracked for resolution during the future authorized AGP/Kotlin upgrade.
 
 ---
 
@@ -166,14 +175,14 @@ For each candidate, record in this file:
 
 ## 5. Current Approval State
 
-| Category | Approved | Rejected | Pending |
+| Category | Provisional (P02 Foundation — Pending Director Ratification) | Rejected | Pending |
 |---|---|---|---|
-| Runtime third-party libraries | None | None | BigInteger/BigDecimal technical eval; Apfloat; Hipparchus; Symja; AndroidX stack |
-| Paid/commercial/cloud SDKs/APIs | Prohibited by policy | Any paid/metered service or trial requiring billing | — |
+| Runtime third-party libraries | P02 AndroidX Compose / Activity / Lifecycle / Kotlin stdlib baseline (81 resolved components, all Apache-2.0 POMs, 0 OSV advisories; Apache-2.0 distribution notice review due at P14) | None | BigInteger/BigDecimal technical eval; Apfloat; Hipparchus; Symja; Room/DataStore |
+| Paid/commercial/cloud SDKs/APIs | None (prohibited by policy) | Any paid/metered service or trial requiring billing | — |
 | Dev-time oracles | None installed | Commercial AI/math APIs | SymPy; mpmath |
-| Test libraries | None | — | JUnit; Kotest |
+| Test libraries | `junit:junit:4.13.2` (EPL-1.0, PGP-verified, test-only) + `hamcrest-core:1.3` (BSD-3-Clause) | — | Kotest; Compose UI test libs |
 | Recognition | None | Paid OCR APIs | Tesseract; ML Kit; platform handwriting APIs |
 | Educational/adaptive runtime | None; deterministic local rules only when approved | LLM/AI models, external AI APIs, paid speech/translation, tracking SDKs, cloud sync/classroom SaaS | Platform TTS; local fonts; worksheet export (all pending, P04/P10) |
-| GitHub repository/CI services | None paid; private repo/local Git uses existing tools | Paid GitHub security/CI/storage products, Actions workflows (P01) | Future optional CI only if separately authorized |
+| GitHub repository/CI services | None paid; private repo/local Git uses existing tools | Paid GitHub security/CI/storage products, Actions workflows | Future optional CI only if separately authorized |
 
-**No dependency installation is authorized by this document.** Each adoption requires the checklist and Director/Architecture Authority approval within the relevant phase. P01 installed no dependency and made no financial commitment.
+**No new dependency download or installation is authorized by this document.** P02 foundation dependencies were resolved strictly offline from the pre-existing local cache; Mission 04 added zero dependencies and made zero financial commitments.
