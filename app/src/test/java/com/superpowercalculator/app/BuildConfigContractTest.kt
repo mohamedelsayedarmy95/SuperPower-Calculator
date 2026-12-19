@@ -16,9 +16,14 @@ class BuildConfigContractTest {
         assertEquals(1, BuildConfig.VERSION_CODE)
     }
 
+    /** Gradle names the variant of each unit-test task; there is deliberately no fallback. */
     @Test
-    fun unitTestsRunAgainstDebuggableDebugVariant() {
-        assertEquals("debug", BuildConfig.BUILD_TYPE)
-        assertTrue(BuildConfig.DEBUG)
+    fun buildConfigMatchesTheVariantUnderTest() {
+        val expected = requireNotNull(System.getProperty("superpower.expectedBuildType")) {
+            "the unit-test task did not state its variant"
+        }
+        assertTrue("unknown variant: $expected", expected == "debug" || expected == "release")
+        assertEquals(expected, BuildConfig.BUILD_TYPE)
+        assertEquals(expected == "debug", BuildConfig.DEBUG)
     }
 }

@@ -74,4 +74,7 @@ tasks.withType<Test>().configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("superpower.mergedDebugManifest", mergedDebugManifestFile.get().asFile.absolutePath)
     systemProperty("superpower.mergedReleaseManifest", mergedReleaseManifestFile.get().asFile.absolutePath)
+    // Each variant's unit tests are told which BuildConfig they must be running against.
+    if (name == "testDebugUnitTest") systemProperty("superpower.expectedBuildType", "debug")
+    if (name == "testReleaseUnitTest") systemProperty("superpower.expectedBuildType", "release")
 }
