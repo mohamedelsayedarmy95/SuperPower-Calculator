@@ -59,6 +59,11 @@ class ExactArithmeticTest(private val expression: String, private val expected: 
             arrayOf("1.5*1.5", "9/4"),
             arrayOf("0.125*8", "1"),
             arrayOf("22/7-3", "1/7"),
+            // 1/p + 1/q for the primes p = 2^61-1 and q = 2^89-1 is (p+q)/(pq), already in lowest terms.
+            arrayOf(
+                "1/2305843009213693951+1/618970019642690137449562111",
+                "618970021948533146663256062/1427247692705959880439315947500961989719490561",
+            ),
         )
     }
 }
