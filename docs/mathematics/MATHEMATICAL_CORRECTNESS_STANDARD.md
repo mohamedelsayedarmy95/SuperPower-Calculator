@@ -125,7 +125,7 @@ Mathematical verification has levels; the result provenance must state which was
 
 ### 5.0 What `VERIFIED_EXACT` means in the P03 kernel
 
-Each node's value is restated by a second route (unreduced integer equations checked by cross-multiplication; JDK exponentiation for powers) and the published value is checked for canonical form. It is the "exact cross-engine check" level above, with limited independence: both routes read the same parsed tree and use `BigInteger`. The development-time differential oracle is Python's `fractions` module, which reduces by GCD as the engine does. Neither is a formal proof. Coverage by operation: `ENGINE_CONTRACT.md` §12.6.
+First the parsed tree is matched against the raw text, so that a parsing error cannot pass as a verified answer. Then each node's value is restated by a second route (unreduced integer equations checked by cross-multiplication; JDK exponentiation for powers) and the published value is checked for canonical form. It is the "exact cross-engine check" level above, with limited independence: the value checks read the parser's tree, which the source check has matched to the text, and both routes use `BigInteger`. The development-time differential oracle is Python's `fractions` module, which reduces by GCD as the engine does. Neither is a formal proof. Coverage by operation: `ENGINE_CONTRACT.md` §12.6.
 
 ---
 

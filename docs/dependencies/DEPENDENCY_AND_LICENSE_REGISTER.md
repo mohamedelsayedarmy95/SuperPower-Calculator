@@ -222,4 +222,6 @@ For each candidate, record in this file:
 
 **CVE-2026-53914 — BOUNDED_OFFLINE_ACCEPT for Mission 06 only; affected KGP 2.1.0 retained; KAPT trigger excluded by inspected configuration and task graph; required cache/integrity controls observed; residual local supply-chain and other attack paths not universally excluded; patch/release gate OPEN.** Controls observed on every invocation: `--offline --no-daemon --no-build-cache --no-configuration-cache --dependency-verification=strict -Pkotlin.incremental=false`, and an observer script that fails the build if a KAPT or KSP task is selected. Severities are recorded as in the prelaunch section above (GHSA 6.7 Medium; NVD 9.8 Critical, used for triage).
 
+**Extension for closure 06A (Director launch, 2026-12-19):** the same disposition and controls applied to that closure's three Gradle runs only. Pins, lockfiles and verification metadata are unchanged, so the recorded advisory evidence was reused without a new scan. Patch/release gate remains **OPEN**; any later build needs a new disposition.
+
 Residual for every row: a local attacker able to write the workspace or the shared Gradle cache is outside these controls, and Gradle signature verification remains disabled. **Release gate: OPEN.**

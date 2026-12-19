@@ -34,7 +34,7 @@
 | A-001 | Native Android `:app` module (Kotlin, Jetpack Compose, Gradle Kotlin DSL) | `VERIFIED` | SRC, clean offline BUILD (`60/60` tasks), 23 JVM tests; no calculator product features |
 | A-002 | Clean offline Gradle build (Gradle 8.9, AGP 8.7.3, Kotlin 2.1.0, Compose 1.7.6) | `VERIFIED` | `gradlew.bat --offline --no-daemon -I tmp/no-cache-cleanup.init.gradle.kts :app:clean :app:assembleDebug` (`60/60` tasks executed, exit 0); bit-for-bit repeatability `NOT QUALIFIED`; internal API 35 baseline only |
 | A-003 | Dependency verification, locking & upstream provenance (`598` artifacts / `354` components) | `PARTIAL` | `598/598` match local SHA-256 pins & upstream checks (`328` SHA-256, `21` PGP `VALIDSIG` incl. all 8 Kotlin 1.9.20, `249` SHA-1); `81/81` runtime Apache-2.0 (`0` runtime/test OSV advisories); `PARTIAL` because Gradle `<verify-signatures>` is `false` offline, `16` build-tool OSV advisories remain tracked, and P14 Apache-2.0 distribution notices are pending |
-| A-004 | Automated JVM contract tests (BuildConfig, Source Manifest, Resources/Themes/9-domain Backup, Merged Debug/Release Manifest Allowlist + Negative Fixtures) | `VERIFIED` | `23/23` passed, `0` failed, `0` skipped in each of `:app:testDebugUnitTest` and `:app:testReleaseUnitTest` (Mission 06; the build-type test now checks the variant Gradle names) |
+| A-004 | Automated JVM contract tests (BuildConfig, Source Manifest, Resources/Themes/9-domain Backup, Merged Debug/Release Manifest Allowlist + Negative Fixtures) | `VERIFIED` | `23/23` passed, `0` failed, `0` skipped in each of `:app:testDebugUnitTest` and `:app:testReleaseUnitTest` (Mission 06, rerun in 06A; the build-type test now checks the variant Gradle names) |
 | A-005 | Android Lint (0 errors, 2 documented warnings) | `VERIFIED` | `:app:lintDebug` — 0 errors, 2 warnings (`OldTargetApi` for `targetSdk 35`, `MissingApplicationIcon`) |
 | A-006 | Effective manifest & backup security baseline (0 `INTERNET`/dangerous permissions, narrow component/permission allowlist, 9-domain backup exclusion, `allowBackup=false`, `usesCleartextTraffic=false`, `debuggable` debug-only) | `VERIFIED` | Source + merged debug/release + packaged APK (`aapt2 dump xmltree` incl. compiled `backup_rules.xml` & `data_extraction_rules.xml`) + `MergedManifestSecurityContractTest` (incl. 8 negative fixtures); runtime OS/OEM backup enforcement on untested Android versions `NOT RUN` |
 | A-007 | Minimal Compose UI foundation (`FoundationScreen`, Material3 theming, WCAG AA contrast, Edge-to-Edge insets, scroll) | `PARTIAL` | SRC + `ResourceAndThemeContractTest` (WCAG AA contrast PASS); prior pre-correction APK launch reported on HONOR JSN-L22 API 29; rebuilt corrected APK device smoke `BLOCKED` / `NOT RUN`; TalkBack/RTL/font-scale/orientation `NOT RUN` |
@@ -44,14 +44,14 @@
 
 ### 2.3 P03 Exact Kernel Capabilities (Mission 06)
 
-Host-JVM library behaviour only. **None of these is reachable from the app**, and independent acceptance is pending. Evidence: `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06-REPORT.md`; semantics: `docs/mathematics/ENGINE_CONTRACT.md` §12.
+Host-JVM library behaviour only. **None of these is reachable from the app**, and independent acceptance is pending. Evidence: `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06-REPORT.md` and `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-REPORT.md`; semantics: `docs/mathematics/ENGINE_CONTRACT.md` §12.
 
 | ID | Capability | Status | Primary evidence & explicit limitations |
 |---|---|---|---|
 | K-001 | Exact integer and rational arithmetic (`+ − × ÷`, integer powers), exact decimal literals, exact decimal rendering when it terminates | `VERIFIED` | Unit, property and differential tests; no approximate arithmetic, no functions; components capped at 8192 bits |
 | K-002 | Lexer and parser for grammar `P03-EBNF-1` with source spans and diagnostics | `VERIFIED` | Unit, adversarial and seeded robustness tests; no coverage-guided fuzzing; no functions, constants, implicit multiplication or scientific notation |
-| K-003 | Resource budgets, cancellation and deadline | `VERIFIED` | Boundary tests with lowered budgets and an injected clock; JVM `Error`s are not caught; no memory ceiling; Android runtime `NOT RUN` |
-| K-004 | Runtime verification record for each result | `VERIFIED` | Mismatch, required-check and budget tests; shares the parsed tree and `BigInteger` with the evaluator; not a proof |
+| K-003 | Resource budgets, logical workspace, two-evaluation admission per engine, cancellation and deadline | `VERIFIED` | Boundary tests with lowered budgets, latches and an injected clock; workspace is an accounting model, not a heap limit; admission is per engine instance; JVM `Error`s are not caught; Android runtime `NOT RUN` |
+| K-004 | Runtime verification record for each result, including that the tree is the one the text spells | `VERIFIED` | Forged-tree, mismatch, required-check and budget tests; relies on the parser's tree and `BigInteger`; not a proof |
 | K-005 | Execution trace of rule-linked steps | `VERIFIED` | Trace fidelity and budget tests; data only, no explanation text or UI |
 
 Sections 2.1 and 2.2 below and above are otherwise as recorded by earlier missions.

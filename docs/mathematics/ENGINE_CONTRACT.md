@@ -301,9 +301,9 @@ Each diagnostic has a stable code, severity, optional span, and localization arg
 
 ---
 
-## 12. P03 Implementation Record (`P03-EBNF-1`, `P03-EXACT-1`, `P03-CONTRACT-1`)
+## 12. P03 Implementation Record (`P03-EBNF-1`, `P03-EXACT-2`, `P03-CONTRACT-2`)
 
-This section records what Mission 06 built. Where an earlier section is broader, the broader text remains a proposal. A change to accepted input, to a computed value or disposition, or to a result type increments the matching identifier.
+This section records what Mission 06 built and closure 06A corrected (`docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-REPORT.md`). Where an earlier section is broader, the broader text remains a proposal. A change to accepted input, to a computed value or disposition, or to a result type increments the matching identifier.
 
 ### 12.1 Modules and entry point
 
@@ -311,9 +311,13 @@ This section records what Mission 06 built. Where an earlier section is broader,
 |---|---|---|
 | `:math:contracts` | `Rational`, exact values, result types and states, diagnostics, budgets, invocation context, verification and trace types | Kotlin stdlib |
 | `:math:parser` | lexer, shunting-yard tree builder, immutable `Expr` tree with source spans | `:math:contracts` |
-| `:math:engine-exact` | evaluation, independent verification, rendering, trace assembly | `:math:contracts`, `:math:parser` |
+| `:math:engine-exact` | admission, evaluation, source-correspondence and value verification, rendering, trace assembly | `:math:contracts`, `:math:parser` |
 
-`ExactEngine.evaluate(ComputationRequest): MathResult` is the only computation path. The pipeline is parse, evaluate, verify, render, trace, completion check. It reads no storage, network or Android API and holds no mutable state between calls.
+`ExactEngine.evaluate(ComputationRequest): MathResult` is the only computation path. The pipeline is parse, evaluate, verify, render, trace, completion check. It reads no storage, network or Android API. The only state an engine keeps between calls is its count of active evaluations.
+
+One `ExactEngine` runs at most 2 evaluations at once. A further call does not wait: it returns `RESOURCE_LIMIT` / `LIMIT_CONCURRENCY` (`BUDGET_CONCURRENCY`), or `CANCELLED` if cancellation was already requested. The slot is released after success, failure, cancellation or an unexpected exception. The limit belongs to the instance, not the process, so a consumer that needs it must share one engine.
+
+`ExpressionParser.parse` is public and enforces the input, workspace and source-identifier (1 to 64 characters) bounds itself.
 
 ### 12.2 Grammar `P03-EBNF-1`
 
@@ -346,7 +350,14 @@ Every value is a `Rational`: coprime `BigInteger` components, positive denominat
 | `÷` | T5: multiply by the normalised reciprocal; a zero divisor is `UNDEFINED` / `ARITH_DIVISION_BY_ZERO` |
 | `^` | T4/T6: integer exponent only, by left-to-right square-and-multiply; a negative exponent takes the reciprocal |
 
-For `^` the exponent is evaluated first. It must be a whole number after reduction (`2^(4/2)` is 4; `2^0.5` is `UNSUPPORTED` / `SEM_NON_INTEGER_EXPONENT`) with magnitude at most 1000. `0^0` is `UNDEFINED` / `ARITH_ZERO_TO_ZERO` and zero to a negative power is `UNDEFINED` / `ARITH_ZERO_TO_NEG`. Result size is predicted from the operands' bit lengths before a power or product is built.
+For `^` the exponent is evaluated first. It must be a whole number after reduction (`2^(4/2)` is 4; `2^0.5` is `UNSUPPORTED` / `SEM_NON_INTEGER_EXPONENT`) with magnitude at most 1000. `0^0` is `UNDEFINED` / `ARITH_ZERO_TO_ZERO` and zero to a negative power is `UNDEFINED` / `ARITH_ZERO_TO_NEG`. Sizes are settled from the operands before building:
+
+- the two cross products of `+` and `−` and their sum may reach 2 × 8192 + 1 bits, because cancellation can shrink them;
+- a product has `bits(x) + bits(y)` bits or one fewer; when that bit decides, `|x|` is compared with `(2^budget − 1) / |y|` first;
+- for a power the larger of numerator and denominator is raised first, so an infeasible component costs no work on the other;
+- the exact length of the fraction or decimal text, sign, point and whole digits included, is checked before the text is built.
+
+An `ExactDecimal` refuses a spelling with more decimal places than the bit length of its denominator allows.
 
 The default representation is the canonical fraction. A caller may require a decimal: it exists only when the denominator is 2^i·5^j (T8) and is otherwise `UNSUPPORTED` / `SEM_NON_TERMINATING_DECIMAL`. Nothing is rounded or silently switched to another representation.
 
@@ -364,12 +375,16 @@ Defaults are the maxima. A caller may only lower them.
 | exponent magnitude | 1000 | evaluation |
 | bit length of a component | 8192 | evaluation, predicted |
 | operations / loop iterations | 10,000 / 100,000 | operations in evaluation; iterations in lexing through trace, except verification |
-| verification checks | 10,000 (own counter) | verification |
+| workspace | 16,777,216 logical units | before each allocation it covers, in every stage |
+| active evaluations per engine | 2 (fixed) | admission |
+| verification integer operations | 10,000 (own counter) | verification |
+| verification iterations | 100,000 (own counter) | verification |
+| verification integer bits | 24,578 (3 × 8192 + 2) | before the verifier builds an integer |
 | result length (units) | 8192 | formatting |
 | trace steps / payload units | 1024 / 65,536 | trace |
 | deadline | 5000 ms, monotonic | every checkpoint |
 
-There is no separate memory or concurrency budget. Memory is bounded only indirectly, by the size limits above, and the engine starts no threads, so concurrency belongs to the caller.
+**Workspace units** (`WorkspaceUnits`) are byte-equivalent sizes of an accounting model: a small record 48, a reference 8, text 48 + 2 per character, an integer 48 + 1 per 8 bits. Kept items (input, tokens, syntax nodes, values, checks, trace steps, rendered text) stay charged; temporaries of one operation are charged while it runs. The total is checked, with saturating addition, before the allocation; exceeding it is `LIMIT_MEMORY` (`BUDGET_MEMORY`). It is **not** a heap limit: object layout, garbage, JDK internals, the caller's own strings, and the quotients, gcds, negations and partial powers held between two operations are not counted. The engine starts no threads.
 
 Exceeding a budget gives `RESOURCE_LIMIT` with the limit, the observed or predicted amount, and the stage. A requested cancellation gives `CANCELLED` and takes precedence over every disposition the engine reaches; a deadline that has passed by completion replaces any outcome except a cancellation or an earlier limit, so a late answer is not delivered. No result without a value carries a reusable number or a trace. An unexpected `RuntimeException` becomes `ERROR` / `INTERNAL_ERROR`; JVM `Error`s such as out-of-memory are not caught.
 
@@ -389,19 +404,20 @@ Declared because the mission taxonomy requires them, and never produced: `ARITH_
 
 | Outcome | `OPTIONAL` | `REQUIRED` |
 |---|---|---|
-| every check passed | value, `VERIFIED_EXACT`, full-expression scope | same |
+| source check, every value check and the canonical check passed | value, `VERIFIED_EXACT`, full-expression scope | same |
 | any check failed | `ERROR` / `VERIFY_MISMATCH`, no value | same |
-| verification budget exhausted | value, `NOT_CHECKED`, with a diagnostic | `INCONCLUSIVE` / `VERIFY_UNAVAILABLE` |
+| verification budget exhausted, or a required check missing | value, `NOT_CHECKED`, with a diagnostic and the limitation | `INCONCLUSIVE` / `VERIFY_UNAVAILABLE` |
 
 | Operation | How it is checked |
 |---|---|
+| the tree is the one the text spells | the tree is written back symbol by symbol against the raw text, with each child's allowed position and each node's source range checked (structural check) |
 | integer and decimal literals | digits re-read by Horner's scheme, compared by cross-multiplication |
 | unary `+`, `−` | direct integer equation |
 | `+`, `−`, `×`, `÷` | unreduced textbook formula, compared by cross-multiplication |
 | `^` | JDK `BigInteger.pow`, after a size check |
 | published value | equals the root value and is canonical (structural check) |
 
-The verifier does not reuse the evaluator's arithmetic. It does share the parsed tree and `BigInteger`, so a parsing defect or a `BigInteger` defect would not be seen. It is a check, not a proof. Under production maxima the verification budget cannot be exhausted (at most 4097 checks against 10,000), so `VERIFY_UNAVAILABLE` is reachable only with a lowered budget.
+Neither the source check nor the value checks reuse the parser or the evaluator's arithmetic. They do read the parser's tree and rely on `BigInteger`, so a `BigInteger` defect would not be seen. The source check follows from the grammar being unambiguous; it is argued, not formally proven. The verifier shares the request's deadline, cancellation and workspace; exhausting one of its own three counters means unchecked, not wrong. A `VERIFIED_EXACT` record must contain the source check, and a result without a value can carry neither verified disposition. By per-node count, the largest legal expression needs at most 9,214 verifier operations and stays within 24,578 bits, so those allowances are not exhausted under production maxima.
 
 ### 12.7 Trace
 

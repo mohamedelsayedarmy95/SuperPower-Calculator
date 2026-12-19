@@ -158,4 +158,4 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 
 ## 5. Immediate Next Step
 
-Mission 05 USB smoke is closed. Mission 06 implemented the P03 exact kernel. Next: Director-authorized bounded P03 closure 06A per `docs/reports/MISSION-06-INDEPENDENT-REVIEW.md`, independent acceptance, then a Director decision on a bounded P04 mission; no release eligibility.
+Mission 05 USB smoke is closed. Mission 06 implemented the P03 exact kernel. Bounded P03 closure 06A was executed per `docs/reports/MISSION-06-INDEPENDENT-REVIEW.md`. Next: independent acceptance, then a Director decision on a bounded P04 mission; no release eligibility.

@@ -562,17 +562,22 @@ GPT-6.2 independently verified executor HEAD `bd30c74c30f53f6b1ffdc02f35fa0f521a
 
 ---
 
+## Mission 06A — bounded P03 closure (2026-12-19)
+
+The Director authorised 06A and ratified the decisions and the conditional build-security disposition in the independent review. Executed from a guarded fast-forward to `5dfc54a2d611d79fcaa91d1510088ab226b0f125` / tree `c749c426f297da53110b5a73bff7cb7dcd7f0d75`. M06-R01 to R06 corrected with regression tests; R07's seeded fuzz rerun passed. **Executor evidence only; independent acceptance: PENDING.** Full record: `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-REPORT.md`.
+
+---
+
 ## CURRENT RESUME HERE
 
-- **Last executed mission:** `CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06` (P03), executor verdict `COMPLETE`; Architecture Authority verdict `SOURCE PARTIAL` (R01–R07; see independent review).
-- **Last verified Git state:** last implementation commit `001ec0eed915cbc54184cef492d19c0d3a7e94cb`, tree `92cf37db8663ef9e34ff2308bdccc13da681acdb`; remote before publication `4b1a41d1e7359149fda59c891dd9cab63aa1a6c1`, tree `77a4e3fa9913c79937c075e5037654bcfccb8aee`. The documentation commit holding this text follows; take the final HEAD from the handoff and verify it with `git ls-remote`.
-- **Source status:** exact kernel on the JVM only. `:app` does not depend on it; the app still shows the P02 foundation screen. Versions `P03-EBNF-1`, `P03-EXACT-1`, `P03-CONTRACT-1`. Legacy files unchanged.
-- **Test evidence:** 2026-12-19T18:18:40Z–18:19:14Z, exit 0: 696 math cases (contracts 62, parser 101, engine 533) and 23 app cases per variant, 0 failed, 0 skipped; `:app:lintDebug` 0 errors, 2 warnings. Physical-device runtime, APK rebuild and coverage-guided fuzzing: `NOT RUN`.
-- **Build flags (mandatory):** `--offline --no-daemon --no-build-cache --no-configuration-cache --dependency-verification=strict -I gradle/no-cache-cleanup.init.gradle.kts`, plus the Mission 06 observer and project-local temp directory (report items 4 and 5).
-- **Risk disposition:** CVE-2026-53914 — `BOUNDED_OFFLINE_ACCEPT` for **Mission 06 only**; KGP 2.1.0 retained; **any later build needs a new Director disposition**; patch/release gate `OPEN`. The other build-tool advisories are recorded in the dependency register; release gates remain open.
-- **Architecture decisions:** O-1/R01–R06 explicit closure requirements in independent review; O-2/R07 bounded seeded random fuzz qualifies the internal method if passing, not coverage-guided/G5; O-3/O-4 recorded. Director launch ratifies 06A only.
+- **Last executed mission:** `CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A`. Independent acceptance `PENDING`. Stop: P04 is not authorised.
+- **Last verified Git state:** source and tests at `5f6fff970e247365e503a552cacdf0380b5de2fb`, tree `fc43a063d9e1c8c32f2d46c5b037020be6df463c`, on top of the launch `5dfc54a`. The documentation commit holding this text follows; take the final HEAD from the handoff and verify it with `git ls-remote`.
+- **Source status:** exact kernel on the JVM only; `:app` does not depend on it. Versions `P03-EBNF-1`, `P03-EXACT-2`, `P03-CONTRACT-2`. App runtime, manifest, pins, lockfiles and legacy files unchanged.
+- **Test evidence:** 2026-12-19T20:27:25Z–20:28:27Z, exit 0: 737 math cases (contracts 67, parser 104, engine 566) and 23 app cases per variant, 0 failed, 0 skipped. Lint, APK, device runtime and coverage-guided fuzzing: `NOT RUN`.
+- **Build flags (mandatory):** `--offline --no-daemon --no-build-cache --no-configuration-cache --dependency-verification=strict -Pkotlin.incremental=false -I gradle/no-cache-cleanup.init.gradle.kts`, plus the Mission 06 observer and project-local temp directory.
+- **Risk disposition:** CVE-2026-53914 — `BOUNDED_OFFLINE_ACCEPT` was extended for 06A only; **any later build needs a new Director disposition**; patch/release gate `OPEN`.
+- **For P04:** own one `ExactEngine` as the single admission boundary; treat `RESOURCE_LIMIT` / `BUDGET_CONCURRENCY` and `BUDGET_MEMORY` as results without a value; evaluate off the main thread; measure on a physical device.
 - **Carried blockers:** `M04-BLK-02` (original device rotation settings `UNKNOWN`); `M04-BLK-03` (API 36 toolchain, build-tool advisories, Gradle signature verification); `applicationId` still recorded as provisional (ADR-0018).
-- **Cost and storage:** no spend, download, emulator or CI. C: 13,855,432,704 → 11,907,137,536 B free (mostly unattributed); D: 96,458,358,784 → 96,428,142,592 B free; Gradle cache +4,952,145 B. Actions disabled, 0 workflows, 0 runs (17:55Z).
-- **Next proposed mission (NOT AUTHORIZED until Director launch):** `CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A` — bounded P03 closure of R01–R07 in `docs/reports/MISSION-06-INDEPENDENT-REVIEW.md`. Synchronize to actual reviewed publication SHA/tree from Director handoff. No P04 until independent acceptance; Mission 07 remains deferred.
-- **Read first:** `AGENTS.md`, this file, `docs/reports/MISSION-06-INDEPENDENT-REVIEW.md`, the Mission 06 report, `docs/mathematics/ENGINE_CONTRACT.md` §12, `docs/roadmap/MASTER_ROADMAP.md` (P04), `docs/quality/PHYSICAL_DEVICE_TESTING_POLICY.md`, `docs/security/SECURITY_BASELINE.md`, `docs/release/RELEASE_GATES.md`.
+- **Next proposed mission (NOT AUTHORIZED until Director launch):** independent review of 06A; after acceptance, P04 Mission 07 once design-token and working-title decisions are made.
+- **Read first:** `AGENTS.md`, this file, the 06A report, `docs/reports/MISSION-06-INDEPENDENT-REVIEW.md`, `docs/mathematics/ENGINE_CONTRACT.md` §12, `docs/roadmap/MASTER_ROADMAP.md` (P04), `docs/quality/PHYSICAL_DEVICE_TESTING_POLICY.md`, `docs/security/SECURITY_BASELINE.md`, `docs/release/RELEASE_GATES.md`.
 - **Prohibited:** starting P04 without authorisation; building without the flags and a CVE disposition; dependency or toolchain downloads without approval; emulators or system images; device-setting changes; force push, history rewrite, destructive reset/clean or automatic stash; editing legacy files or the mission order; enabling CI; committing secrets, APKs, logs or `tmp/`; promoting `NOT RUN` or `BLOCKED` to `PASS`.

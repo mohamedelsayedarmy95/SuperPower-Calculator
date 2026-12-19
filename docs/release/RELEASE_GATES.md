@@ -117,3 +117,13 @@ Section 6 is the Mission 04 snapshot and is left as recorded. What changed since
 | G3 | **PARTIAL** — see the gate table; executor evidence only |
 | CVE-2026-53914 (Kotlin Gradle plugin 2.1.0, build tool) | BOUNDED_OFFLINE_ACCEPT for Mission 06 only; **patch/release gate OPEN** (`DEPENDENCY_AND_LICENSE_REGISTER.md`) |
 | Signing, AAB, Play, CI, spending | Unchanged: none |
+
+## 8. Changes After Closure 06A (2026-12-19)
+
+| Item | Evaluation |
+|---|---|
+| Product release eligibility | **NOT ELIGIBLE** — unchanged; the kernel is not wired into the app |
+| G3 | **PARTIAL** — corrections for M06-R01 to R06 have executor evidence; independent acceptance pending |
+| G5 | **PARTIAL** — unchanged; seeded random testing only, no coverage-guided fuzzing or MASVS/MASTG review |
+| CVE-2026-53914 | BOUNDED_OFFLINE_ACCEPT extended for 06A only; **patch/release gate OPEN** |
+| Signing, AAB, Play, CI, spending | Unchanged: none |

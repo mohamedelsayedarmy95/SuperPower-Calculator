@@ -225,6 +225,8 @@ This register records foundation, governance, and P02 Android foundation decisio
   6. Traces are built only from recorded execution events and are complete or absent.
 - **Consequences:** Semantics and limits are recorded in `ENGINE_CONTRACT.md` §12. Approximate arithmetic, functions, constants, angle modes, scientific notation, implicit multiplication, Arabic-Indic input and an n-ary tree are deferred (`MASTER_ROADMAP.md`). The fuzzing consequence of ADR-0008/ADR-0014 is met only by a seeded robustness test, not by coverage-guided fuzzing.
 
+- **Amendment (closure 06A, ratified by the Director's launch):** each request has a logical workspace budget of 16,777,216 byte-equivalent units, and each `ExactEngine` admits at most two evaluations without queueing. Full-expression `VERIFIED_EXACT` requires a source-correspondence check separate from the parser. P04 must own a single admission boundary for its calculation session.
+
 ---
 
 ## Open Architectural Questions (Unresolved)

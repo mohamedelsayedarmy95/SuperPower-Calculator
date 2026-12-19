@@ -204,6 +204,17 @@ Environment: Windows 11, Temurin JDK 17.0.18, pinned Gradle 8.9 wrapper, Kotlin 
 | M06-05 | `:app:lintDebug` under the same flags, 18:11:31Z–18:11:57Z | `PASS` — exit 0; 0 errors, 2 warnings (`OldTargetApi`, `MissingApplicationIcon`), as in Mission 04 |
 | M06-06 | Android device, emulator, APK | `NOT RUN` — outside this mission; no new APK |
 
+## 5.6 Closure CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A Verification Log (2026-12-19)
+
+Same environment and flags as 5.5. Detail and limits: `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-REPORT.md`.
+
+| # | Check | Result |
+|---|---|---|
+| 06A-01 | Focused regressions against the unfixed code, 20:20:22Z–20:21:21Z | `FAIL` as intended — 36 failures (contracts 5, parser 3, engine 28) |
+| 06A-02 | Full qualification, 20:25:56Z–20:26:58Z | `FAIL` — 1 of 566 engine cases: a new test assumed a stage that cannot run out first; test corrected |
+| 06A-03 | Full qualification with `--rerun-tasks`, 20:27:25Z–20:28:27Z | `PASS` — exit 0; 737 math cases (contracts 67, parser 104, engine 566), 23 app cases per variant; 0 failed, 0 skipped; all 21 category floors met |
+| 06A-04 | Lint, APK, Android device | `NOT RUN` — no app input changed; lint evidence of M06-05 retained |
+
 ---
 
 ## 6. Required Evidence Per Future Feature
