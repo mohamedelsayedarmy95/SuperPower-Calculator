@@ -1,0 +1,390 @@
+# SUPERPOWER CALCULATOR
+## SOVEREIGN ENGINEERING DIRECTORATE
+## MISSION 06 — EXACT MATHEMATICAL KERNEL
+**Execution Order v2.1.0 — Director's v2.0 intent, reconstructed and independently reviewed by GPT-6.2, 2026-12-19**
+
+Mission ID: CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06  
+Phase: P03 — Mathematical Kernel and Expression Execution Contracts  
+Primary engineer: Director-designated Sonnet 5.5 — High Effort, in the actual selected execution environment  
+Supporting engineer: Nemotron 3 Ultra, only when genuinely required  
+Architecture Authority: GPT-6.2  
+Final authority: Project Director  
+Canonical workspace: D:\Job\calculator  
+Repository: mohamedelsayedarmy95/SuperPower-Calculator; branch main  
+Financial policy: ZERO ADDITIONAL EXPENDITURE; CI: ZERO GITHUB ACTIONS EXECUTIONS  
+Quality: HUMAN-GRADE / ZERO VIBE CODING / ZERO FAKE FEATURES / NO FABRICATED EVIDENCE
+
+## 0. Authority, provenance, evidence and change control
+
+The Director supplied a v2.0 order whose chat transmission contained extensive duplicated and interleaved characters/lines. This is a clean, consolidated reconstruction of its recoverable substantive requirements and the preceding v1 order, not a byte-for-byte transcription or independently proven textual superset. Sections 0–32, the D-01–D-22 decision register, the 21-category test matrix and the 20-item handoff are retained; explicit review decisions and additional findings D-23–D-32 resolve contradictions. No planned product capability is removed. This order supersedes contradictory examples in its source drafts for this bounded mission only. Preserve historical evidence. The Director's transmission of the short pinned launch instruction ratifies the architecture decisions in §27 and authorizes this scope, not future phases or spending.
+
+MUST/MUST NOT are binding; SHOULD deviations need written justification; MAY is optional. Stop at actual safety blockers; distinguish an unexecuted test from a failed test and a blocked build from a source defect. Law/platform/security/data integrity and binding repository governance take priority. A conflicting instruction must be explicitly dispositioned, never silently dropped. A Director-approved amendment is required for material new scope; executor cannot self-amend the order.
+
+Definitions: exact = canonical rational or exact decimal without floating point; approximate = explicit BigDecimal precision/rounding and origin; authoritative = exactly one result-producing path; bounded = documented and tested limits. Hostile input includes malformed, unsupported and over-budget input.
+
+0.A Model binding: record actual runtime-reported model/provider ID and effort if available, verbatim; do not infer a provider API ID from the Director's display label. Runtime may not expose model metadata: mark UNCONFIRMED, use the Director's explicit selection as the authorization, and stop only for a confirmed different model or unauthorized substitution. Never assert an attested identity without evidence. No model substitution changes engineering scope.
+
+0.B Evidence labels: VERIFIED-BY-EXECUTION (actual command, exit code, UTC time, bounded original output); VERIFIED-BY-SOURCE (primary URL or repository path/ref/line range); INFERRED (reasoning and premises); UNCONFIRMED (missing evidence and exact establishing step). Redact secrets, device serials, personal data and credential-bearing URLs before persisting output; label redaction. Do not invent counts, advisories, commands, paths, output or PASS. Report self-found defects first. Store bounded evidence on D: in project-owned locations; do not commit raw verbose logs or oversized archives. Report counts from actual executions.
+
+0.C Change classes:
+- C0 read-only scoped inspection/measurements and public free advisory/compatibility metadata retrieval (no binary/dependency/tool downloads).
+- C1 create meaningful source, test and build files in :math:*; bounded project-owned generated test fixtures/oracle tools.
+- C2 additive settings includes; minimal pinned plugin registration in existing version catalog/root build only if needed and already verified; no version changes.
+- C3 edit listed existing documentation, create one mission report, update continuity; preserve historical facts.
+- C4 variant-specific BuildConfig test correction and only necessary variant task/test configuration; no manifest/permission/production behavior change.
+- C5 budget change only under recorded §9.4 authorization; no silent changes.
+- C6 public API/grammar/catalog/contract deviation: only explicit §27 decisions or later Director + Architecture Authority decision.
+- C7 no rename/move/delete of existing tracked files or module identifiers; no destructive cleanup; normal bounded project-generated outputs may be created by authorized tests.
+- C8 no toolchain/SDK/appId/dependency-version change, no new external library or download.
+- C9 new math lockfiles or narrowly required additive lock entries for already integrity-qualified artifacts only. No blind verification-metadata regeneration, no trust exceptions. If a missing checksum/pin is needed, stop for separately authorized upstream-backed qualification.
+Read before writing. Stable names, IDs, paths, versions and hashes are case/encoding sensitive as applicable. Report unavoidable conflicts; no silent weakening, no speculative APIs. Actual root build structure and existing governance override guessed paths.
+
+## 1. Mission authorization and current baseline
+
+P02 bounded internal foundation and Mission 05 USB smoke accepted by Architecture Authority, pending Director ratification via launch instruction. Internal provisional stack: applicationId com.superpowercalculator.app; Gradle 8.9; AGP 8.7.3; Kotlin 2.1.0; compileSdk/targetSdk 35; minSdk 24; JDK 17.0.18 reported. Verify locally. API 36+ upgrade/release remains separately gated. No Google Play eligibility, final branding/identifier or universal device coverage claim. Kotlin build-tool advisory is a pre-build blocker until assessed (§4), not a permission to upgrade.
+
+Implement a reusable pure JVM exact arithmetic kernel, parser, typed contracts, truthful verification and trace foundation. No UI or educational workspace implementation. Future consumers must reuse the authoritative path; avoid speculative adapters.
+
+## 2. Guarded synchronization — mandatory first
+
+Historical executor HEAD: 9ea339d2b73082c9d8480da41d2e28206129f2a2.
+GPT-6.2 P02 acceptance baseline: b2811a0fa195aad5120d0f9eac7e1a844131c673; tree e2967e27508de985dcd6124988608bc610842b31.
+Its four modified documentation paths: README.md; docs/continuity/CALCULATOR_CONTINUE_CHAT.md; docs/reports/CAL-SOVEREIGN-ANDROID-FOUNDATION-DEVICE-SMOKE-05-REPORT.md; docs/roadmap/MASTER_ROADMAP.md. These are NOT legacy source files. It corrected publication identity, redaction, smoke status/limitations, P02 internal acceptance and P03 pre-build gate.
+
+The actual execution start checkpoint is the exact SHA of the mission-publication commit supplied in the Director's short launch instruction, a direct descendant of the historical baseline. Do not require the old baseline to remain remote HEAD after publishing this order. The order must not guess its own future SHA/tree.
+
+1. Verify CWD/repository root normalized for Windows (record raw and normalized values), sanitized origin identity, branch main, HEAD/tree, clean index and working tree; unexpected untracked work or divergence stops synchronization. Do not automatically stash or overwrite.
+2. Read actual remote main via git ls-remote origin refs/heads/main; require exact launch SHA. Fetch via git fetch --no-tags origin main; check exit code, FETCH_HEAD and origin/main (if configured). Fetch writes Git metadata, not worktree/index/HEAD. Do NOT use git fetch --ff-only; that option belongs to merge/pull. Do not pass force or relaxing flags.
+3. Verify launch SHA/tree and ancestry with full hashes and git merge-base --is-ancestor (exit 0, not stdout). Verify old baseline is ancestor and the order blob is at the launch SHA. Only from a clean ancestor run git merge --ff-only <launch-SHA>. If already at launch SHA, do not merge. Verify final HEAD/tree and clean status. If remote moved, stop and report. Never reset, clean, rebase, force, auto-stash or merge divergent work.
+4. Capture before/after identities of the four legacy files (see §23) and manifest. Record commands, UTC and exit codes: git rev-parse --show-toplevel, git remote get-url origin (redacted), git rev-parse --abbrev-ref HEAD, git rev-parse HEAD, git rev-parse "HEAD^{tree}", git status --porcelain, git diff --cached --stat, git log -1 --pretty=fuller. Do not publish private Git email or credentials. Source: https://git-scm.com/docs/git-fetch and https://git-scm.com/docs/git-merge.
+
+## 3. Selective context recovery
+
+Read AGENTS.md and the authoritative docs/continuity/CALCULATOR_CONTINUE_CHAT.md (latest CURRENT RESUME HERE). Read:
+- docs/mathematics/ENGINE_CONTRACT.md; MATHEMATICAL_CORRECTNESS_STANDARD.md in same directory.
+- docs/architecture/MASTER_ARCHITECTURE.md; ARCHITECTURE_DECISIONS.md; INTELLIGENT_TUTOR_ARCHITECTURE.md; ADAPTIVE_EXPERIENCE_ARCHITECTURE.md.
+- docs/governance/ENGINEERING_CONSTITUTION.md; STORAGE_AND_TOOLCHAIN_POLICY.md; ANTI_VIBE_CODING_POLICY.md; HUMAN_GRADE_ENGINEERING_STANDARD.md; CLEAN_CODE_STANDARD.md; ARCHITECTURE_INTEGRITY_POLICY.md; TECHNICAL_DEBT_POLICY.md; ZERO_FAKE_FEATURES_POLICY.md; ZERO_COST_POLICY.md; CI_RESOURCE_GOVERNANCE.md; REPOSITORY_SYNCHRONIZATION_POLICY.md.
+- docs/dependencies/DEPENDENCY_AND_LICENSE_REGISTER.md; docs/quality/VERIFICATION_STANDARD.md; docs/audits/INITIAL_BASELINE_AUDIT.md; docs/roadmap/MASTER_ROADMAP.md; docs/security/SECURITY_BASELINE.md; docs/release/RELEASE_GATES.md.
+- Mission 04 closure report and relevant Mission 05 evidence; settings.gradle.kts, build.gradle.kts, gradle.properties, gradle/libs.versions.toml, app/build.gradle.kts, lockfiles, gradle/verification-metadata.xml, tracked cache init script, actual existing tests and workflow tree.
+
+Extract actual 0^0/rounding/domain/result policies, legacy identities and ALL actual audit case IDs including suffixes T2b/T5b if present; no invented missing IDs. Extract prior advisory evidence, Gradle home/temp path and test dependencies. The existing test framework is JUnit 4.13.2 per inspected version catalog; confirm locally. Read current content immediately before edits. No repeated P00–P02 audit unless new evidence warrants.
+
+## 4. Pre-build security and storage gate
+
+Before ANY Gradle/bootstrap/IDE sync: exact C:/D: free bytes, actual JDK/Gradle/SDK, Gradle home, existing wrapper/JAR and distribution trust, actual temp destinations, cached required coordinates, expected additional writes and headroom. Use existing compatible tools. No download to discover missing data. If missing or materially larger writes are needed, stop and report coordinates, rationale, expected sizes/destination and required approval. Do not touch other projects or shared configuration.
+
+Mission 04 reports 16 build-tool findings, but the committed report contains grouped coordinates, not sixteen complete advisory IDs. Recover original local evidence if available; no claim that a reconstructed list is the original. Reconcile all actually resolved build-tool coordinates and their public advisories, including newly discovered ones, with prior count. Fresh free public metadata/primary advisory queries are allowed (not a dependency/tool download); if historical raw evidence is missing label that limitation. If actual exposure/advisory coverage cannot be established, block affected builds.
+
+For EACH advisory record exact coordinate/version, ID, primary source/date, severity/vector and conflicts, runtime and build reachability, vulnerable entry point, actual inputs (including local files, caches, archives, configuration, dependencies, plugins, scripts, network), mitigation and residual risk. Decision sequence:
+1. Determine affected version and actual exposure; absent runtime APK is NOT dismissal.
+2. Determine whether vulnerable code/trigger can be reached in this offline build, with evidence, not assumption. If not, NOT_APPLICABLE_OFFLINE_BUILD with rationale and residual risk; still track release hardening.
+3. If potentially reachable, identify and exclude untrusted inputs or use a verified mitigation that actually blocks the vulnerable trigger. A pinned artifact does not automatically make all mutable metadata or project input safe.
+4. Verify controls during the guarded invocation. MITIGATED or BOUNDED_OFFLINE_ACCEPT only when specific exploit preconditions are excluded and documented; if material risk cannot be bounded, BLOCK before affected execution, regardless of schedule/cost. No blanket waiver or self-approved risk acceptance. Do not propose a prohibited upgrade as an executed mitigation.
+
+CVE-2026-53914 / GHSA-r937-wjx7-w2jp: GPT-6.2 read GitHub's reviewed advisory on 2026-12-19: org.jetbrains.kotlin:kotlin-gradle-plugin affected <2.4.20-Beta1, patched version listed 2.4.20-Beta1, CWE-502, 6.7 Moderate, CVSS:3.1/AV:L/AC:H/PR:H/UI:N/S:C/C:H/I:L/A:L; unsafe build-cache metadata deserialization. Kotlin 2.1.0 falls within range. Source https://github.com/advisories/GHSA-r937-wjx7-w2jp (lines 95–114, 130–173, 193–217 on review). Re-read primary advisory and vendor https://www.jetbrains.com/privacy-security/issues-fixed, https://osv.dev/vulnerability/GHSA-r937-wjx7-w2jp, https://nvd.nist.gov/vuln/detail/CVE-2026-53914. The supplied draft claimed NVD 9.8; primary NVD content was not readable in this review, so UNCONFIRMED, not an established conflict. If verified, record both sources/vectors and use conservative severity for risk triage. Do not assert stdlib affected or false positive without package-specific evidence. No automatic upgrade, beta adoption or signature bypass. KGP is build-side, not shipped runtime; verify actual exposure. Offline alone does not remove local attacker risk.
+
+Mandatory --offline --no-daemon --no-build-cache --no-configuration-cache, strict dependency verification; no cache import/restore/upload, no remote build/configuration cache. Evaluate -Pkotlin.incremental=false to avoid reuse of distinct incremental state; do not claim it fixes CVE without evidence. Prefer explicit disabled cache properties as defense in depth. Inspect effective flags/task behavior, project and global init scripts/config (read-only), and actual trusted inputs; do not allow unknown executable init scripts. Shared Gradle home is a cross-project trust boundary. Integrity-check actual artifacts against trusted pins/signatures and lockfiles, plus relevant mutable metadata and executable configuration risk. Do not trust simply because cached. Separate static preflight from one guarded verification invocation; if required preconditions cannot be established without unsafe execution, stop. Do not claim the invocation is safe in advance of evidence.
+
+Measure before/after using Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:' or DeviceID='D:'" | Select-Object DeviceID,FreeSpace,Size (UTC timestamps, bytes; derive GiB). Inspect bounded relevant cache sizes and normal writes; no causal attribution without evidence.
+
+## 5. Shared Gradle cache protection
+
+Tracked gradle/no-cache-cleanup.init.gradle.kts (introduced 00291f2fbf2c2bab5cd097033f61c6309275cb5a). Exact version has NOT RUN. Inspect script, ensure it installs no global config, deletes no cache, configures no repositories/downloads, and checks Cleanup.DISABLED. Verify existing Gradle wrapper/distribution before invocation. After static §4 gate, qualify one guarded invocation and marker "SuperPower: shared-cache cleanup disabled for this invocation"; if missing/incorrect, stop before further builds. Marker proves configured state for this invocation only, not unrelated processes. Measure relevant shared-cache pre/post; report actual evidence, not guessed cleanup.
+
+PowerShell example (ASCII flags, use actual approved paths and explicit tasks; do not execute placeholders):
+    $env:TEMP = 'D:\Job\calculator\tmp\os-tmp'
+    $env:TMP = $env:TEMP
+    .\gradlew.bat --offline --no-daemon --no-build-cache --no-configuration-cache --dependency-verification=strict -I gradle/no-cache-cleanup.init.gradle.kts '-Dorg.gradle.caching=false' '-Dorg.gradle.configuration-cache=false' '-Djava.io.tmpdir=D:\Job\calculator\tmp\os-tmp' <explicit-task-list>
+Set TEMP/TMP for the invoked process/session only, restore session values afterwards where needed. Confirm actual existing path from Mission 04 and safe project ownership. Use PowerShell argument arrays or backtick continuation, CMD caret only in CMD. Draft en-dash flags are invalid; use ASCII double hyphens. Record actual shell/command/exit code. Source https://docs.gradle.org/current/userguide/directory_layout.html and https://docs.gradle.org/current/userguide/dependency_verification.html.
+
+Expected KGP 2.1.0 and JUnit 4.13.2. Kotlin JVM plugin marker org.jetbrains.kotlin.jvm:org.jetbrains.kotlin.jvm.gradle.plugin:2.1.0 is not visibly present in reviewed verification metadata (local cache unknown). See §19: reuse verified already loaded plugin implementation only if Gradle supports it without new coordinates or weakening verification; otherwise BLOCK, not download. No repeated failing probes.
+
+## 6. Mathematical architecture
+
+Preferred canonical modules :math:contracts, :math:parser, :math:engine-exact, each with genuine behavior; choose minimal coherent boundaries, no empty modules. Contracts depend on neither parser nor engine; parser depends on contracts; engine depends on contracts and parser for orchestration. No Android/Compose/persistence/network dependencies or UI state. One authoritative computation path, independent non-authoritative verifier is allowed and cannot supply a replacement value. Use pure JVM; Java 17 toolchain already available, evaluate Android-compatible API surface (minSdk 24) and avoid unqualified JVM-only runtime APIs. Add includes without rearranging current includes; use pinned plugin and existing repositories, C2 scope only.
+
+Prove dependencies via resolved dependency report and recursive source scan (Get-ChildItem math -Recurse -File -Filter *.kt | Select-String ...), plus actual module graph. Scan android/androidx/Compose/Room/Retrofit/OkHttp/java.net/javax.sql/kotlinx.serialization/Double/Float/toDouble/toFloat/StrictMath/Math.pow/eval/ScriptEngine/reflection; explain legitimate test-only or incidental matches, no dynamic execution. Reflection for invariant proof tests is not reflection-based expression execution. Document exact command/output.
+
+## 7. Canonical exact values and algorithms
+
+Use java.math.BigInteger and BigDecimal only; no external CAS, Apfloat, Hipparchus, Symja or Double/Float in exact path. Source https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/math/package-summary.html.
+
+7.1 D-01: final non-data Rational class (private constructor, immutable numerator/denominator, companion of(n: BigInteger,d: BigInteger): Rational, explicit equals/hashCode/toString). Option B selected by reviewer and ratified by Director launch; avoids generated copy() hole and compiler flag dependency. No published Rational API existed at baseline. Validate constructor/factory paths, including any JVM synthetic/public construction surface; use init checks or equally robust invariant-preserving construction. Public factory bounds input before GCD; engine's budget-aware path maps domain/limit violations to typed outcomes. No public unchecked constructor or mutable collections bypassing invariants. Source https://kotlinlang.org/docs/whatsnew2020.html and https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-consistent-copy-visibility/.
+
+R1 denominator != 0; R2 denominator > 0; R3 gcd(abs(n),d)=1; R4 zero=0/1; R5 BigInteger.signum in {-1,0,1} tautology (document, not fake standalone test); R5' sign carried entirely by numerator and agrees with independently computed signed value, including reciprocal/negative power; R6 canonical equality iff components equal; R7 consistent hashCode. Executable proof: inspect public constructor/member surface, prove copy cannot bypass, negative construction attempts, factory d=0 rejection and sign/zero normalization. Do not use setAccessible as a supported application path; malicious reflection/JVM memory corruption is outside ordinary API guarantees.
+
+7.2 Exact reference identities: add/sub reduce(ad +/- bc,bd); mul reduce(ac,bd); div multiply by normalized reciprocal; neg(-a)/b; integer pow positive or reciprocal for negative. All results bounded/canonical; no host exception across engine boundary. Decimal literal conversion exact BigDecimal(String) -> unscaledValue / 10^scale, scale >=0, precheck construction cost; leading zeros decimal, count all integer+fraction ASCII digits, no scientific notation or grouping. 0.1=1/10; 3.14=157/50; 1.250=5/4.
+
+7.3 Approximate contract: BigDecimal plus explicit positive precision, rounding and origin; no silent downgrade/promotion; not producible by P03 evaluator. Exact terminating decimal iff d=2^i*5^j, scale=max(i,j); never render recurring rational as fake exact decimal. Canonical fraction rendering and bounded optional exact terminating representation are in scope, not approximate conversion. See §9/D-04.
+
+7.4 Theorems / algorithm requirements (proof sketch in code and test references):
+T1 canonical positive-denominator coprime pair is unique (structural equality).
+T2 multiplication cross-cancel g1=gcd(abs(a),d), g2=gcd(abs(c),b), a'=a/g1,d'=d/g1,c'=c/g2,b'=b/g2. Remaining cross-pairs and original pairs coprime, so product reduced; zero remains 0/1. Check invariants and reduce defensively where appropriate; never use a redundant GCD as proof of correctness.
+T3 LCM add/sub: g=gcd(b,d), b1=b/g,d1=d/g, num=a*d1 +/- c*b1, den=g*b1*d1. gcd(abs(num),b1*d1)=1 for canonical inputs, remaining reduction divides g. Equivalent to direct formula, smaller intermediates when denominators share factors. Authoritative LCM strategy; direct formula is independent verifier, subject to its own safe intermediate cap. Zero handled canonically.
+T4 integer powers of coprime components remain coprime. Check both sizes before each allocation; avoid redundant work where proven, verify invariant.
+T5 reciprocal(c/d)=sign(c)*d/abs(c), c!=0. Sign normalization precedes multiplication.
+T6 negative integer power k=abs(n): sign(a)^k*b^k/abs(a)^k, a!=0; exponent zero policy §12.
+T7 unary +/- composition parity; iterative parse/evaluation preserves source spans and trace or explicit folding rule.
+T8 terminating decimal criterion above; 1/8=0.125, 1/3 remains fraction. Preflight decimal formatting including sign, point, scale and output cap.
+
+## 8. Typed contracts and diagnostics
+
+Sealed MathResult (diagnostics and metadata); immutable typed payloads, defensive snapshots of lists; no fake placeholder objects, raw exception text or mutable metadata. Include EXACT(valid canonical Rational or validated ExactDecimal), APPROXIMATE(BigDecimal precision/rounding/origin), CONDITIONALLY_VALID(valid value/nonempty assumptions), NO_SOLUTION(evidence), INFINITE_SOLUTIONS(evidence), UNDEFINED(reason/domain/span), INCONCLUSIVE(reason/non-authoritative evidence), UNSUPPORTED(feature/diagnostic), RESOURCE_LIMIT(kind/limit/observed), CANCELLED(source and timestamp when available), ERROR(diagnostic, never value). No reusable mathematical payload in ANY failure; numeric telemetry is not a result. No value-leaking failure trace. Declared but not produced in P03: APPROXIMATE, CONDITIONALLY_VALID, NO_SOLUTION, INFINITE_SOLUTIONS; INCONCLUSIVE only applicable verification path. Test their non-production, not fake capability.
+
+ResultMetadata: span, domain, angle mode contract, precision metadata, budget snapshot, contract/engine/grammar versions, verification record/disposition, assumptions and actual trace availability. Null where genuinely inapplicable; no pretend angle mode/precision. Stable diagnostics with ID, severity, optional half-open span, message key/arguments for future localization and safe human-readable fallback. Retain existing ENGINE_CONTRACT diagnostic names where applicable, explicit additive IDs:
+- LEX_UNEXPECTED_CHAR, LEX_INVALID_DECIMAL, LEX_UNSUPPORTED_UNICODE, LEX_EMPTY_INPUT.
+- PARSE_UNEXPECTED_TOKEN, PARSE_UNCLOSED_PAREN, PARSE_TRAILING_TOKENS, PARSE_INCOMPLETE_EXPR.
+- SEM_UNKNOWN_FUNCTION, SEM_UNSUPPORTED_OPERATOR, SEM_AMBIGUOUS_INPUT.
+- ARITH_DIVISION_BY_ZERO, ARITH_ZERO_TO_NEG, ARITH_OVERFLOW_LIMIT, ARITH_ZERO_TO_ZERO (only if domain policy requires).
+- LIMIT_INPUT_LENGTH, LIMIT_DIGITS, LIMIT_EXPONENT, LIMIT_TOKENS, LIMIT_NESTING, LIMIT_AST_DEPTH, LIMIT_AST_NODES, LIMIT_BIT_LENGTH, LIMIT_OPERATIONS, LIMIT_ITERATIONS, LIMIT_RESULT_SIZE, LIMIT_TRACE_SIZE, LIMIT_DEADLINE.
+- VERIFY_MISMATCH, VERIFY_UNAVAILABLE, VERIFY_INCONCLUSIVE, VERIFY_NOT_RUN.
+- TRACE_UNAVAILABLE, TRACE_LIMIT, TRACE_ORIGIN_INVALID; INTERNAL_ERROR for unexpected internal exceptions (existing contract).
+Do not repurpose existing IDs; catalog additive for necessary documented errors. Resource exhaustion uses appropriate LIMIT_* and RESOURCE_LIMIT, not arithmetic undefined. Diagnostic precedence: stage order input -> lexer -> parser -> semantic/eval -> verification -> rendering/trace; first observed violated bound, deterministic leftmost/source and catalog tie-break within comparable checks; do not scan past a safe stopping boundary to find another error. Cancellation/deadline at every safe point; simultaneous cancellation > deadline/resource > other error. Input length takes precedence over literal digits for 5000 chars. Actual clocks/timestamps are not claimed deterministic.
+
+## 9. Resource budgets — production defaults
+
+| Resource | Limit | Rationale |
+|---|---:|---|
+| UTF-16 input code units | 4096 | bounded lexer and normalization |
+| digits per literal (integer + fraction) | 1024 | bounded decimal construction |
+| absolute integer exponent | 1000 | bounded powers |
+| non-EOF tokens | 2048 | bounded token storage |
+| parenthesis nesting | 64 | bounded grouping |
+| AST longest path (nodes) | 4096 | D-03 reviewed deviation from 64; supports legitimate flat chains |
+| AST nodes | 4096 | bounded allocation |
+| absolute numerator and positive denominator bit lengths | 8192 each | ~2467 decimal digits each |
+| arithmetic operations | 10000 | bounded engine work |
+| engine-level iterations | 100000 | bounded explicit loops |
+| result representation | 8192 code units | bounded rendering |
+| trace steps | 1024 | bounded trace, also cap cumulative retained payload size |
+| end-to-end deadline | 5000 ms | monotonic cooperative safety net |
+
+9.2 Start budget/deadline before normalization. Validate requested limits against production maxima before processing; lower injectable budgets for tests allowed, never silently raise production limits. Per-invocation counters, cancellation and clock; no shared mutable state. Use System.nanoTime elapsed subtraction safely, injectable monotonic clock and deterministic logical operation/iteration counters. Check at safe points before and after expensive operations and before publishing success, during lex/parse/semantic/eval/verification/trace/formatting. No hard memory or real-time promise: JDK primitive gcd/mul/etc. noninterruptible within primitive; count only engine-level iterations, disclose. Bound expensive primitives conservatively and all public construction paths. Parallel evaluations independent; bounded concurrency test, no unbounded executor. Engine may not introduce uncontrolled async work.
+
+9.3 Reachability audit: max digits 2467 for 8192-bit component; 1024-digit maximum bit length 3402; 2048-digit 6804. Signed n/d theoretical maximum 4936 (2467+2467+slash+minus), positive 4935. Canonical integer/fraction limit 8192 is redundant under those bounds; exact terminating decimal may exceed it (e.g. 1/2^8191 needs 8193 chars including 0.; negative needs 8194), so test rendering guard including requested decimal. Do not claim maximum attainable via public expression without a witness; use canonical synthetic fixtures if necessary. 1000-factor flat chain has 1999 non-EOF tokens/nodes, longest path 1000; 65-term sum path 65; now allowed subject to other budgets. 4096-char dense input can exceed token limit. EOF excluded. Some stage caps are dominated by other caps; use lower injected test limits or stage-specific tests for unreachable default branches, and report reachability truthfully, no artificial production limit changes.
+
+9.4 Only authorized numeric deviation: AST depth 64 ->4096, align node cap; iterative parsing/evaluation/traversal, separate paren cap 64. Retain other production numbers. Document old/new, justification, affected input class, risks, tests. No other numeric deviation without written Architecture Authority + Director authorization. Lower test budgets explicitly marked, not production changes.
+
+9.5 Pre-allocation bounds on BOTH absolute numerator and denominator; bitlen(abs(x)), not signed negative BigInteger.bitLength. Cross-cancel first; multiplication upper bound sum of bit lengths; add/sub numerator bound max(product upper bounds)+1; LCM denominator bound bitlen(b)+bitlen(d)-bitlen(g)+1. Bound intermediate products as well as final components, use checked Long/saturating arithmetic for predictions. Tighten safe estimates or report conservative rejection. Powers: k*bitlen upper bound is safe but rejects some required valid powers; exact for power-of-two base using k*(bitlen-1)+1, special cases 0/1, and checked square-and-multiply per intermediate for general bases, no unbounded BigInteger.pow. Must admit (1/512)^910 (den bitlen 8191) and reject ^911 (8200); 2^1000 allowed. Avoid speculative allocations beyond defined cap. Never use floating-point estimate as sole safety guard. GCD input bounded before call. Verification has bounded separate counters and shares global deadline/cancellation (§13). All success checks final before return.
+
+## 10. Lexer and normalization
+
+Grammar P03-EBNF-1:
+    expr       ::= add_expr
+    add_expr   ::= mul_expr (('+' | '-') mul_expr)*
+    mul_expr   ::= unary_expr (('*' | '/') unary_expr)*
+    unary_expr ::= ('+' | '-') unary_expr | power_expr
+    power_expr ::= atom ('^' unary_expr)?
+    atom       ::= INTEGER | DECIMAL | '(' expr ')'
+    INTEGER    ::= [0-9]+
+    DECIMAL    ::= [0-9]+ '.' [0-9]+
+Left associativity for +,-,*,/; power right associative; unary minus less binding than power on left, permitted on right. Test 2+3*4=14, (2+3)*4=20, 2^3^2=512, -2^2=-4, (-2)^2=4, 2^-3=1/8; also 2^2^3=256, ---2^2=-4, 2*-3=-6, -2^-2=-1/4, 2^(4/2)=4. No scientific notation, implicit multiplication, constants, functions or locale digits in this phase; defer named constants/functions/angle semantics to scientific phase, Arabic-Indic digits to localization; do not lose existing roadmap. Unsupported names precise unsupported/lex diagnostic, never silently reinterpreted.
+
+Only 1:1 aliases ×->*, ÷->/, −->-. ASCII whitespace U+0009..U+000D and U+0020; NBSP/BOM/zero width/bidi controls/fullwidth/Arabic-Indic/superscripts and other non-ASCII rejected with span. No NFKC/NFC/etc. Source spans UTF-16 code units, offsets zero-based half-open, lines/columns one-based, CRLF one line break, no tab expansion; cover full surrogate pair for astral character and reject isolated invalid surrogate. Preserve original raw literal and grouping/source provenance. Malformed 1.,1..2,1.2.3 -> LEX_INVALID_DECIMAL; .1 -> LEX_UNEXPECTED_CHAR. No trailing token acceptance; empty/whitespace -> LEX_EMPTY_INPUT. Bounded scan before numeric allocation; no eval/dynamic code/reflection/JS.
+
+## 11. Parser and AST
+
+Immutable typed Expr with source span. Catalog: IntegerLiteral(value:BigInteger,span); DecimalLiteral(raw:String,exact:Rational,span); UnaryOp(op:UnaryOperator,operand:Expr,span); BinaryOp(op:BinaryOperator,left:Expr,right:Expr,span). UnaryOperator PLUS/MINUS; BinaryOperator ADD/SUB/MUL/DIV/POW. Transparent parentheses with preserved grouping spans (explicit source metadata if necessary); document decision. Decimal raw source differs across equivalent spellings; compare semantic results, not raw AST identity. No speculative AST nodes. Reject malformed/incomplete/trailing input. Use bounded iterative parse strategy or explicit stacks (operator precedence/shunting-yard or equivalent proven semantics) for flat chains, unary chains and right powers; avoid JVM call-stack depth proportional to expression length. Track actual AST node count and longest path at construction; separate parenthesis nesting. Iterative evaluation, verification traversal, trace, formatting and any externally reachable AST operations (avoid recursive generated equals/hashCode/toString over deep trees or bound their access). Do not rebalance subtraction/division or change associativity. Validate externally supplied AST if exposed; prefer one bounded text entrypoint. No cycles or externally mutable node graph.
+
+## 12. Exact engine and domain
+
+Integer/rational add/sub/mul/div, unary sign, integer powers incl negative, exact decimals; no scientific numeric/approx/CAS/symbolic solving. Total typed outcomes for supported operations: exact subject to budgets; div zero UNDEFINED+ARITH_DIVISION_BY_ZERO; 0^negative UNDEFINED+ARITH_ZERO_TO_NEG. Read existing ENGINE_CONTRACT 0^0 policy; honor explicit existing ruling, else choose UNDEFINED+ARITH_ZERO_TO_ZERO (policy, not theorem; conventional 1 in some discrete contexts). Non-integer exponent UNSUPPORTED including 2^0.5; no negative-base fractional evaluation disguised as undefined supported operation. Exponent pipeline: evaluate exponent under all budgets, propagate failure; canonical denominator==1 establishes integer; compare absolute BigInteger to 1000 before Int conversion; precheck both component sizes, square-and-multiply under budget, ensure no unnecessary final squaring. Nested exponents bounded; 2^(2^100) limit not hang. No randomness, no floating point. Same logical inputs/counters yield same mathematical result; actual deadline can change whether a result is available. Failure is not a valid reusable value. No unsafe catch-all; cancellation separate; fatal process errors not converted to success.
+
+## 13. Verification and provenance
+
+Typed VerificationDisposition VERIFIED_EXACT, VERIFIED_APPROXIMATE (not producible now), NOT_CHECKED, FAILED, INCONCLUSIVE; align existing CHECK_FAILED diagnostic/contract semantics explicitly. VerificationRecord method, disposition, method-specific evidence/scope, contract/engine/grammar versions, assumptions, timestamp if meaningful and limitations. Methods INDEPENDENT_REIMPLEMENTATION, STRUCTURAL_CHECK, DIFFERENTIAL_ORACLE, GOLDEN_HAND_DERIVED. Structural canonical invariants alone do NOT establish numeric correctness. Runtime independent path computes direct identities/cross-check where feasible and verifies all necessary nodes for an overall VERIFIED_EXACT claim; no re-running the same authoritative method, no substituting verifier value. Shared canonicalizer is residual risk; external independent Fraction differential tests and algebraic invariants mitigate but not formal proof. Development-only golden/differential evidence never masquerades as per-request runtime verification.
+
+Explicit verification requirement: default bounded optional check (NOT_CHECKED if unavailable; no badge), REQUIRED mode must fail closed if unavailable/inconclusive, returning INCONCLUSIVE with no authoritative payload. A check that ran and disagreed -> ERROR+VERIFY_MISMATCH regardless of optional/required; not UNDEFINED (domain distinct), no candidate result. Independent verifier has separately bounded operations/iterations and safe intermediate cap but shares the single end-to-end deadline and cancellation. It cannot change candidate value; may change result disposition for mismatch, cancellation or required-check failure. Optional budget exhaustion local to verifier -> VERIFY_UNAVAILABLE/NOT_CHECKED, not fake FAILED; global budget/deadline -> RESOURCE_LIMIT, cancellation -> CANCELLED. Do not claim optional verification cannot change disposition under any circumstances. Structural and value checks recorded separately. Actual trace check scope truthful. Calculation Passport future consumer; numerical sampling is not proof.
+
+## 14. Educational solution trace foundation
+
+Typed bounded TraceStep: stepIndex, structured source/transformed expression or value, stable rule ID and version, conditions, assumptions, verification method/status/scope and limitations, exactness, sourceSpan. Trace values arise from actual authoritative execution events, not fabricated explanations or recalculation. Rule catalog corresponds to implemented rules (T2/T3/T4/T5/T6/T7/precedence/associativity only when actually executed); no educational prose in math. Unary folding retains source structure or explicit rule/spans. Each emitted step must correspond to actual execution value; assert step-level correctness with independent expectations. No partial trace presented as complete. If trace not requested/unavailable, explicit TRACE_UNAVAILABLE and no claim; if requested and mandatory limit/deadline/cancellation exceeded, return typed resource/cancel outcome per contract; optional trace unavailable may accompany an independently supported result only with explicit limitation and no invalid steps. Enforce cumulative size before storing text/trees and avoid O(n^2) copies. P03 trace exact only. Student/Teacher/Scientist share result, no education UI/content/hints/practice/profiles now.
+
+## 15. Tests, matrix and independent oracle
+
+Existing verified JUnit 4.13.2, no new framework. Required minimum DISTINCT executed test cases by primary category (no double-counting, no counting generated-but-unexecuted fixtures; runner test count and executed vector counts reported separately; target independent cases can be parameterized or individually named):
+| Category | Min |
+|---|---:|
+| Rational invariants | 20 |
+| Equality/hashCode | 10 |
+| Exact arithmetic | 40 |
+| Exact decimal conversion | 15 |
+| Precedence | 15 |
+| Associativity | 10 |
+| Parentheses | 10 |
+| Unary signs | 15 |
+| Negative exponents | 10 |
+| Invalid expressions | 25 |
+| Division by zero / 0^0 / 0^-n | 10 |
+| Resource limits | 15 |
+| Cancellation | 5 |
+| Source spans | 10 |
+| Diagnostics | 15 |
+| Verification failure handling | 10 |
+| Trace integrity | 10 |
+| Property | 100 |
+| Metamorphic | 30 |
+| Adversarial/boundary | 40 |
+| Differential Python oracle | 50 |
+Total floor 465 distinct actually executed cases across 21 categories, not a padding quota. No minima lowered. Additional required cases fit these categories; cover every budget even if above minima. Existing app tests separate.
+
+Use fixed seed 0x5EED (24301), pin exactly one PRNG (recommend java.util.Random with documented call sequence), sampling ranges/order and SHA-256 fingerprint of canonical serialized first N vectors (state N). Use small signed numerators and positive denominators (e.g. abs<=2^64) well inside budgets for algebraic properties, separately edge fixtures for zero, +/-1, shared gcd, coprime, equal denominators, powers of 2/5, large primes and max-budget cases. Verify commutative add/mul, associative add, distributivity, canonicalization idempotence, x-x=0/1, x*(1/x)=1/1 for nonzero, neg(neg(x))=x, x+0=x, x*1=x. Metamorphic parentheses/allowed whitespace/aliases preserve result; commuting addends changes NEITHER value NOR canonical representation (D-09 correction); equal subtraction canonical zero. Limit metamorphic transformations to admissible inputs and compare semantic outcomes, not timestamp/trace shape.
+
+Use existing local Python stdlib fractions.Fraction as independent development-only oracle (no install). Generate deterministic inputs; compare actual Kotlin engine canonical n,d with Python Fraction for >=50 executed cases, golden hand-derived cases too. Record mismatch verbatim, fail, no filtering after execution. Python must not mirror/call production implementation; Kotlin verifier distinct combination strategy; disclose shared reduce. If Python unavailable, differential NOT RUN and COMPLETE blocked; no fake count. Record exact commands, runner XML counts/pass/fail/skip, test vector counts, seeds/fingerprint, bounded UTC evidence and negative tests. Never claim proof merely from tests. No tautology R5 test as evidence, no same-path expected result, no skipped variants to pad counts. Forced verifier mismatch, unavailable, cancellation, deadline and trace step equality tests required. Construction proof tests, R5', T2–T8, canonical zero, negative sign, Unicode/span and concurrency tests required.
+
+## 16. Required regression behaviors and legacy mapping
+
+| Input | Expected |
+|---|---|
+| 0.1+0.2 | EXACT 3/10 |
+| 1/3 | EXACT 1/3 |
+| 2/3*3 | EXACT 2 |
+| 1000*1000+1 | EXACT 1000001 |
+| 2+3*4 | EXACT 14 |
+| (2+3)*4 | EXACT 20 |
+| 2^3^2 | EXACT 512 |
+| -2^2 | EXACT -4 |
+| (-2)^2 | EXACT 4 |
+| 2^-3 | EXACT 1/8 |
+| 1/0 | UNDEFINED ARITH_DIVISION_BY_ZERO |
+| >64 nested parentheses | RESOURCE_LIMIT LIMIT_NESTING |
+| 2^1000000 | RESOURCE_LIMIT LIMIT_EXPONENT |
+| cancellation during execution | CANCELLED |
+| 2+ | ERROR PARSE_INCOMPLETE_EXPR |
+| sin(1) | documented LEX_UNEXPECTED_CHAR or precise unsupported/SEM_UNKNOWN_FUNCTION |
+
+Read actual audit table and findings, map EVERY existing T1–T34 identifier including suffixes, gaps if any (do not invent missing T IDs), each finding to P03 covered with source/test, P04 state/UI, P05/P06 scientific, or not applicable with reason. No claim legacy defect fixed merely because legacy excluded. No UI/persistence/scientific function/display artifact closure claim.
+
+## 17. Adversarial, boundary and safety
+
+Actual executed expected-outcome table (all revised to production §9):
+- 100 opens -> LIMIT_NESTING; 1024-digit literal accepted, 1025 -> LIMIT_DIGITS, 5000 -> LIMIT_INPUT_LENGTH.
+- 2^999 / 2^1000 (separate inputs) exact; 2^1001,2^100000 -> LIMIT_EXPONENT; (1/512)^910 exact denominator bitlen 8191; ^911 -> LIMIT_BIT_LENGTH; ^1000 limit (9001 bits).
+- (2/3)^10*(3/2)^10 -> 1/1; (-2)^-3 -> -1/8; 2^(1/2),2^0.5 unsupported; 2^(4/2)=4; 2^(2^100) bounded limit.
+- 65-term sum (ones), 100/1000-factor multiplication chains (ones) and 1000-term sum must succeed under normal budgets, using no-trace or trace mode that fits; test actual trace limit separately. 50/200 unary signs and deep right power chains safely processed or precisely bounded (e.g. powers of 1 for valid long chain). Above token/depth/nesting budgets return correct diagnostics, never stack overflow.
+- Dense 4096-char input -> LIMIT_TOKENS if tokenization reaches limit first; isolated lexer test 2048 vs 2049 non-EOF tokens (2048 lex pass, not promise valid expression). Use valid expressions for end-to-end boundary tests and injected lower limits for otherwise unreachable counters. Test each resource just below/at/above as appropriate with exact ID, not "some failure".
+- Signed max-length canonical fraction fixture 4936 chars (positive 4935), exact decimal output bound 8192 incl sign/point, 1/2^8191 terminating decimal too long -> LIMIT_RESULT_SIZE if that representation requested; canonical fraction remains exact when requested instead. Do not silently switch representation if request explicitly requires decimal. Use bounded test factories for reachability; report if not reachable from grammar.
+- 1.,1..2,1.2.3 malformed decimal; .1 invalid leading char; 2+3 4 trailing tokens; empty, whitespace, lone /,^,); all exact diagnostic IDs/spans. Unsupported ²,√,π,∑, Arabic-Indic, NBSP/BOM/bidi/zero-width, astral pair, unpaired surrogate. Alias −2 × 3 ÷ 2 = -3; CRLF/source-span tests.
+- Forced verification mismatch -> ERROR no value, optional unavailable no badge, required unavailable no value, cancel during arithmetic and verification; deadline via deterministic clock, final safe-point check. Concurrent evaluation N bounded and specified, identical canonical value/disposition under controlled clock, no comparison of real timestamps.
+- Near-limit bit growth, sign/zero, long chains, trace cumulative caps, result length, repeated arithmetic. No uncontrolled stress, no workstation resource exhaustion. Do not rerun failed probes unchanged; address root cause or stop.
+
+## 18. Android foundation preservation
+
+No foundation UI, keypad, permissions, services/providers, manifest weakening, network deps, appId or SDK changes. Fix app/src/test/java/com/superpowercalculator/app/BuildConfigContractTest.kt currently hardcoded debug. Expectations independent of BuildConfig under test: variant-specific known task wiring or variant test source/config with explicit expected debug/release values; never derive expectation from same property being tested. Narrow app/build.gradle.kts test-only changes authorized if needed. Run both :app:testDebugUnitTest and :app:testReleaseUnitTest (actual tasks) separately reported; preserve merged manifest allowlist and negative fixtures. No Ignore/assumptions/task filtering. Run applicable regression/lint if gates allow. No APK rebuild solely for pure JVM tests; no reinstall unchanged APK/device settings changes. Verify manifest, runtime app sources and legacy hashes unchanged; report hash/diff of every touched tracked file.
+
+## 19. Dependency and build governance
+
+Pinned Kotlin 2.1.0, existing repositories/catalog; no dynamic versions/snapshots, no new external runtime library, no new test library, no AGP/Gradle/Kotlin upgrades. Maintain strict metadata verification and locking. Existing build root already declares kotlin.android and kotlin.compose; verify if Kotlin JVM plugin ID can use the same trusted already-loaded KGP without new marker resolution. Minimal additive version-catalog/root declaration if necessary only within existing qualified pins. Reviewer saw no org.jetbrains.kotlin.jvm marker group in verification metadata; this does NOT prove missing local cache. If resolution needs any unpinned/unverified/missing artifact, STOP with exact coordinate and primary provenance source; never regenerate pins or use refresh-dependencies, lenient mode or trusted wildcard. Newly resolved cached artifacts still require provenance/license/advisory review. Add new module lockfiles/entries only for qualified artifacts, explain any unexpected churn and stop. No module applies Android plugin or inherits Android dependencies. Record actual graph, verification/lock evidence, licensing/platform arithmetic choice, JavaPoet override unchanged unless explicitly authorized later. CVE entry records actual verified source/range/version/vector, reported/unconfirmed severity conflict, mitigation and residual risk; no fabricated NVD vector, no upgrade. Do not add CAS/Apfloat/Hipparchus/Symja/OCR/AI/analytics/database. No Gradle signature-enforcement claim if disabled.
+
+## 20. Human-grade engineering
+
+Comply with engineering constitution, anti-vibe, human-grade, clean-code, architecture integrity, technical debt, zero fake features policies. No spaghetti, god classes, duplicate authoritative math, speculative interfaces, dead code, unnecessary abstractions/deps, unexplained magic numbers, hardcoded production answers, swallowed exceptions, fake tests/evidence/verification, boilerplate docs or hiding technical debt. Root-cause fixes, meaningful names, coherent boundaries parser -> AST, canonical values, engine -> result, verifier read-only, trace observes execution. No empty catch or success fallback, no unsafe null assertions on parse path. Internal inconsistency ERROR+VERIFY_MISMATCH when actual mismatch; INTERNAL_ERROR for other unexpected internal errors. No premature optimization. Budget constants explain rationale and boundary test; theorem optimization proof sketch/reference. Tests fail when relevant behavior broken, use independent expectations. Do not present unreachable result type as feature. Review actual source, disclose material debt and dissent with evidence.
+
+## 21. Cost, storage, operational limits
+
+Zero additional developer expense. No paid services/API/trial, cloud infra, tool/dependency/model downloads, emulator/AVD/system images, Docker/WSL, duplicate Gradle cache/SDK/JDK/IDE, extra clones/worktrees, shared cache cleanup, global settings changes, other project edits, CI. No unapproved writes outside D:\Job\calculator except measured normal existing shared Gradle home writes and unavoidable bounded OS/tool writes already allowed by storage policy; do not claim zero writes when OS can write. Set per-process temp on D; no global settings. If new significant storage is needed, stop before it. Keep outputs bounded; no massive raw logs. Public advisory/doc metadata reads and authorized Git sync/push only; no app network feature. Measure bytes before/after, attribute only verified causes. If missing artifacts: exact coordinates, size if known, no download. No new APK merely to test JVM math; no device action.
+
+## 22. Scope exclusions and preservation of roadmap
+
+No calculator UI/scientific keypad, accounts/backend, persistence/history, Student/Teacher/Intelligent Tutor UI, CAS/symbolic algebra/equation solving/calculus/graphing, physics/statistics/programmer/camera recognition, signing/AAB/Play publication. Do not remove planned features. Record deferred Arabic-Indic input, named constants/functions/angle modes, approximate entrypoint, scientific notation, implicit multiplication, n-ary AST if useful, and target phase in FEATURE_REGISTRY and MASTER_ROADMAP. No feature claim before actual qualified implementation.
+
+## 23. Git publication
+
+Preserve exact bytes of root app.js, index.html, styles.css, Untitled-1.py (verified paths from audit/tree; baseline Git blob IDs b46e2b2686b41ab1fe43cc4d67701f3a878b29e6, afdb88f1969cd40ca3cf2ec951b163eef69f9e64, baae9812cc176f458670acedc2c305cad096997b, a4911fb9afef5d5bd417e57e19f69953941d05b2 respectively). Read audit SHA-256 values and verify actual bytes before/after, plus Git blob/diff against baseline. Preserve manifest, application runtime and all unrelated tracked paths; no changes to other repos. Stage explicit paths; no git add -A or git add .; inspect full staged diff and secrets/PII/artifacts. Do not publish raw logs, APK/AAB, caches, signing material, local.properties, credentials or device identifiers. Meaningful atomic coherent compilable commits: contracts/values, parser/AST, engine/verification/trace, tests/docs/evidence as coherent; may adjust boundaries to avoid broken intermediate code. Do not mark incomplete source accepted; if blocked, publish only authorized truthful documentation or coherent qualified subset, no incomplete broken production code. Recheck expected remote launch SHA before publication; non-force git push origin main; no PR/extra branch/history rewrite. Verify remote via git ls-remote and local HEAD/tree. No Actions workflows, enablement or dispatch. Check actual disabled setting via existing CLI where permitted, zero workflow files and API run count; if not available label UNCONFIRMED, structural inference is not verified 0. No automated CI. No self-referential future hash.
+
+## 24. Documentation and continuity
+
+Update applicable existing ENGINE_CONTRACT, MATHEMATICAL_CORRECTNESS_STANDARD, ARCHITECTURE_DECISIONS, MASTER_ARCHITECTURE, DEPENDENCY_AND_LICENSE_REGISTER, FEATURE_REGISTRY, VERIFICATION_STANDARD, MASTER_ROADMAP, RELEASE_GATES and README at actual paths in §3. Record concrete grammar, algorithms, supported/unsupported cases, exact semantics, diagnostics, budgets, decisions, version identifiers (initial P03-EBNF-1, P03-EXACT-1, explicit contract version; increment on changes, never silently redefine), security/trace limitations. Create only one mission report docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06-REPORT.md; sections §27–§31 included there. No competing governance/continuity docs. This execution-order file is Architecture Authority-owned, not edited by executor.
+
+Update docs/continuity/CALCULATOR_CONTINUE_CHAT.md after milestones, final section exactly "## CURRENT RESUME HERE". Record last verified known commit/tree (not own future SHA), actual source status, exact test evidence, cache flags, risk dispositions, decisions and blockers, cost/storage, next exact proposed mission/read paths/prohibitions. Preserve history; reconcile active status; no endless commits chasing self-hash. Verify publication in external handoff. Do not begin P04.
+
+## 25. Acceptance criteria
+
+COMPLETE only with evidence of all: guarded sync; safe pre-build risk disposition incl actual advisory coverage and verified flags/cache protection; existing toolchain/no unapproved downloads; real pure JVM modules; canonical exact values and bypass proof; grammar/AST/precedence/diagnostic semantics; all supported arithmetic and unsupported states; all budgets incl dominated caps via reduced test limits, cancellation, dual clock, safe iterative behavior; typed verification and trace with actual evidence; all §16–17 cases, 21-category floors, independent differential and properties with seeds/fingerprint; both Android variants and unchanged runtime/manifest/legacy identities; qualified pins/locks/licenses; zero emulator/spending/CI; report and continuity; parity and decision register. No COMPLETE with failed/skipped required tests, unbounded material build risk, or unresolved correctness-affecting decisions. PARTIAL for coherent qualified subset and missing non-executed material evidence; BLOCKED for safety gate or inability to proceed. No self-acceptance.
+
+## 26. Formal handoff — exactly 20 top-level items
+
+1. Actual model/environment/effort as available, sanitized Git identity, CWD, UTC, requested vs runtime label/UNCONFIRMED.
+2. Verdict COMPLETE/PARTIAL/BLOCKED, failed/unmet §25 and open §27 decisions, self-found defects first.
+3. Sync identities (raw/normalized path, sanitized remote, branch, HEAD/tree before/after, exit codes, ancestry).
+4. Build-tool security risk disposition per advisory/actual coordinate, primary sources, historical list gap, reachability/decision/mitigation/residual, CVE-2026-53914, actual effective cache flags.
+5. Shared-cache protection evidence/script checklist, shell/commands/marker, measured delta and no unauthorized global changes.
+6. Implemented modules, edges, LOC as descriptive not target, settings diff, forbidden-dependency proof and single authoritative path.
+7. Grammar/version, supported vs unsupported operations, normalization/spans, exponent semantics.
+8. Rational signature/invariants/bypass proof/R5'/theorem tests and exact render semantics.
+9. Resource defaults and actual limits, deviations with rationale/risk/tests, reachability, enforcement points, dual-clock/cancellation/iteration scope, pre-allocation checks.
+10. Verification/trace methods, fields, truthful statuses/limits, required vs optional, shared canonicalizer risk, rule catalog, step-value tests.
+11. Actual test commands/exit codes/UTC, runner pass/fail/skip, unique executed cases by 21 categories, both Android variants, failures.
+12. Differential/property evidence, seed 0x5EED/24301, PRNG/ranges/order/fingerprint, oracle independence, mismatches and commutativity fix.
+13. Legacy finding/test ID mapping (actual paths/lines/test names or deferrals).
+14. Dependency/provenance/license changes, strict verification result, actual resolved coordinates/lock diff, advisory register entry.
+15. C:/D: before/after bytes, GiB, UTC, actual cache/storage impact.
+16. Exact commits, final local/remote HEAD/tree, non-force push and staged-scope/legacy preservation evidence.
+17. Actions state/run count, workflow absence and evidence labels.
+18. Open findings/unimplemented/deferred capabilities, unreachable states/budgets, conservative rejection and limitations.
+19. Continuity path/final heading/last verified checkpoint and exact starting point.
+20. One precise next proposed mission ID, phase, bounded scope and decision dependencies; do not execute it.
+Report sections below are annexes, not additional handoff items.
+
+## 27. Specification decision register — reviewed dispositions
+
+Director launch ratifies the following bounded design decisions; executor must verify them and report any contrary evidence. This is not a security risk waiver.
+| ID | Issue | Binding disposition |
+|---|---|---|
+| D-01 | Kotlin data class copy bypass | Option B final non-data Rational, invariant constructor and executable API proof; block on failure |
+| D-02 | signum range tautology | Retain R5 definition; add and test meaningful R5' |
+| D-03 | depth 64 rejects ordinary chains | 4096 depth, separate 64 parenthesis limit, iterative parse/eval/traversal |
+| D-04 | output bound math | retain 8192, signed fraction max 4936, exact decimal may exceed; reachable/test-only guard tests |
+| D-05 | 5000 digits exceed input first | stage precedence; all literal digit chars counted |
+| D-06 | expression exponent vs integer domain | evaluate then canonical integrality, range, checked Int |
+| D-07 | numerator-only prediction | both absolute components; tighten safe power-of-two bound |
+| D-08 | negative divisor sign | normalized reciprocal T5/T6 |
+| D-09 | incorrect commuting addends sentence | neither value nor canonical representation changes |
+| D-10 | numeric payload vs telemetry | telemetry allowed/required; failure has no reusable value |
+| D-11 | unreachable states | declared only, no approximation scope expansion |
+| D-12 | structural check vs verification | distinct value check; optional/required semantics, shared deadline |
+| D-13 | deadline vs determinism | logical counters + monotonic wall deadline, telemetry not deterministic |
+| D-14 | typographic shell flags | ASCII --flags; correct shell continuation |
+| D-15 | Windows Git path | normalize path, preserve canonical spelling |
+| D-16 | unnamed legacy paths | exact four verified in §23, separate from docs |
+| D-17 | KGP CVE, severity conflict | primary GHSA verified; NVD claim UNCONFIRMED; no blanket mitigation, §4 gate |
+| D-18 | 0^0 policy | honor existing explicit contract else UNDEFINED policy |
+| D-19 | Unicode normalization | exact three aliases, ASCII whitespace, explicit spans, defer locale digits |
+| D-20 | grouping/raw AST equality | transparent grouping with provenance; compare values |
+| D-21 | unary/deep chain recursion | iterative stacks and limits; no recursive exposed deep operations |
+| D-22 | dense tokens | non-EOF token cap; distinguish lexer from full parse |
+| D-23 | corrupted incoming text | reconstruct recoverable intent, not byte-identical superset claim |
+| D-24 | invalid fetch flag/stale checkpoint | §2 pinned new commit, guarded fetch and ff-only merge |
+| D-25 | change class prevents required build wiring | narrowly authorize C2/C4/C9, no tool/version upgrades or metadata bypass |
+| D-26 | old report groups 16 advisory findings | recover original if available, independently cover actual coordinates, no fabricated historical list |
+| D-27 | plugin marker missing from visible pins | only existing verified plugin path or BLOCK; no download |
+| D-28 | requirement contradictions on verification | mismatch ERROR, required unavailable INCONCLUSIVE, global deadline/cancel never success |
+| D-29 | redundant/dominated limits | reduced test-only budgets and stage tests, report reachability; no lowered production minima |
+| D-30 | evidence and model identity deadlock | actual runtime ID if exposed; Director label not attestation; no secret/raw private logs |
+| D-31 | self-referential continuity hash | previous known SHA in file, final external Git verification |
+| D-32 | contract divergence and premature success | preserve existing ENGINE_CONTRACT internal-error/localization/trace version+method, defer scientific grammar targets explicitly |
+
+Record actual evidence class, path/lines, disposition and any unresolved item. New deviations require written authority, not unilateral executor action. Do not claim §27 choices prove implementation.
+
+## 28. Numeric annex — independently recheck locally
+
+Reviewer checked with integer arithmetic: 21 minima sum 465; 0x5EED=24301; max 8192-bit decimal digits 2467; 1024 digits -> max 3402 bits; 2048 ->6804 bits. Derive signed fraction bound 4936, positive 4935; exact decimal 1/2^8191 length 8193. 2^1000 bitlen1001; denominator of (1/512)^910/^911/^1000 has bitlen 8191/8200/9001; 1000 factors have 1999 non-EOF tokens/nodes, depth 1000 for binary left-assoc AST. Dense 4096 characters can exceed token cap, not a valid-expression promise. Euclidean Fibonacci worst-case order ~11800 steps near 8192 bits (JDK internal loops not instrumented). 1/8 terminating 3 places, 1/3 not terminating. Recompute and record actual local evidence; no assertion reviewer executed the future Kotlin engine or grammar tests. §10.3 and §16 arithmetic are specified golden targets, execute them.
+
+## 29. Threat model
+
+Threat / control / test: resource exhaustion -> all-stage caps/preallocation/iterative stacks -> §17; deep recursion -> iterative parse/eval/trace -> long chains; invalid value bypass -> final Rational + API proof; fake precision -> exact/approx contracts + T8; Unicode reinterpretation -> exact aliases/spans and hostile set; build-cache code execution -> §4/5 specific preconditions, effective cache flags, trusted inputs; shared-cache substitution -> strict pinned graph and trust assessment; skipped variant/weak manifest -> both variants and negative checks; evidence fabrication -> §0.B original sanitized outputs; verification laundering -> mismatch/unavailable/required/cancel/trace checks. Document residual risks, no hard memory/time/security guarantee. Keystore/network/TLS/permissions/Play privacy/backup/IPC/WebView future release gates remain; no new features.
+
+## 30. Execution discipline — Sonnet seat
+
+High effort as selected by Director; record actual availability. Think before acting; publish evidence/artifacts, not private reasoning. Read before write, ordered guarded actions, stop on unexpected mismatch, no repetitive loops or generic plans in lieu of bounded execution. If a command fails, record sanitized actual output, smallest next action; correct genuine in-scope root causes only. No sycophancy, dissent with evidence and compliant alternative. Ask only genuine blocking questions, batch them, proceed on safe reversible defaults. Stable IDs and names; no drive-by refactors, no speculation. Self-found defects before successes. Keep reports concise but sufficient; do not exhaust model resources by copying historical docs.
+
+## 31. Parity matrix
+
+In mission report map every original v1 functional section 1–26 and recovered v2 section 0/27–32 and named artifact to PRESERVED / PRESERVED+ADDITIVE / DEFERRED-PER-PHASE / EXPLICIT REVIEW CORRECTION, with source/test/decision reference. No product capability removed, no existing path renamed. Because incoming text was corrupted, do not attest byte-for-byte v1/v2 sentence parity; identify any unrecoverable ambiguity as UNCONFIRMED rather than invent. Verify four historical §2 documentation path spellings, tracked init script, mission/report/continuity paths, four legacy file identities. Paths preserved does not mean edited docs' bytes unchanged. No hidden error, no lowered category minimum, no unauthorized budget change. Report all §27 dispositions and any actual deviation.
+
+## 32. Immediate stop conditions
+
+Stop on unexpected HEAD/tree/branch/origin/dirty divergence; material advisory/exposure gap or unsafe executable configuration; inability to establish effective cache controls; missing/untrusted/unpinned artifacts; init script unsafe/unknown before affected builds; unauthorized C6/C7/C8 change; Rational invariant failure; legacy identity mismatch; missing mandatory audit evidence (report actual known IDs and gaps); unauthorized write/download/expense/device/CI activity; irreconcilable test failure. Do not stop safe read-only evidence recovery just because a later build is blocked; do not bypass that build gate. For unexecuted required checks record NOT RUN/UNCONFIRMED, never PASS. Return exact blocker, smallest required decision, cost/storage implications and last safe checkpoint. No next phase.
+
+END OF EXECUTION ORDER.
+Mathematical correctness first. Security by design. Human-grade engineering. Zero vibe coding, fake features, fabricated evidence, removed features, renamed existing files, hidden errors or unauthorized expenditure. Fail closed.
