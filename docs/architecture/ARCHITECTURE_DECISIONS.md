@@ -162,6 +162,16 @@ This register records foundation and governance decisions. No decision marked as
   5. Governance standards in `ANTI_VIBE_CODING_POLICY.md`, `HUMAN_GRADE_ENGINEERING_STANDARD.md`, `CLEAN_CODE_STANDARD.md`, `ARCHITECTURE_INTEGRITY_POLICY.md`, `TECHNICAL_DEBT_POLICY.md`, `ZERO_FAKE_FEATURES_POLICY.md`, and `ZERO_COST_POLICY.md` govern future code and evidence; documentation alone is not enforcement and future code requires automated and independent checks.
 - **Consequences:** P02 must verify toolchain compatibility and foundation hygiene before any product code; P01 evidence (Git state, Actions verification, disk measurements) is recorded in continuity and the Mission 02 report.
 
+## ADR-0018 — P02 Provisional Application Identity and Offline-Verified Foundation Toolchain
+
+- **Status:** PROPOSED (pre-implementation decision record, 2026-12-19; provisional until Director / Architecture Authority ratification after independent review)
+- **Context:** Mission 03 (`CAL-SOVEREIGN-ANDROID-FOUNDATION-03`) authorizes the smallest native Kotlin/Compose `:app` foundation. No application identifier existed. Storage/toolchain policy requires reuse of existing cached tools without downloads, duplicate installations, or shared-cache edits. A bounded pre-build offline probe showed that the preferred current stack (cached Gradle 9.4.1 + AGP 9.2.1 + built-in Kotlin 2.2.10) fails compilation offline because `org.jetbrains.kotlin:kotlin-build-tools-impl:2.2.10` is not in the existing cache; downloading it would require separate Director authorization. A complete stable stack is already cached: Gradle 8.9, AGP 8.7.3, Kotlin 2.1.0 (Kotlin Android plugin + Compose compiler plugin 2.1.0), Compose BOM `2024.12.01` (Compose 1.7.6, Material3 1.3.1), `activity-compose` 1.9.3, and JUnit 4.13.2.
+- **Decision (provisional; recorded before any application source was created):**
+  1. Proposed provisional `applicationId` and `namespace`: **`com.superpowercalculator.app`**. No domain ownership, trademark, uniqueness, or Google Play identity/availability claim is made. Final identifier ratification belongs to the Director.
+  2. Foundation build stack for this mission: JDK 17.0.18 (Temurin), cached Gradle 8.9 via pinned wrapper, AGP 8.7.3, Kotlin 2.1.0, Compose compiler plugin 2.1.0, Compose BOM `2024.12.01`, `activity-compose` 1.9.3, JUnit 4.13.2 (test only); `compileSdk 35`, `targetSdk 35` (AGP 8.7 maximum API level), `minSdk 24`, `versionCode 1`, `versionName 0.1.0`. Official Play target-API guidance (new apps/updates require API 36+ from 2026-08-31) is recorded; this targetSdk 35 foundation is **not release/Play eligible** and requires a separately authorized toolchain upgrade before release.
+  3. Single `:app` module only; no speculative or empty modules. Minimal Compose screen states the working application name and an honest foundation status only.
+- **Consequences:** Identifier, versions, and API levels remain provisional pending independent review and Director ratification. Offline artifact completeness, dependency verification/locking, and supply-chain verification must pass before commit; a missing cached artifact on this stack stops the build rather than triggering a download.
+
 ---
 
 ## Open Architectural Questions (Unresolved)
