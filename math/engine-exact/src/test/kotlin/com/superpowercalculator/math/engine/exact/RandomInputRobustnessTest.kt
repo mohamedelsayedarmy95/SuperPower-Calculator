@@ -2,8 +2,10 @@ package com.superpowercalculator.math.engine.exact
 
 import com.superpowercalculator.math.contracts.DiagnosticCode
 import com.superpowercalculator.math.contracts.MathResult
+import com.superpowercalculator.math.contracts.ResultState
 import com.superpowercalculator.math.contracts.TraceMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,6 +56,7 @@ class RandomInputRobustnessTest {
 
     private fun checkDisposition(input: String, result: MathResult) {
         val shown = "input=${input.map { it.code }} ${describe(result)}"
+        assertFalse("a declared-only state was produced: $shown", result.state in DECLARED_ONLY)
         if (result !is MathResult.Exact) assertTrue(shown, result.diagnostics.isNotEmpty())
         for (diagnostic in result.diagnostics) {
             assertNotEquals(shown, DiagnosticCode.INTERNAL_ERROR, diagnostic.code)
@@ -88,5 +91,13 @@ class RandomInputRobustnessTest {
 
         /** A result is re-read only while its literals stay within the digit budget. */
         const val READABLE_LENGTH = 1_000
+
+        /** States the contract declares for later phases; no input may produce one. */
+        val DECLARED_ONLY = setOf(
+            ResultState.APPROXIMATE,
+            ResultState.CONDITIONALLY_VALID,
+            ResultState.NO_SOLUTION,
+            ResultState.INFINITE_SOLUTIONS,
+        )
     }
 }
