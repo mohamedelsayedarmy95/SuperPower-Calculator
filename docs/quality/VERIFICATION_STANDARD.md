@@ -147,7 +147,7 @@ Environment: Windows workspace `D:\Job\calculator`; PowerShell; Git 2.54.0.windo
 
 ## 5.3 Mission CAL-SOVEREIGN-ANDROID-FOUNDATION-03 (P02) Actual Verification Log (2026-12-19)
 
-Environment: Windows workspace `D:\Job\calculator`; PowerShell; Git 2.54.0.windows.1; GitHub CLI 2.104.0; JDK 17.0.18 (Temurin); Gradle 8.9 (pinned wrapper, offline); Android SDK `D:\Development\Android\Sdk` (platforms 35–37, build-tools 34–37); physical device HONOR JSN-L22 (API 29, arm64-v8a, patch 2020-08-01) serial `XSQ4C19419000318`; pre-existing `~/.android/debug.keystore` (2618 B, SHA-256 `07F0DB84AB205949E8E4F83F6654B0C2DFB494774A2F44758ED12F93BD0AF5B5`). No downloads; no emulator; no paid services; offline-only builds.
+Environment: Windows workspace `D:\Job\calculator`; PowerShell; Git 2.54.0.windows.1; GitHub CLI 2.104.0; JDK 17.0.18 (Temurin); Gradle 8.9 (pinned wrapper, offline); Android SDK `D:\Development\Android\Sdk` (platforms 35–37, build-tools 34–37); physical device HONOR JSN-L22 (API 29, arm64-v8a, patch 2020-08-01) serial `<USB_SERIAL_REDACTED>`; pre-existing `~/.android/debug.keystore` (2618 B, SHA-256 `07F0DB84AB205949E8E4F83F6654B0C2DFB494774A2F44758ED12F93BD0AF5B5`). No downloads; no emulator; no paid services; offline-only builds.
 
 | # | Check | Command / Method | Result | Evidence / Limitations |
 |---|---|---|---|---|
@@ -230,6 +230,12 @@ Source and tests: `c6530efcf349b60181be6a721668909f8f4e2390`, tree `1e0f58ca0db2
 | 22:28:29–22:29:05 | three math modules, `--rerun-tasks` | **exit 0: 746 cases, 0 failed, 0 errors, 0 skipped** (contracts 67, parser 105, engine 574) |
 
 The last run includes the 120 differential cases (verification `REQUIRED`) and 25,000 seeded inputs (20,000 arbitrary, 5,000 grammar-shaped, seed `0x5EED`); no compiler warnings were printed. `NOT RUN`: `:app` tasks (no app or build input changed; the 06A result of 23 per variant is retained, not repeated), lint, APK, device, coverage-guided fuzzing, CI.
+
+### 5.8 Pre-P04 integrated audit (2026-12-19 UTC)
+
+Source and tests `fa3a1d6f969f41fe5a0c21596d19b7f4d63d5730` / tree `9d5cb771080b6c1c0bd9d58ab7ed93aa783f425f`. Fresh guarded full run 23:04:41Z–23:05:26Z, exit 0, 63 tasks executed. Math passed 757 cases (68 contracts, 112 parser, 577 engine). The two app JVM variants passed 24 each. All five suites had zero failures, errors and skips. The full run executed the 120 Python oracle rows and two seeded robustness tests with 25,000 inputs. Targeted RED runs showed nine intended failures across parser, contracts, engine and app manifest tests. The audit also redacted a device serial from the Mission 03 evidence environment line. The historical result and Git objects are retained.
+
+Mission 05 remains the physical USB smoke evidence for the P02 foundation. Lint was not rerun on the test-only app changes. P03 Android runtime, coverage-guided fuzzing, full device/accessibility coverage and release build remain `NOT RUN`. [Commands, XML identities and scope](../reports/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT-REPORT.md).
 
 ## 6. Required Evidence Per Future Feature
 

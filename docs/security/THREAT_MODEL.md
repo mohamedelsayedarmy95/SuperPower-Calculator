@@ -2,7 +2,7 @@
 
 **Document ID:** SEC-TM-001  
 **Mission:** CAL-SOVEREIGN-FOUNDATION-01; educational/adaptive and P01 repository scope consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02  
-**Status:** INITIAL / PROPOSED — covers the preserved legacy web prototype (as-is audit), the target Android platform (to-be design), and planned Tutor/adaptive capabilities. No Android attack surface or tutor implementation exists yet.  
+**Status:** Legacy threat evidence and Android design-time register. P02 adds a native foundation surface. P03 adds a standalone JVM parser and kernel. Tutor/adaptive implementation is planned.
 **Reference frameworks (listed in execution order; NOT INSPECTED in this or the P01 mission):** OWASP MASVS (https://mas.owasp.org/MASVS/), OWASP MASTG (https://mas.owasp.org/MASTG/), Android platform security guidance, secure supply-chain practices, Google Play Families/audience privacy policies.
 
 Framework mapping below uses commonly published MASVS v2 category names (STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE, RESILIENCE, PRIVACY). Exact control identifiers and test procedures must be verified against the official MASVS/MASTG versions at P02 and P12 before claiming compliance. No certification or compliance claim is made here.
@@ -172,7 +172,7 @@ Map to `docs/quality/VERIFICATION_STANDARD.md` and `docs/release/RELEASE_GATES.m
 - Tooling: use locally available tools first; CodeQL/OWASP MASTG procedures only if available under free/licensed terms without paid infrastructure and with Director approval for any new tooling. No dynamic instrumentation on production builds without authorization.
 - Release evidence: signed AAB verification, checksum/hash record, dependency list/SBOM, test reports with versions, child/student privacy and Play audience assessment, independent review sign-off by Architecture Authority/Director.
 
-**Current status:** No Android build exists; no security verification of an Android artifact has been performed. Web baseline was source-audited and behaviorally tested in a Node VM harness only (no real-browser/security testing; marked `NOT RUN` for browser CSP/XSS execution beyond innerHTML evidence). P01 repository security and Actions/secret checks are recorded in continuity and the Mission 02 report; no Tutor/adaptive component exists to test.
+**Current status:** P02 source, merged-manifest and historical debug APK checks are recorded in the [Security Baseline](SECURITY_BASELINE.md). The [pre-P04 audit](../reports/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT-REPORT.md) covers the current JVM kernel and Android foundation locally. Storage, imports, Tutor and Android integration require later runtime assurance.
 
 ---
 
@@ -185,4 +185,4 @@ Map to `docs/quality/VERIFICATION_STANDARD.md` and `docs/release/RELEASE_GATES.m
 5. Google Play policies and MASVS/MASTG versions evolve; verification must occur at release time against current official sources (not inspected in P00).
 6. No network permission means no remote updates/telemetry; future optional features could reintroduce privacy/network threats and require re-review.
 7. Child/student privacy, Google Play Families/audience, and AI-disclosure policies are time-sensitive and were not inspected; they must be verified from official sources before any student-facing release. Any future attempt to add an LLM/API/model download is prohibited by policy and requires structural re-review rather than incremental plugin addition.
-8. The repository is private, but preserved legacy files still contain unsafe patterns; access control, no-deployment policy, and no-porting rules are necessary. Repository-level Actions state and publication facts are verified in continuity/report; no claim is made about other repositories or account-wide settings.
+8. Repository policy requires private visibility. The pre-P04 check found PUBLIC visibility and publication was held. The legacy code remains subject to the no-deployment and no-porting rules. The Director owns visibility and exposure disposition.

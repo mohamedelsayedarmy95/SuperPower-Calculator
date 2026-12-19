@@ -2,7 +2,7 @@
 
 **Document ID:** FEAT-REG-001  
 **Mission:** CAL-SOVEREIGN-FOUNDATION-01; Mission 02 planned Tutor/educational/adaptive capabilities added under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01); P02 Android foundation added under CAL-SOVEREIGN-ANDROID-FOUNDATION-03; **P02 statuses reconciled under CAL-SOVEREIGN-ANDROID-FOUNDATION-CLOSURE-04 (Mission 04)**  
-**Baseline inspected:** 2026-12-19, four files in `D:\Job\calculator` (web prototype + Python script). **P02 added native Android `:app` module; Mission 04 closed local build, manifest/backup security, signing, and supply-chain evidence, while physical USB device smoke of the rebuilt corrected debug APK remains `BLOCKED` / `NOT RUN`.**  
+**Baseline inspected:** 2026-12-19. P02 added the native Android foundation. Mission 04 closed local build/security checks. Mission 05 passed the corrected APK smoke on one physical device.
 **Purpose:** Record what actually exists versus what is claimed, inferred, broken, dead, or planned. This registry implements the Zero Fake Features Policy (`docs/governance/ZERO_FAKE_FEATURES_POLICY.md`).
 
 ---
@@ -27,24 +27,24 @@
 
 ## 2. Summary Table
 
-### 2.1 P02 Android Foundation Capabilities (Reconciled in Mission 04)
+### 2.1 P02 Android Foundation Capabilities
 
 | ID | Foundation Capability | Status | Primary evidence & explicit limitations |
 |---|---|---|---|
 | A-001 | Native Android `:app` module (Kotlin, Jetpack Compose, Gradle Kotlin DSL) | `VERIFIED` | SRC, clean offline BUILD (`60/60` tasks), 23 JVM tests; no calculator product features |
 | A-002 | Clean offline Gradle build (Gradle 8.9, AGP 8.7.3, Kotlin 2.1.0, Compose 1.7.6) | `VERIFIED` | `gradlew.bat --offline --no-daemon -I tmp/no-cache-cleanup.init.gradle.kts :app:clean :app:assembleDebug` (`60/60` tasks executed, exit 0); bit-for-bit repeatability `NOT QUALIFIED`; internal API 35 baseline only |
 | A-003 | Dependency verification, locking & upstream provenance (`598` artifacts / `354` components) | `PARTIAL` | `598/598` match local SHA-256 pins & upstream checks (`328` SHA-256, `21` PGP `VALIDSIG` incl. all 8 Kotlin 1.9.20, `249` SHA-1); `81/81` runtime Apache-2.0 (`0` runtime/test OSV advisories); `PARTIAL` because Gradle `<verify-signatures>` is `false` offline, `16` build-tool OSV advisories remain tracked, and P14 Apache-2.0 distribution notices are pending |
-| A-004 | Automated JVM contract tests (BuildConfig, Source Manifest, Resources/Themes/9-domain Backup, Merged Debug/Release Manifest Allowlist + Negative Fixtures) | `VERIFIED` | `23/23` passed, `0` failed, `0` skipped in each of `:app:testDebugUnitTest` and `:app:testReleaseUnitTest` (Mission 06, rerun in 06A; the build-type test now checks the variant Gradle names) |
+| A-004 | Automated JVM contracts for build config, manifests, resources, backup and theme | `VERIFIED` | Pre-P04 local run passed 24 per variant, 0 failed or skipped. Includes variant-specific BuildConfig assertions and nine merged-manifest negative fixtures. |
 | A-005 | Android Lint (0 errors, 2 documented warnings) | `VERIFIED` | `:app:lintDebug` — 0 errors, 2 warnings (`OldTargetApi` for `targetSdk 35`, `MissingApplicationIcon`) |
 | A-006 | Effective manifest & backup security baseline (0 `INTERNET`/dangerous permissions, narrow component/permission allowlist, 9-domain backup exclusion, `allowBackup=false`, `usesCleartextTraffic=false`, `debuggable` debug-only) | `VERIFIED` | Source + merged debug/release + packaged APK (`aapt2 dump xmltree` incl. compiled `backup_rules.xml` & `data_extraction_rules.xml`) + `MergedManifestSecurityContractTest` (incl. 8 negative fixtures); runtime OS/OEM backup enforcement on untested Android versions `NOT RUN` |
-| A-007 | Minimal Compose UI foundation (`FoundationScreen`, Material3 theming, WCAG AA contrast, Edge-to-Edge insets, scroll) | `PARTIAL` | SRC + `ResourceAndThemeContractTest` (WCAG AA contrast PASS); prior pre-correction APK launch reported on HONOR JSN-L22 API 29; rebuilt corrected APK device smoke `BLOCKED` / `NOT RUN`; TalkBack/RTL/font-scale/orientation `NOT RUN` |
-| A-008 | Physical device smoke on authorized USB device | `PARTIAL` | Mission 03 executor-reported smoke on HONOR JSN-L22 API 29 (`5D1E197F...`; raw logs unrecovered; orientation `NOT QUALIFIED`; rotation settings modified outside scope, originals `UNKNOWN`); Mission 04 rebuilt corrected APK (`00B3D3A4...`) smoke **`BLOCKED` / `NOT RUN`** (no USB device attached) |
+| A-007 | Minimal Compose UI foundation (Material3, insets, scroll, tested palette contrast) | `PARTIAL` | JVM resource/theme tests and Mission 05 render smoke passed. TalkBack, RTL, font scale and orientation remain open. |
+| A-008 | Bounded physical-device smoke of the Mission 04 debug APK | `VERIFIED` | Mission 05 passed install, launch, render, resume and bounded crash-log review on HONOR JSN-L22 API 29. Orientation `NOT QUALIFIED`. P03 Android runtime and the wider G8 device matrix `NOT RUN`. [Mission 05 report](../reports/CAL-SOVEREIGN-ANDROID-FOUNDATION-DEVICE-SMOKE-05-REPORT.md). |
 | A-009 | Provisional application identifier `com.superpowercalculator.app` | `VERIFIED` | ADR-0018, `BuildConfigContractTest`, merged debug/release & packaged APK manifests (provisional pending Director ratification) |
 | A-010 | Rebuilt corrected debug APK artifact (`8,709,870` B, SHA-256 `00B3D3A41F8CAD877B36D2B74C08B2F7A8991B3588B322F41617BFABE0F5E7DA`) | `VERIFIED` | Explicit `apksigner verify --verbose --print-certs` exit `0` (APK Signature Scheme v2, `CN=Android Debug` RSA-2048); **debug signing only** (release signing & AAB `NOT RUN`) |
 
 ### 2.3 P03 Exact Kernel Capabilities (Mission 06)
 
-Host-JVM library behaviour only. **None of these is reachable from the app**, and independent acceptance is pending. Evidence: `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-06-REPORT.md` and `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-REPORT.md` and `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-FINAL-REPORT.md`; semantics: `docs/mathematics/ENGINE_CONTRACT.md` §12.
+Host-JVM library behaviour only. `P03-EXACT-4 / P03-CONTRACT-4` passed 757 math cases in the [pre-P04 audit](../reports/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT-REPORT.md). App integration and independent acceptance remain pending. See [Engine Contract §12](../mathematics/ENGINE_CONTRACT.md#12-p03-implementation-record-p03-ebnf-1-p03-exact-4-p03-contract-4).
 
 | ID | Capability | Status | Primary evidence & explicit limitations |
 |---|---|---|---|
@@ -54,7 +54,7 @@ Host-JVM library behaviour only. **None of these is reachable from the app**, an
 | K-004 | Runtime verification record for each result, including that the tree is the one the text spells | `VERIFIED` | Forged-tree, mismatch, required-check and budget tests; relies on the parser's tree and `BigInteger`; not a proof |
 | K-005 | Execution trace of rule-linked steps | `VERIFIED` | Trace fidelity and budget tests; data only, no explanation text or UI |
 
-Sections 2.1 and 2.2 below and above are otherwise as recorded by earlier missions.
+Mission 04 recorded corrected-APK smoke as blocked during that mission. Mission 05 closed that specific check. The legacy and planned entries retain their recorded dispositions.
 
 ### 2.2 Legacy Web Prototype + Python Script Features (Unchanged from P00/P01)
 
@@ -604,5 +604,5 @@ All entries below are **PLANNED only** (docs/architecture/roadmap), **not implem
 - Every existing visible control was mapped: function bar (12 controls: sin, cos, tan, log, ln, sqrt, pow, factorial, pi, e, percent, backspace) and keypad (40 controls incl. digits, operators, memory, AC/CE, backspace, equals, scientific shortcuts). All are accounted for in F-001–F-032; the only user-visible controls lacking a distinct working behavior are the advertised keyboard shortcuts documented in F-016/F-017.
 - P01 added F-126–F-140 as planned Tutor/educational/adaptive capabilities only. They refine F-118/F-121/F-123 and have **no implementation, controls, assets, or runtime evidence**. Legacy F-001–F-032 statuses are unchanged because the four legacy files were preserved untouched.
 - No legacy or roadmap feature is classified `VERIFIED` except the negative security property F-031 (no dynamic code execution in inspected files). Foundation (A-) and kernel (K-) entries are library or build evidence, not product features.
-- Harness evidence validates JavaScript logic in Node `vm` with stub DOM; browser DOM/CSS/clipboard/font/dialog behavior and all TalkBack/device testing remain `NOT RUN`.
+- Legacy harness evidence covers JavaScript logic in Node VM with stub DOM. Legacy browser and accessibility runs remain `NOT RUN`.
 - Update rule: any status change requires added evidence in `docs/quality/VERIFICATION_STANDARD.md` or its successor test records and an update to this registry + continuity document. Planned entries never become `VERIFIED` through documentation, compilation, or a passing mock test.

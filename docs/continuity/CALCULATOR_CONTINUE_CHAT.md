@@ -2,7 +2,7 @@
 
 **Document ID:** CONT-CALC-001  
 **Path (canonical and sole continuity record):** `D:\Job\calculator\docs\continuity\CALCULATOR_CONTINUE_CHAT.md`  
-**Last updated:** 2026-12-19 (after CAL-SOVEREIGN-ANDROID-FOUNDATION-CLOSURE-04; P02 local security/build/manifest/signing/supply-chain closure complete, physical USB smoke of rebuilt APK pending device connection)  
+**Last updated:** 2026-12-19 UTC (CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT local qualification and publication hold)
 **Product working identity:** **SUPERPOWER CALCULATOR** — “Calculate. Understand. Learn. Teach. Discover.”  
 **Update rule:** This file is updated after every meaningful engineering milestone and before any session handoff/stop. It is the authoritative recovery record; do not create competing continuity files. `CURRENT RESUME HERE` is always the final section.
 
@@ -11,13 +11,13 @@
 ## Section A — Project Identity
 
 - **Product working identity:** SUPERPOWER CALCULATOR. **Vision:** “Calculate. Understand. Learn. Teach. Discover.” No trademark, uniqueness, or global-leadership claim is made. “Calcura” and “Precision Engine” belong to the legacy prototype and are not carried forward as product claims (`docs/architecture/ARCHITECTURE_DECISIONS.md` ADR-0015).
-- **Mission of most recent executed mission:** CAL-SOVEREIGN-ANDROID-FOUNDATION-CLOSURE-04 (P02 Closure — `PARTIAL`: all local security, backup-compilation, merged/packaged manifest allowlist, explicit `apksigner`, 598/598 supply-chain/PGP/license/OSV, shared-cache forensics, API 36 read-only inventory, and documentation gaps closed; physical USB device smoke of rebuilt corrected debug APK `00B3D3A4...` remains `BLOCKED` / `NOT RUN` because no USB phone was attached). Preceded by GPT-6.2 independent P02 review (`7d5a1893...`), CAL-SOVEREIGN-ANDROID-FOUNDATION-03 (P02), CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02 (P01, bounded acceptance `1a52bce...`), and P00.
+- **Most recent mission:** CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT, overall `PARTIAL`. The exact kernel and app JVM variants passed locally. GitHub PUBLIC visibility blocked publication. The Director and GPT-6.2 own independent acceptance.
 - **Canonical workspace:** `D:\Job\calculator` (sole approved workspace; do not create copies, extra clones, or worktrees).
-- **Current platform artifacts:** Preserved legacy files (`index.html`, `styles.css`, `app.js`, `Untitled-1.py`) classified **LEGACY REFERENCE PROTOTYPE — NON-PRODUCTION — NOT RELEASE QUALIFIED**; P00 foundation docs; Mission 02 governance policies, root `AGENTS.md`, `README.md`, `.gitignore`, `.gitattributes`, Tutor/adaptive architecture docs; Mission 02/03/04 reports; **P02 minimal native `:app` module (Kotlin, Jetpack Compose, Gradle Kotlin DSL) with fresh clean offline build (`60/60` tasks), 23 passing JVM tests (including merged debug/release manifest security allowlist + 8 negative fixtures and 9-domain backup contracts), compiled 9-domain backup XMLs, explicit `apksigner` v2 debug verification, lint 0 errors / 2 documented warnings, and 598/598 upstream-verified dependency audit.** No calculator product features implemented.
-- **Repository state:** Local Git repository initialized on `main`; private GitHub repository `mohamedelsayedarmy95/SuperPower-Calculator` published (sanitized `origin`); repository-level Actions disabled (`enabled: false`); zero workflows, zero Actions runs. See §L.
+- **Current platform artifacts:** Native Kotlin/Compose P02 foundation and standalone pure-JVM P03 exact kernel. The four legacy files remain protected as **LEGACY REFERENCE PROTOTYPE — NON-PRODUCTION — NOT RELEASE QUALIFIED**. No calculator actions are exposed in the app.
+- **Repository state:** Local `main` in the canonical workspace. The policy requires private GitHub visibility. At audit, `mohamedelsayedarmy95/SuperPower-Calculator` returned PUBLIC. Actions disabled, zero workflows and zero runs. See the final checkpoint for local and remote identities.
 - **Target platform (approved direction for subsequent technical qualification only):** Native Android, Kotlin, Jetpack Compose, modular monolith, pragmatic Clean Architecture, unidirectional data flow, immutable UI state, pure Kotlin/JVM math kernel, explicit domain contracts, offline-first local computation, local persistence, no mandatory backend/account/cloud/`INTERNET` permission for core. Exact libraries, module boundaries, persistence, CAS engine, API levels, build versions, and dependency licenses remain pending evidence-based decisions.
 - **Educational direction (approved for architecture/roadmap only, not implemented):** Intelligent Tutor as a first-class pillar with structured rule-linked derivation traces, large expandable learning workspace/timeline, planned presentation modes, Teacher/Student modes, three independent presentation dimensions, local-only progress, English/Arabic explanations, deterministic local intelligence, and no LLM/AI model/external AI API (`docs/architecture/INTELLIGENT_TUTOR_ARCHITECTURE.md`, `ADAPTIVE_EXPERIENCE_ARCHITECTURE.md`).
-- **Current development state:** P00 and P01 complete within scope; **P02 remains `PARTIAL` after Mission 04** (all local closure items verified; rebuilt corrected debug APK physical USB device smoke `BLOCKED` / `NOT RUN`; Director/Architecture Authority acceptance pending). **P03 or later is NOT authorized or started.** No release eligibility exists.
+- **Current development state:** P02 bounded internal foundation acceptance followed the Mission 05 USB smoke. P03 local qualification is recorded for independent review. P04 has not begun. Release NO-GO.
 
 ---
 
@@ -132,7 +132,7 @@ Full normative text: `docs/governance/ENGINEERING_CONSTITUTION.md` and the Missi
 
 ## Section F — Architecture
 
-**Status:** Director-approved direction for subsequent technical qualification; no product code exists. Authorities: `docs/architecture/MASTER_ARCHITECTURE.md`, `ARCHITECTURE_DECISIONS.md`, `INTELLIGENT_TUTOR_ARCHITECTURE.md`, `ADAPTIVE_EXPERIENCE_ARCHITECTURE.md`; engine contract `docs/mathematics/ENGINE_CONTRACT.md`; correctness `docs/mathematics/MATHEMATICAL_CORRECTNESS_STANDARD.md`.
+**Status:** P02 native foundation and P03 pure JVM exact kernel exist. Wider architecture is proposed and phase-gated. See `docs/architecture/MASTER_ARCHITECTURE.md` and `docs/mathematics/ENGINE_CONTRACT.md`.
 
 ### F.1 Approved direction (for qualification, not implementation)
 - Native Android, Kotlin, Jetpack Compose; no WebView wrapper; modular monolith; pragmatic Clean Architecture; UDF; immutable UI state; pure Kotlin/JVM math kernel and explicit domain contracts; offline-first local computation; local persistence; no mandatory backend/account/cloud/`INTERNET` permission for core.
@@ -160,18 +160,18 @@ Exact value/numeric engine choice and license; symbolic/CAS build-vs-adopt; grap
 
 **Full registry:** `docs/features/FEATURE_REGISTRY.md`.
 
-### G.1 P02 Android Foundation Capabilities (Reconciled in Mission 04)
+### G.1 P02 Android foundation evidence (Missions 04 and 05 with current JVM requalification)
 
 | ID | Foundation Capability | Status | Primary evidence |
 |---|---|---|---|
 | A-001 | Native Android `:app` module (Kotlin, Jetpack Compose, Gradle Kotlin DSL) | `VERIFIED` | SRC, clean offline BUILD (`60/60` tasks), 23 JVM tests |
 | A-002 | Clean offline Gradle build (Gradle 8.9, AGP 8.7.3, Kotlin 2.1.0, Compose 1.7.6) | `VERIFIED` | `:app:clean :app:assembleDebug` (`60/60` tasks, exit 0, `-I` `Cleanup.DISABLED`); repeatability `NOT QUALIFIED` |
 | A-003 | Dependency verification, locking & upstream provenance (`598` artifacts / `354` components) | `PARTIAL` | `598/598` match local pins & upstream checks (`328` SHA-256, `21` PGP `VALIDSIG` incl. all 8 Kotlin 1.9.20, `249` SHA-1); `81/81` runtime Apache-2.0 (`0` runtime/test OSV advisories); Gradle `<verify-signatures>` remains `false` offline; `16` build-tool OSV advisories tracked |
-| A-004 | Automated JVM contract tests (BuildConfig 3, Source Manifest 3, Resource/Theme/9-domain Backup 7, Merged Debug/Release Manifest Allowlist & Negative Fixtures 10) | `VERIFIED` | `23/23` passed, `0` failed, `0` skipped (`:app:testDebugUnitTest`) |
+| A-004 | Automated JVM contract tests | `VERIFIED` | Pre-P04 audit passed 24 cases in each of debug and release. Zero failures, errors and skips. |
 | A-005 | Lint (0 errors, 2 documented warnings) | `VERIFIED` | `:app:lintDebug` — `OldTargetApi` (`targetSdk 35`), `MissingApplicationIcon` |
 | A-006 | Effective manifest & 9-domain backup security baseline | `VERIFIED` | Source + merged debug/release + packaged APK (`aapt2 dump xmltree` incl. compiled `backup_rules.xml` & `data_extraction_rules.xml`) + `MergedManifestSecurityContractTest` (8 negative fixtures); runtime OS/OEM backup `NOT RUN` |
-| A-007 | Minimal Compose UI foundation (`FoundationScreen`, Material3, WCAG AA contrast, Edge-to-Edge insets, scroll) | `PARTIAL` | SRC + `ResourceAndThemeContractTest`; rebuilt APK device smoke `BLOCKED` / `NOT RUN`; TalkBack/RTL/font-scale/orientation `NOT RUN` |
-| A-008 | Physical device smoke on authorized USB device | `PARTIAL` | Mission 03 executor-reported smoke on HONOR JSN-L22 API 29 (`5D1E197F...`; raw logs unrecovered; orientation `NOT QUALIFIED`; rotation originals `UNKNOWN`); Mission 04 rebuilt corrected APK (`00B3D3A4...`) smoke **`BLOCKED` / `NOT RUN`** (no USB phone connected) |
+| A-007 | Minimal Compose UI foundation | `PARTIAL` | Source and palette/resource checks plus Mission 05 render smoke. TalkBack, RTL, font scale and orientation remain unqualified. |
+| A-008 | Physical device smoke on authorized USB device | `VERIFIED` (bounded) | Mission 05 passed on HONOR JSN-L22 API 29 for debug APK `00B3D3A4...`. G8 remains PARTIAL. P03 Android runtime NOT RUN. |
 | A-009 | Provisional application identifier `com.superpowercalculator.app` | `VERIFIED` | ADR-0018, `BuildConfigContractTest`, merged debug/release & packaged manifests (provisional pending Director ratification) |
 | A-010 | Rebuilt corrected debug APK (`8,709,870` B, SHA-256 `00B3D3A41F8CAD877B36D2B74C08B2F7A8991B3588B322F41617BFABE0F5E7DA`) | `VERIFIED` | Explicit `apksigner verify --verbose --print-certs` exit `0` (APK Signature Scheme v2, `CN=Android Debug` RSA-2048); debug signing only |
 
@@ -199,7 +199,7 @@ Exact value/numeric engine choice and license; symbolic/CAS build-vs-adopt; grap
   - Backup exclusion (`PASS` source/compiled APK): `allowBackup="false"`, `usesCleartextTraffic="false"`, all 9 domains (`root`, `file`, `database`, `sharedpref`, `external`, `device_root`, `device_file`, `device_database`, `device_sharedpref`) verified compiled inside `app-debug.apk` (`aapt2 dump xmltree`). Runtime OS/OEM backup behavior `NOT RUN`.
   - Explicit APK signing (`PASS` debug only): `apksigner verify --verbose --print-certs` exit `0` (`Verifies`, Scheme v2, `CN=Android Debug` RSA-2048, cert SHA-256 `a02c43eae8...`) on rebuilt APK `00B3D3A4...` (`8,709,870` B). Release signing & AAB `NOT RUN`.
   - Supply chain & advisories (`PARTIAL`): strict verification `598/598` match local pins & upstream checks (`328` SHA-256, `21` PGP `VALIDSIG` incl. all 8 Kotlin 1.9.20 under JetBrains `Kotlin Release` key `2FBA29D0...`, `249` SHA-1); `81/81` runtime POMs Apache-2.0 (`0` runtime/test OSV advisories); `16` build-tool-only OSV advisories tracked; Gradle `<verify-signatures>` remains `false` offline.
-  - Physical device (`PARTIAL` / `BLOCKED` for corrected APK): Mission 03 pre-correction APK smoke reported on HONOR JSN-L22 API 29 (raw logs unrecovered; rotation settings modified outside scope, original values `UNKNOWN`; orientation `NOT QUALIFIED`); Mission 04 rebuilt corrected APK smoke `BLOCKED` / `NOT RUN` (no USB phone attached).
+  - Physical device (historical Mission 04): corrected-APK smoke was blocked then. Mission 05 passed bounded smoke. Orientation remains NOT QUALIFIED. Original device rotation settings remain UNKNOWN.
 - **Residual risks:** rooted/compromised devices; legacy prototype unsafe if ever published; third-party library risk; future features could introduce network/privacy risk requiring re-review; external security/math/Play references not inspected; no absolute security claim or certification.
 - **No unresolved critical/high blocker for P01/P02 missions themselves; existing legacy findings remain open and must never be ported.**
 
@@ -273,14 +273,14 @@ Exact value/numeric engine choice and license; symbolic/CAS build-vs-adopt; grap
 | 2026-12-19 | Mission 05 (`CAL-SOVEREIGN-ANDROID-FOUNDATION-DEVICE-SMOKE-05`): guarded fast-forward sync to GPT-6.2 commit `00291f2...`, APK identity verification, physical device discovery (HONOR JSN-L22, API 29, arm64-v8a, serial `<USB_SERIAL_REDACTED>`), non-destructive smoke (install `-r`, launch, foreground verify, Compose UI render, background/resume, logcat crash check), device settings unchanged, storage measured | `docs/reports/CAL-SOVEREIGN-ANDROID-FOUNDATION-DEVICE-SMOKE-05-REPORT.md`, `docs/continuity/CALCULATOR_CONTINUE_CHAT.md` | **`COMPLETE`** — `M04-BLK-01` **RESOLVED**: corrected debug APK (`00B3D3A4...`) installed, launched, rendered (ComposeView + "SuperPower Calculator" TextView), background/resume verified, zero CRASH/FATAL; device settings unmodified (`accelerometer_rotation=1`, `user_rotation=1`); C: `-2.5 MiB`, D: `-3.75 MiB`; Git commit + non-force push; remote HEAD `00291f2...` verified; zero Actions runs |
 
 - **Acceptance decisions made:** None by this agent. P00 provisional architectural acceptance is recorded by the Director; P01 received bounded GPT-6.2 repository/governance review with corrections published as commit `1a52bce...`; P02 foundation executed with evidence recorded. **No unresolved design choice is ratified by documentation alone.** Director acceptance and P03 authorization remain separate.
-- **Known blockers:** None blocking P02 completion within scope. P03+ blocked pending explicit Director mission authorization, independent architecture review of P02 artifacts, and ratification of provisional toolchain/identifier/API levels.
+- **Known blockers (historical P02 checkpoint):** Mission 05 closed the separate USB smoke. Current next decisions and publication blocker are recorded in the final section.
 
 ---
 
 ## Section L — Git and Repository State
 
 - **P00 historical state (superseded):** NOT INITIALIZED; no branch, HEAD, remote, or publication (verified by `git rev-parse --is-inside-work-tree` failing).
-- **Current verified state (2026-12-19):**
+- **Historical baseline through Mission 04 (2026-12-19).** Latest verified repository state is in `CURRENT RESUME HERE`.
   - **Repository:** local Git repository at `D:\Job\calculator`; initialized with `git init -b main`.
   - **Branch:** `main` tracking `origin/main`.
   - **Local commits (verified history):**
@@ -309,7 +309,7 @@ Exact value/numeric engine choice and license; symbolic/CAS build-vs-adopt; grap
 | P00 | Foundation discovery and governance | DONE in Mission 01 — provisionally accepted architecturally; independent repository inspection pending; foundation acceptance is not product acceptance |
 | P01 | Git baseline, repository establishment, and governance consolidation | DONE IN MISSION 02 (CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02) within authorized scope — pending GPT-6.2 inspection and Director acceptance |
 | P02 | Verified Android toolchain and application foundation | **`PARTIAL` AFTER MISSION 04 (`CAL-SOVEREIGN-ANDROID-FOUNDATION-CLOSURE-04`)** — all local security, clean build, manifest allowlist, `apksigner`, supply-chain/PGP/license/OSV, cache forensics, API 36 inventory, and doc gaps closed; rebuilt corrected debug APK physical USB device smoke **`RESOLVED` via Mission 05 (`CAL-SOVEREIGN-ANDROID-FOUNDATION-DEVICE-SMOKE-05`)** — install, launch, render, background/resume, crash-check passed on HONOR JSN-L22 (API 29, arm64-v8a); pending independent review and Director acceptance |
-| P03 | Mathematical kernel and expression execution contracts | NOT STARTED |
+| P03 | Mathematical kernel and expression execution contracts | Exact subset qualified locally. Independent acceptance pending. |
 | P04 | Everyday calculator and accessible design-system foundation | NOT STARTED |
 | P05 | Advanced scientific calculation | NOT STARTED |
 | P06 | Symbolic algebra, equations, verified solution traces | NOT STARTED (includes structured derivation trace foundations for Tutor) |
@@ -324,7 +324,7 @@ Exact value/numeric engine choice and license; symbolic/CAS build-vs-adopt; grap
 | P15 | Google Play testing and production eligibility | NOT STARTED (official requirements time-sensitive; fees require separate authorization) |
 | P16 | Controlled production release and maintenance | NOT STARTED |
 
-Phase dependencies and acceptance criteria: `docs/roadmap/MASTER_ROADMAP.md`. Release gates G0–G11: `docs/release/RELEASE_GATES.md` — **G0–G2 PARTIAL (P02 foundation); G3–G11 NOT MET; release eligibility NOT ELIGIBLE.** P02 foundation verified; P03 requires explicit Director authorization.
+Phase dependencies and acceptance criteria live in `docs/roadmap/MASTER_ROADMAP.md`. Current gates are in `docs/release/RELEASE_GATES.md`. G8 is PARTIAL after the Mission 05 smoke. Release is NOT ELIGIBLE.
 
 ---
 
@@ -590,16 +590,16 @@ Director selected Sol for one complex integrated audit/remediation/qualification
 
 ---
 
+## Pre-P04 integrated audit — execution checkpoint (2026-12-19 UTC)
+
+Director-authorized v1.0.0 launched on `8689e965679f2e3947f19b6fe7672117136e51bf` / `d0d83d5929675b4e55c11f73294c732ec79b6ca9`. Local source and tests are `fa3a1d6f969f41fe5a0c21596d19b7f4d63d5730` / `9d5cb771080b6c1c0bd9d58ab7ed93aa783f425f`. PA-01/02/03 corrected AST snapshot, trace references and lowered literal admission. PA-08 strengthened JVM manifest permission coverage. PA-04 and PA-09 reconciled Mission 05 evidence and redacted an active-doc device identifier. The original reports and legacy blobs were preserved. Full scope, evidence and read-only Neon handoff are in [the pre-P04 audit report](../reports/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT-REPORT.md).
+
 ## CURRENT RESUME HERE
 
-- **Last executed mission:** `CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-FINAL` (A01/A02 only). Independent repository review pending; executor evidence received and GitHub identities verified. Last independent source disposition remains `PARTIAL`. P04 product implementation is not authorised.
-- **Last verified Git state:** source and tests at `c6530efcf349b60181be6a721668909f8f4e2390`, tree `1e0f58ca0db2ef800f387ec950755c6563b65b0c`, on top of the launch `1544ad0`. Executor handoff verified at `f98fa342eb3c7964b06c271f652dcad6e6753fdb` / tree `5cfec859be72cb0c952fe4b9c22196deefdc34cf`; subsequent review documentation commits must be pinned externally and verified via remote ref.
-- **Source status:** exact kernel on the JVM only; `:app` does not depend on it. Versions `P03-EBNF-1`, `P03-EXACT-3`, `P03-CONTRACT-3`. App runtime, manifest, pins, lockfiles and legacy files unchanged.
-- **Test evidence:** 2026-12-19T22:28:29Z–22:29:05Z, exit 0: 746 math cases (contracts 67, parser 105, engine 574), 0 failed, 0 skipped. App: 23 per variant from 06A, not rerun. Lint, APK, device runtime and coverage-guided fuzzing: `NOT RUN`.
-- **Build flags (mandatory):** `--offline --no-daemon --no-build-cache --no-configuration-cache --dependency-verification=strict -Pkotlin.incremental=false -I gradle/no-cache-cleanup.init.gradle.kts`, plus the Mission 06 observer and project-local temp directory.
-- **Risk disposition:** CVE-2026-53914 — `BOUNDED_OFFLINE_ACCEPT` was extended for 06A-FINAL only; **any later build needs a new Director disposition**; patch/release gate `OPEN`.
-- **For P04:** own one `ExactEngine` as the single admission boundary; treat `RESOURCE_LIMIT` / `BUDGET_CONCURRENCY` and `BUDGET_MEMORY` as results without a value; do not lower `maxWorkspaceUnits` below what the numeric envelopes need (`ENGINE_CONTRACT.md` §12.4); present an unchecked result as unchecked; evaluate off the main thread; measure on a physical device.
-- **Carried blockers:** `M04-BLK-02` (original device rotation settings `UNKNOWN`); `M04-BLK-03` (API 36 toolchain, build-tool advisories, Gradle signature verification); `applicationId` still recorded as provisional (ADR-0018).
-- **Next mission (Director launch required):** `CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT` — Sol, highest available reasoning effort, one integrated audit/repair/qualification; `docs/missions/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT.md`. After independent acceptance, Neon leads P04 UI/UX subject to design-token and working-title decisions. No repeated Claude work.
-- **Read first:** `AGENTS.md`, this file, `docs/missions/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT.md`, `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-FINAL-REPORT.md`, `docs/reports/MISSION-06A-INDEPENDENT-REVIEW.md`, `docs/mathematics/ENGINE_CONTRACT.md` §12, `docs/roadmap/MASTER_ROADMAP.md` (P04), `docs/quality/PHYSICAL_DEVICE_TESTING_POLICY.md`, `docs/security/SECURITY_BASELINE.md`, `docs/release/RELEASE_GATES.md`.
-- **Prohibited:** starting P04 without authorisation; building without the flags and a CVE disposition; dependency or toolchain downloads without approval; emulators or system images; device-setting changes; force push, history rewrite, destructive reset/clean or automatic stash; editing legacy files or the mission order; enabling CI; committing secrets, APKs, logs or `tmp/`; promoting `NOT RUN` or `BLOCKED` to `PASS`.
+- **Mission verdict** Overall `PARTIAL`. Local qualification passed. Publication is `BLOCKED` because GitHub reported PUBLIC visibility for the canonical remote. The operator did not change visibility or push. Restore and verify private visibility through the Director, then verify the still-approved remote head, parent chain, protected paths and the local evidence commit before ordinary fast-forward publication. A remote movement requires a controlled reconciliation.
+- **Git identities** Remote `main` last verified on `8689e965679f2e3947f19b6fe7672117136e51bf` (tree `d0d83d5929675b4e55c11f73294c732ec79b6ca9`). Local source/tests `fa3a1d6f969f41fe5a0c21596d19b7f4d63d5730`, with the evidence commit immediately after it. Obtain the evidence identity from the local Git ref or the Director handoff. Repository Actions disabled, 0 workflows and 0 runs at the remote check.
+- **Source and evidence** JVM-only exact arithmetic `P03-EBNF-1 / P03-EXACT-4 / P03-CONTRACT-4`. Guarded run on 2026-12-19T23:04:41Z–23:05:26Z passed 757 math (68 contracts, 112 parser, 577 engine) and 24 cases in each app JVM variant. Zero failures, errors and skips. 120 differential vectors and 25,000 seeded inputs were exercised. Logs and XML identities are linked in the audit report.
+- **Build risk** CVE-2026-53914’s internal `BOUNDED_OFFLINE_ACCEPT` applied only to this mission’s guarded tasks. All four invocations emitted the three required guard markers. Patch and release gate OPEN. Before any subsequent Gradle invocation, obtain a renewed disposition and use the existing offline, strict-verification, no-daemon, no-build/config-cache, no Kotlin incremental, cleanup guard, observer and project-local temp controls.
+- **Device and release** Mission 05 passed bounded P02 USB smoke on HONOR JSN-L22 API 29. G8 remains PARTIAL, orientation NOT QUALIFIED, P03/P04 Android runtime and full device/accessibility matrix NOT RUN. Original rotation settings remain UNKNOWN. API 36+ toolchain, build-tool advisories, native Gradle signature enforcement, independent acceptance and release gates are open.
+- **Next decision** GPT-6.2 and the Director review the exact local candidate. Neon owns P04 UI/UX, subject to independent acceptance and a separate Director launch with design-token and working-title decisions. Use one shared engine off the UI thread, guard latest-wins publication, preserve typed values and structured failure/unchecked states, and follow the report’s re-entry boundary. No P04 code has been started.
+- **Read first** `D:\Job\calculator\AGENTS.md`, `D:\Job\calculator\docs\continuity\CALCULATOR_CONTINUE_CHAT.md`, `D:\Job\calculator\docs\reports\CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT-REPORT.md`, `D:\Job\calculator\docs\mathematics\ENGINE_CONTRACT.md` §12, and the separately authorized next mission order when issued.

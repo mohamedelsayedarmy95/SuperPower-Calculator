@@ -2,7 +2,7 @@
 
 **Document ID:** SEC-BASE-001  
 **Mission:** CAL-SOVEREIGN-FOUNDATION-01; P01 repository/educational security baseline consolidated under CAL-SOVEREIGN-REPOSITORY-AND-GOVERNANCE-02  
-**Status:** Baseline assessment of the preserved legacy web prototype + security requirements baseline for the future Android product and planned Tutor/adaptive capabilities. No Android product exists; no compliance, certification, or "secure" claim is made.
+**Status:** Preserved legacy assessment and Android security baseline. P02 source, merged manifest and historical debug APK evidence is in §3.6. P03 security evidence is bounded to the pure JVM kernel and guarded local build. No certification is claimed.
 
 Companion documents: `docs/security/THREAT_MODEL.md`, `docs/release/RELEASE_GATES.md`, `docs/audits/INITIAL_BASELINE_AUDIT.md`, `docs/governance/ZERO_COST_POLICY.md`, `docs/governance/GITHUB_ENGINEERING_POLICY.md`, `docs/governance/CI_RESOURCE_GOVERNANCE.md`, `docs/architecture/INTELLIGENT_TUTOR_ARCHITECTURE.md`.
 
@@ -63,7 +63,7 @@ The project adopts OWASP MASVS/MASTG as reference frameworks as directed. **The 
 
 ## 3. Target Android Security Requirements Baseline
 
-These are normative requirements for future phases; none are implemented or verified yet.
+These requirements govern Android release work. Section 3.6 records the implemented P02 foundation controls.
 
 ### 3.1 Permissions and data flow
 - **No `INTERNET` permission** in the core application manifest. Any future feature requiring network (not currently approved) requires an explicit Director decision, manifest diff review, privacy review, and threat-model update.
@@ -83,7 +83,7 @@ These are normative requirements for future phases; none are implemented or veri
 
 ### 3.3 Build and release integrity
 - Signing keys generated only at P14 under Director authorization, stored outside workspace/repo, passwords in secure storage; never in Git, Gradle files, logs, or documentation.
-- Release artifacts built from clean verified commit; artifact hash recorded; install/test on physical or emulator device with reproducible evidence; Play App Signing considered at P14/P15.
+- Release artifacts built from clean verified commit; artifact hash recorded; install/test on authorized physical devices with reproducible evidence; Play App Signing considered at P14/P15.
 - Known critical/high vulnerabilities block release unless Director documents an explicit exception (see release gates).
 
 ### 3.4 Input/parser/engine security (product logic)
@@ -126,8 +126,8 @@ The following security controls were verified across `app/src/main/AndroidManife
 **Limitations:**
 - `targetSdk 35` (AGP 8.7 max) is internal-only and not Play eligible (API 36+ required as of 2026-08-31).
 - Missing launcher icon (`MissingApplicationIcon` lint warning; platform default used).
-- Corrected Mission 04 debug APK (`00B3D3A4...`) was not smoke-tested on physical hardware because no USB device was connected during Mission 04 (`BLOCKED` / `NOT RUN`).
-- OWASP MASVS/MASTG official review and fuzzing remain `NOT RUN` (scheduled for P03/P12).
+- Mission 04 recorded the corrected APK smoke as blocked for lack of a USB device. Mission 05 subsequently passed the bounded smoke on HONOR JSN-L22 API 29. Orientation, OS/OEM backup behavior and P03 Android runtime remain unqualified. [Mission 05 evidence](../reports/CAL-SOVEREIGN-ANDROID-FOUNDATION-DEVICE-SMOKE-05-REPORT.md).
+- Seeded P03 parser robustness and merged app manifest checks passed in the pre-P04 audit. Coverage-guided fuzzing, MASVS/MASTG and dependency patch/release qualification remain open.
 
 ---
 

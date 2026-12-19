@@ -301,9 +301,9 @@ Each diagnostic has a stable code, severity, optional span, and localization arg
 
 ---
 
-## 12. P03 Implementation Record (`P03-EBNF-1`, `P03-EXACT-3`, `P03-CONTRACT-3`)
+## 12. P03 Implementation Record (`P03-EBNF-1`, `P03-EXACT-4`, `P03-CONTRACT-4`)
 
-This section records what Mission 06 built and closures 06A and 06A-FINAL corrected (`docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-REPORT.md`, `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-FINAL-REPORT.md`). Where an earlier section is broader, the broader text remains a proposal. A change to accepted input, to a computed value or disposition, or to a result type increments the matching identifier.
+This section records what Mission 06 built and closures 06A and 06A-FINAL corrected (`docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-REPORT.md`, `docs/reports/CAL-SOVEREIGN-MATHEMATICAL-KERNEL-CLOSURE-06A-FINAL-REPORT.md`). The pre-P04 audit tightened parser literal admission, immutable grouping spans and trace references. Where an earlier section is broader, the broader text remains a proposal. A change to accepted input, to a computed value or disposition, or to a result type increments the matching identifier.
 
 ### 12.1 Modules and entry point
 
@@ -317,7 +317,7 @@ This section records what Mission 06 built and closures 06A and 06A-FINAL correc
 
 One `ExactEngine` runs at most 2 evaluations at once. A further call does not wait: it returns `RESOURCE_LIMIT` / `LIMIT_CONCURRENCY` (`BUDGET_CONCURRENCY`), or `CANCELLED` if cancellation was already requested. The slot is released after success, failure, cancellation or an unexpected exception. The limit belongs to the instance, not the process, so a consumer that needs it must share one engine.
 
-`ExpressionParser.parse` is public and enforces the input, workspace and source-identifier (1 to 64 characters) bounds itself.
+`ExpressionParser.parse` is public and enforces input, workspace, source identifier (1 to 64 characters) and canonical literal component caps. The AST owns immutable grouping lists, ordered from innermost to outermost, including at the JVM boundary.
 
 ### 12.2 Grammar `P03-EBNF-1`
 
@@ -350,7 +350,7 @@ Every value is a `Rational`: coprime `BigInteger` components, positive denominat
 | `÷` | T5: multiply by the normalised reciprocal; a zero divisor is `UNDEFINED` / `ARITH_DIVISION_BY_ZERO` |
 | `^` | T4/T6: integer exponent only, by left-to-right square-and-multiply; a negative exponent takes the reciprocal |
 
-For `^` the exponent is evaluated first. It must be a whole number after reduction (`2^(4/2)` is 4; `2^0.5` is `UNSUPPORTED` / `SEM_NON_INTEGER_EXPONENT`) with magnitude at most 1000. `0^0` is `UNDEFINED` / `ARITH_ZERO_TO_ZERO` and zero to a negative power is `UNDEFINED` / `ARITH_ZERO_TO_NEG`. Sizes are settled from the operands before building:
+The evaluator visits children left first. The power operation validates the computed exponent before applying power rules. It must be a whole number after reduction (`2^(4/2)` is 4; `2^0.5` is `UNSUPPORTED` / `SEM_NON_INTEGER_EXPONENT`) with magnitude at most 1000. `0^0` is `UNDEFINED` / `ARITH_ZERO_TO_ZERO` and zero to a negative power is `UNDEFINED` / `ARITH_ZERO_TO_NEG`. Sizes are settled from the operands before building:
 
 - the two cross products of `+` and `−` and their sum may reach 2 × 8192 + 1 bits, because cancellation can shrink them;
 - a product has `bits(x) + bits(y)` bits or one fewer; when that bit decides, `|x|` is compared with `(2^budget − 1) / |y|` first;
@@ -373,7 +373,7 @@ Defaults are the maxima. A caller may only lower them.
 | parenthesis depth | 64 | parsing |
 | tree depth / nodes | 4096 / 4096 | parsing |
 | exponent magnitude | 1000 | evaluation |
-| bit length of a component | 8192 | evaluation, predicted |
+| bit length of a canonical component | 8192 | parsing and evaluation, predicted or observed |
 | operations / loop iterations | 10,000 / 100,000 | operations in evaluation; iterations in lexing through trace, except verification |
 | workspace | 16,777,216 logical units | before each allocation it covers, in every stage |
 | active evaluations per engine | 2 (fixed) | admission |
@@ -388,14 +388,17 @@ Defaults are the maxima. A caller may only lower them.
 
 | Envelope held around | `b` | Units at the production caps |
 |---|---|---|
-| converting one decimal literal | 4 × its characters | at most 13,440 |
+| converting one decimal literal | 4 × its characters | at most 13,440, plus the reduced retained value |
+| testing an ambiguous integer spelling under a lowered cap | bit budget + 1, plus temporary threshold text bounded by the bit budget | only when the literal could exceed the lowered cap |
 | evaluating one node | 2 × bit budget + 1 | 50,304 |
 | one value check, or the canonical check | verification bit cap | 74,880 |
 | formatting | bit budget + 4 | 25,728 |
 | writing out a decimal, in addition | 4 × its length + bit budget, plus 4 × its text | at most 189,760 |
 | sizing one value for the trace | one `integer(bit budget)` only | 1,072 |
 
-Envelopes shrink when the caller lowers the numeric caps. Verification always runs and its envelope is the widest of the ones every request takes, so a request with default numeric caps needs a little over 75,000 units however small the expression; below that it ends in `BUDGET_MEMORY`, under `OPTIONAL` verification too. The total is checked, with saturating addition, before the charge is taken; exceeding it is `LIMIT_MEMORY` (`BUDGET_MEMORY`). It is **not** a heap limit: object layout, garbage, JDK internals, the caller's own strings and short-lived copies of input text are not counted. The engine starts no threads.
+Integer admission compares significant digits with the decimal spelling of 2^cap − 1 when bounds from decimal length cannot decide. A predicted refusal gives a proven lower bound on required bits. Decimal conversion may temporarily exceed a caller’s lowered canonical cap. The lexer bounds raw operands to at most 1024 digits and one point, so 4 × the token length is at most 4100 bits, below the 8192-bit factory bound. The parser reduces first and checks both canonical components, reporting the observed larger bit length. Thus `0.5000` fits a two-bit cap, `0.25` requires three, and the denominator 1 makes even zero impossible at a zero-bit cap. Lexer errors and lexical limits are evaluated before parsing. Grouping reserves temporary list storage while charging the retained node, span and immutable snapshot.
+
+Evaluation, verification and formatting envelopes shrink when their corresponding numeric caps are lowered. Verification always runs and its envelope is the widest of the ones every request takes, so a request with default numeric caps needs a little over 75,000 units however small the expression; below that it ends in `BUDGET_MEMORY`, under `OPTIONAL` verification too. The total is checked, with saturating addition, before the charge is taken; exceeding it is `LIMIT_MEMORY` (`BUDGET_MEMORY`). It is **not** a heap limit: object layout, garbage, JDK internals, the caller's own strings and short-lived copies of input text are not counted. The engine starts no threads.
 
 Exceeding a budget gives `RESOURCE_LIMIT` with the limit, the observed or predicted amount, and the stage. A requested cancellation gives `CANCELLED` and takes precedence over every disposition the engine reaches; a deadline that has passed by completion replaces any outcome except a cancellation or an earlier limit, so a late answer is not delivered. No result without a value carries a reusable number or a trace. An unexpected `RuntimeException` becomes `ERROR` / `INTERNAL_ERROR`; JVM `Error`s such as out-of-memory are not caught.
 
@@ -446,4 +449,8 @@ The operation counter covers every multiplication, addition, subtraction, negati
 | `T4.power-positive`, `T6.power-negative` | power by sign of the exponent |
 | `power.zero-exponent`, `power.zero-base` | the two trivial powers |
 
-Integer literals are operands, not steps. The payload budget counts 16 units per step, 4 per condition, the result's estimated decimal length, and 4 per operand (plus its length when no earlier step produced it). It bounds retained content; it is not a heap measurement.
+Integer literals are operands, not steps. An operand reference is either null for a source operand or a nonnegative index strictly before the consuming step. The payload budget counts 16 units per step, 4 per condition, the result's estimated decimal length, and 4 per operand (plus its length when no earlier step produced it). It bounds retained content; it is not a heap measurement.
+
+### 12.8 Display and re-entry
+
+Fraction text is computed lazily and should be requested off the Android main thread. Input limits are stricter than output limits. A canonical signed fraction can be up to 4936 UTF-16 units, against 4096 input units and 1024 digits per literal. Finite exact decimals can also exceed the literal digit cap. The typed value is authoritative. Preserve and display it without truncating or auto-inserting its formatted text. User-pasted text goes through the grammar and input limits. A structured Ans/re-entry mechanism requires its own reviewed contract. See the [pre-P04 regression evidence](../reports/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT-REPORT.md).
