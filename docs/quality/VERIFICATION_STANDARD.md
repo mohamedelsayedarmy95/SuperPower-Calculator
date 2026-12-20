@@ -250,6 +250,12 @@ Source and tests: `092d56e25ba26b04d04cc4e98cd110e899802044` / tree `8c6c0fa2625
 
 One guarded full run after source freeze passed 879 host-JVM cases, including the 865 prior case floor, with zero failures, errors or skips. Both app lint variants reported zero errors and the same two historical warnings. The single internal debug APK was inspected. Native rendering, IME, TalkBack, performance and device qualification remain unverified. [Fresh evidence and N04 deviation](../reports/CAL-P04-NEON-IMPLEMENTATION-07B-FINAL-REPORT.md).
 
+### 5.11 P04 direct batches 01–02 and 05 integration (2026-12-20)
+
+[Batch 01](../reports/CAL-P04-DIRECT-BATCH-01-LOCAL-QUALIFICATION.md): exact candidate a57e92c33c581a0c5238de1d326677f68595a5c5, 899 independent executor host-JVM cases, zero failures/errors/skips, lint PASS. [Batch 02](../reports/CAL-P04-DIRECT-BATCH-02-LOCAL-QUALIFICATION.md): 087f3545ac3cd20250cfe10cbb640cef3cb9b5ca / f7c8bf59b8ca86108ae30eab4bf0e9b0ed2bbb3d, 937 actual cases (757 math, 8 DS, 86+86 app), 58 XML, 158 executed tasks, zero failures/errors/skips, lint both zero errors/two historical warnings; 598/598 dependency hashes reported. H01 reducer PASS, Android adapter compile/lint only. Nemotron 03 read-only verdict no proven blockers. Source author checked Git identities and scope, not raw local XML/log bytes.
+
+[05](../reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-05-REPORT.md) source `ca8b971c62f4f3d15362b3376e98cba930c5381e` / `7c441513a622cfb077fdcb82db7b3f3b6f97d21e`: 16 added methods **NOT RUN**, 969 conditional expected floor, not evidence. Source/parent/path/resource parity checks only. Independent review, fresh host-JVM/lint, actual Android IO/restart/fault/device/accessibility and final release gates pending. No promotion or new APK.
+
 ## 6. Required Evidence Per Future Feature
 
 Before marking any Android feature `VERIFIED`, the record must include:

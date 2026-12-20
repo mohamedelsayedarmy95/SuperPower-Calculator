@@ -558,7 +558,7 @@ All entries below are **PLANNED** roadmap capabilities or **UNSUPPORTED** in eve
 | F-103 | Arbitrary-precision arithmetic & precision controls | PLANNED | P03/P05 | No High-precision library selected/licensed yet |
 | F-104 | Scientific functions complete (inverse/hyperbolic, RAD/GRAD control, domain/branch semantics) | PLANNED | P04–P05 | Legacy partial and inaccurate at special angles |
 | F-105 | Complex numbers | PLANNED | P05 | None exists |
-| F-106 | Variables, reuse, undo/redo, editable history | PLANNED | P04 | Legacy history is read-only recall with unsafe rendering |
+| F-106 | Variables, reuse, undo/redo, editable history | PARTIAL | P04 | Candidate only: undo/redo and typed session history host-JVM PASS; optional saved-history integration SOURCE_IMPLEMENTED, NOT RUN. Structured reuse/variables and full editable-history scope remain open; no main promotion. |
 | F-107 | Equation solving (single/multiple/systems), inequalities | PLANNED | P06 | None exists; failure must return INCONCLUSIVE not NO_SOLUTION |
 | F-108 | Symbolic algebra: simplify, expand, factor, polynomials, manipulation | PLANNED | P06 | None exists; engine/license decision pending |
 | F-109 | Calculus: derivatives, integrals, limits, series, supported ODEs | PLANNED | P06 | None exists; non-elementary handling required |
@@ -611,6 +611,20 @@ All entries below are **PLANNED only** (docs/architecture/roadmap), **not implem
 | F-138 | Adaptive explanation selection and local learning progress | PLANNED | P10/P11 | Validated local preferences/progress only; no account/cloud sync/trackers/external AI; deterministic bounded selection rules; child/student privacy and Google Play audience/Families requirements verified from official sources before any release |
 | F-139 | Local deterministic scientific intelligence and practice adaptation | PLANNED | P11 | Local rule-backed problem interpretation/supported word-problem guidance/practice adaptation within bounded verified scope; no DeepSeek/Nemotron/LLM weights or downloads, no paid AI/OCR/math APIs; no unrestricted conversational claims |
 | F-140 | Bilingual educational explanations and RTL math presentation | PLANNED | P10 | English and Arabic explanations tied to structured rule/step records; tested bidi math/RTL parity; translation must preserve rule meaning, conditions, assumptions, and limitations |
+
+---
+
+### 4.2 P04 native candidate checkpoint (not a legacy status or main promotion)
+
+Source `ca8b971c62f4f3d15362b3376e98cba930c5381e` / `7c441513a622cfb077fdcb82db7b3f3b6f97d21e`, [05 report](../reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-05-REPORT.md). Prior 937-case DeepSeek evidence applies to 087f3545ac3cd20250cfe10cbb640cef3cb9b5ca only.
+
+| Native capability | Status | Evidence boundary |
+|---|---|---|
+| Undo/redo and session history | PARTIAL | Earlier host-JVM PASS, device controls and current integration not qualified. |
+| Codec and pure store | PARTIAL | Earlier host-JVM PASS, Android storage runtime and 05 regression pending. |
+| Optional saved history load/save/clear/disable | SOURCE_IMPLEMENTED | Production path authored, 16 added methods NOT RUN, device restart/IO/UX pending. |
+| Structured Ans/memory/variables, full editable-history scope | PLANNED | Separate mathematical contract required. |
+| Arabic-Indic input F-141 | PLANNED | Raw offset/source correspondence review required. |
 
 ---
 

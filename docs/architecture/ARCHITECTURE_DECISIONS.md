@@ -242,6 +242,16 @@ This register records foundation, governance, and P02 Android foundation decisio
 
 ---
 
+## ADR-0022 — Opt-in Local History Ownership and Historical Trust
+
+- **Status:** PROPOSED; implemented at source on candidate `engineering/p04-direct-batch-01`, independent and runtime qualification pending. Extends ADR-0010/0021 for optional saved history only.
+- **Context:** Prevent stale calculations resurrecting deleted records, avoid multiple writers across host recreation, and keep untrusted historical values separate from current mathematical authority.
+- **Decision:** Separate session and saved histories, each capped at 100. Valid empty schema-1 file = opt-in; absent file = off. One process-lifetime history IO owner with application context and bounded worker/pending queue; Activity ViewModel owns calculation session. Capture admission epoch at math dispatch and original store snapshot token per IO operation; control/failure rotates epoch, busy/stale actions rejected. UUID on IO worker, bounded collision retries, exact readback, explicit confirmed clear/disable, failure-visible no auto retry. No backup, no new permission, no automatic retroactive save. Saved record is untrusted provenance; restore expression/options only and evaluate freshly.
+- **Alternatives rejected/deferred:** global calculator singleton; per-Activity independent file writers; always-on saving; unbounded asynchronous commands; restoring a live checked result from disk; formatted-string storage as operand authority; new Room/DataStore graph before justified qualification.
+- **Consequences:** no new dependencies, no crypto implementation or authenticated/encrypted/power-loss guarantee; pending data may be lost on process death; explicit UX and distinct retention limits. Host-JVM, Android IO/restart/fault, UI/accessibility and independent review still required. Structured operands separately gated. See [05 report](../reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-05-REPORT.md), source `ca8b971c62f4f3d15362b3376e98cba930c5381e`.
+
+---
+
 ## Open Architectural Questions (Unresolved)
 
 1. **Exact value architecture:** RESOLVED for exact rationals in P03 (ADR-0020: a small `Rational` over JDK `BigInteger`). Approximate/big-decimal numerics and any library for them remain open; target-device performance is still unmeasured.
