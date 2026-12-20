@@ -21,7 +21,7 @@ enum class VerificationMethod {
 }
 
 /** What a disposition speaks about: the whole expression, one operation, or nothing. */
-enum class VerificationScope { FULL_EXPRESSION, NODE, NONE }
+enum class VerificationScope { FULL_EXPRESSION, NODE, NONE, FULL_EXPRESSION_WITH_BINDINGS }
 
 /** The things the exact engine does, and therefore the things a check can cover. */
 enum class Operation {
@@ -38,6 +38,9 @@ enum class Operation {
 
     /** The parsed tree is the one the source text spells. */
     SOURCE_CORRESPONDENCE,
+
+    /** A reference occurrence agrees with its captured exact premise. */
+    BOUND_OPERAND,
 }
 
 /** One check that actually ran, over one source range. Carries no values. */
@@ -61,14 +64,56 @@ class VerificationRecord(
     val assumptions: List<Assumption> = assumptions.snapshot()
 
     init {
+        val bound = versions == ContractVersions.BOUND
+        require(bound || scope != VerificationScope.FULL_EXPRESSION_WITH_BINDINGS) {
+            "binding scope requires the bound profile"
+        }
+        if (bound) {
+            require(scope != VerificationScope.FULL_EXPRESSION) { "bound results use premise-relative scope" }
+            require(disposition != VerificationDisposition.VERIFIED_APPROXIMATE) { "bound profile is exact only" }
+            if (disposition == VerificationDisposition.NOT_CHECKED ||
+                disposition == VerificationDisposition.INCONCLUSIVE
+            ) {
+                require(scope == VerificationScope.NONE) { "an incomplete bound check has no verified scope" }
+            }
+        } else {
+            require(this.checks.none { it.operation == Operation.BOUND_OPERAND }) {
+                "bound operand checks require the bound profile"
+            }
+        }
         if (disposition == VerificationDisposition.VERIFIED_EXACT) {
-            require(scope == VerificationScope.FULL_EXPRESSION) { "a verified result needs full-expression scope" }
+            val expectedScope = if (bound) VerificationScope.FULL_EXPRESSION_WITH_BINDINGS
+                else VerificationScope.FULL_EXPRESSION
+            require(scope == expectedScope) { "a verified result needs its profile's full-expression scope" }
             require(this.checks.isNotEmpty() && this.checks.all { it.passed }) { "every check must have passed" }
             require(this.checks.any { it.method == VerificationMethod.INDEPENDENT_REIMPLEMENTATION }) {
                 "structural checks alone do not establish a value"
             }
             require(this.checks.any { it.operation == Operation.SOURCE_CORRESPONDENCE }) {
                 "a full expression needs the check that the tree is the one written"
+            }
+            if (bound) {
+                require(this.checks.count {
+                    it.method == VerificationMethod.STRUCTURAL_CHECK &&
+                        it.operation == Operation.SOURCE_CORRESPONDENCE
+                } == 1) { "bound check needs exactly one structural source check" }
+                require(this.checks.count {
+                    it.method == VerificationMethod.STRUCTURAL_CHECK && it.operation == Operation.CANONICAL_FORM
+                } == 1) { "bound check needs exactly one structural canonical check" }
+                require(this.checks.any {
+                    it.method == VerificationMethod.INDEPENDENT_REIMPLEMENTATION &&
+                        it.operation == Operation.BOUND_OPERAND
+                }) { "bound check needs independent premise comparison" }
+                require(this.checks.all {
+                    when (it.method) {
+                        VerificationMethod.STRUCTURAL_CHECK ->
+                            it.operation == Operation.SOURCE_CORRESPONDENCE || it.operation == Operation.CANONICAL_FORM
+                        VerificationMethod.INDEPENDENT_REIMPLEMENTATION ->
+                            it.operation != Operation.SOURCE_CORRESPONDENCE && it.operation != Operation.CANONICAL_FORM
+                        else -> false
+                    }
+                }) { "bound check has an invalid method or operation" }
+                require(this.checks.distinct().size == this.checks.size) { "duplicate bound checks are not evidence" }
             }
         }
     }

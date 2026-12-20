@@ -43,8 +43,20 @@ class ResultMetadata(
     val angleMode: AngleMode? = null,
     assumptions: List<Assumption> = emptyList(),
     val versions: ContractVersions = ContractVersions.CURRENT,
+    /** Only referenced exact premises; never populated for a non-value outcome. */
+    val bindingEvidence: ExactBindingSnapshot? = null,
 ) {
     val assumptions: List<Assumption> = assumptions.snapshot()
+
+    init {
+        if (versions == ContractVersions.BOUND) {
+            require(verification.versions == versions) { "bound verification version must match its result" }
+            require(trace is Trace.Unavailable) { "bound traces are not supported by this profile" }
+        } else {
+            require(bindingEvidence == null) { "binding evidence requires the bound profile" }
+            require(verification.versions != ContractVersions.BOUND) { "bound verification requires its result profile" }
+        }
+    }
 }
 
 /**
@@ -58,6 +70,20 @@ sealed class MathResult(
     diagnostics: List<Diagnostic>,
 ) {
     val diagnostics: List<Diagnostic> = diagnostics.snapshot()
+
+    init {
+        if (metadata.versions == ContractVersions.BOUND) {
+            when (state) {
+                ResultState.EXACT -> require((metadata.bindingEvidence?.size ?: 0) > 0) {
+                    "bound exact result needs referenced premise evidence"
+                }
+                ResultState.ERROR, ResultState.UNSUPPORTED, ResultState.UNDEFINED,
+                ResultState.INCONCLUSIVE, ResultState.RESOURCE_LIMIT, ResultState.CANCELLED ->
+                    require(metadata.bindingEvidence == null) { "a non-value result cannot carry premises" }
+                else -> throw IllegalArgumentException("result state is not supported by the bound exact profile")
+            }
+        }
+    }
 
     class Exact(
         val value: ExactValue,

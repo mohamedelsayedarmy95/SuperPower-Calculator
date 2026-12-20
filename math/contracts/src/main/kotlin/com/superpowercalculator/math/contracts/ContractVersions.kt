@@ -12,5 +12,12 @@ data class ContractVersions(
             grammar = "P03-EBNF-1",
             engine = "P03-EXACT-4",
         )
+
+        /** Separate exact profile; CURRENT remains the literal/schema-1 identity. */
+        val BOUND = ContractVersions(
+            contract = "P04-CONTRACT-1",
+            grammar = "P04-EBNF-1",
+            engine = "P04-EXACT-1",
+        )
     }
 }
