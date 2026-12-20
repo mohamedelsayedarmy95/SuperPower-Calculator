@@ -779,4 +779,25 @@ class CalculationSessionTest {
         assertEquals("1…", historyPreview("1\uD83D\uDE00" + "2", 2))
         assertEquals("123…", historyPreview("1234", 3))
     }
+
+    @Test
+    fun historyRecallReportsAcceptanceOnlyForAnExistingEntryInTheHistoryView() {
+        val controller = CalculationSessionController(
+            dispatcher = ImmediateDispatcher(), mainPoster = immediateMain,
+        )
+        controller.onInsertText("7+3")
+        controller.onCalculate()
+        val id = controller.currentState.historyEntries.single().id
+        val before = controller.currentState
+        assertFalse(controller.onRecallHistory(id))
+        assertEquals(before, controller.currentState)
+        controller.onOpenOverlay(ContextualView.HISTORY)
+        val open = controller.currentState
+        assertFalse(controller.onRecallHistory(Long.MIN_VALUE))
+        assertEquals(open, controller.currentState)
+        assertTrue(controller.onRecallHistory(id))
+        assertEquals(ContextualView.NONE, controller.currentState.activeOverlay)
+        assertNull(controller.currentCopyPayload())
+        assertEquals("7+3", controller.currentState.draft.text)
+    }
 }

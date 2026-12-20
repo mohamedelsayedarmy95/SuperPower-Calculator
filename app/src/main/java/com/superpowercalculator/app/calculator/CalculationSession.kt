@@ -497,16 +497,16 @@ class CalculationSessionController(
      * Recall only the source and request options, never historical verification or result.
      * Even recalling identical text creates a fresh revision requiring explicit Calculate.
      */
-    fun onRecallHistory(id: Long) {
-        if (disposed || state.activeOverlay != ContextualView.HISTORY) return
-        val entry = history.find(id) ?: return
-        if (entry.versions != ExactEngineAdapter.SUPPORTED_VERSIONS) return
+    fun onRecallHistory(id: Long): Boolean {
+        if (disposed || state.activeOverlay != ContextualView.HISTORY) return false
+        val entry = history.find(id) ?: return false
+        if (entry.versions != ExactEngineAdapter.SUPPORTED_VERSIONS) return false
         val edit = ExpressionEdit.applyExternalEdit(
             current = state.draft,
             candidateText = entry.rawExpression,
             candidateSelectionStart = entry.rawExpression.length,
             candidateSelectionEnd = entry.rawExpression.length,
-        ) as? EditOutcome.Accepted ?: return
+        ) as? EditOutcome.Accepted ?: return false
         editJournal.recordChange(state.draft, edit.draft)
         restoreEditedDraft(
             draft = edit.draft,
@@ -514,6 +514,7 @@ class CalculationSessionController(
             composition = null,
             restoredIntent = CalculationIntent(entry.representation, entry.verificationRequirement),
         )
+        return true
     }
 
     /** Clears session history only. A pending result may finish but cannot repopulate it. */

@@ -132,7 +132,7 @@ fun CalculatorRoute(
     onCalculateWithOptionalCheck: () -> Unit,
     onRetry: () -> Unit,
     onCopyResult: (RequestIdentity) -> Unit,
-    onRecallHistory: (Long) -> Unit,
+    onRecallHistory: (Long) -> Boolean,
     onClearHistory: () -> Unit,
     onOpenOverlay: (ContextualView) -> Unit,
     onCloseOverlay: () -> Unit,
@@ -220,8 +220,9 @@ fun CalculatorRoute(
                     entries = state.historyEntries,
                     hasPendingCalculation = state.isRunning,
                     onRecall = { id ->
-                        lastOpener = OverlayOpener.EDITOR
-                        onRecallHistory(id)
+                        if (onRecallHistory(id)) {
+                            lastOpener = OverlayOpener.EDITOR
+                        }
                     },
                     onClear = onClearHistory,
                     onBack = onCloseOverlay,
