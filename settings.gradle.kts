@@ -28,6 +28,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "SuperPowerCalculator"
 include(":app")
+include(":core:designsystem")
 include(":math:contracts")
 include(":math:parser")
 include(":math:engine-exact")

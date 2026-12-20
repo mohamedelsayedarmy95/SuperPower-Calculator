@@ -37,6 +37,10 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":core:designsystem"))
+    implementation(project(":math:contracts"))
+    implementation(project(":math:engine-exact"))
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.ui)

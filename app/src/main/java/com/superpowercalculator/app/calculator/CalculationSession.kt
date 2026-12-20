@@ -1,0 +1,670 @@
+package com.superpowercalculator.app.calculator
+
+import com.superpowercalculator.math.contracts.Budget
+import com.superpowercalculator.math.contracts.ExactRepresentation
+import com.superpowercalculator.math.contracts.VerificationRequirement
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadFactory
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Bounded background worker dispatcher. Returns false immediately when all worker slots
+ * are occupied instead of queueing or running on the caller thread.
+ */
+interface CalculationDispatcher {
+    fun submit(task: Runnable): Boolean
+    fun shutdown()
+}
+
+/**
+ * Production CPU worker pool: two fixed workers, direct handoff via [SynchronousQueue],
+ * zero queued evaluations, and [ThreadPoolExecutor.AbortPolicy] (never CallerRunsPolicy).
+ */
+class BoundedCalculationExecutor(
+    private val maxWorkers: Int = MAX_WORKERS,
+) : CalculationDispatcher {
+    private val threadCounter = AtomicInteger(1)
+    private val executor = ThreadPoolExecutor(
+        maxWorkers,
+        maxWorkers,
+        0L,
+        TimeUnit.MILLISECONDS,
+        SynchronousQueue(),
+        ThreadFactory { runnable ->
+            Thread(runnable, "superpower-calc-worker-${threadCounter.getAndIncrement()}").apply {
+                isDaemon = true
+            }
+        },
+        ThreadPoolExecutor.AbortPolicy(),
+    )
+
+    override fun submit(task: Runnable): Boolean {
+        if (executor.isShutdown) return false
+        return try {
+            executor.execute(task)
+            true
+        } catch (_: RejectedExecutionException) {
+            false
+        }
+    }
+
+    override fun shutdown() {
+        executor.shutdownNow()
+    }
+
+    val activeCount: Int get() = executor.activeCount
+    val isShutdown: Boolean get() = executor.isShutdown
+
+    companion object {
+        const val MAX_WORKERS = 2
+    }
+}
+
+/**
+ * Serializes worker completion delivery onto the main thread.
+ */
+fun interface MainThreadPoster {
+    fun post(action: Runnable)
+}
+
+sealed class CalculationOutcome {
+    data object Empty : CalculationOutcome()
+    data object Editing : CalculationOutcome()
+
+    data class Running(
+        val identity: RequestIdentity,
+        val representation: ExactRepresentation,
+        val verificationRequirement: VerificationRequirement,
+    ) : CalculationOutcome()
+
+    data class Exact(
+        val result: AcceptedExactResult,
+    ) : CalculationOutcome()
+
+    data class Failure(
+        val failure: AcceptedFailure,
+    ) : CalculationOutcome()
+
+    data class Cancelled(
+        val identity: RequestIdentity,
+        val representation: ExactRepresentation,
+        val verificationRequirement: VerificationRequirement,
+    ) : CalculationOutcome()
+
+    /**
+     * Application scheduler refused admission because both worker slots were occupied.
+     * Deliberately distinct from an engine [com.superpowercalculator.math.contracts.LimitBreach].
+     */
+    data class Busy(
+        val representation: ExactRepresentation,
+        val verificationRequirement: VerificationRequirement,
+    ) : CalculationOutcome()
+}
+
+data class EditorNotice(
+    val id: Long,
+    val reason: EditRejectionReason,
+    val attemptedUtf16Length: Int? = null,
+)
+
+enum class ClipboardStatus {
+    COPIED,
+    FAILED,
+}
+
+data class ClipboardFeedback(
+    val id: Long,
+    val status: ClipboardStatus,
+)
+
+enum class ContextualView {
+    NONE,
+    INPUT_RULES,
+    CHECK_DETAILS,
+    FULL_RESULT_READER,
+    LIMIT_DETAILS,
+}
+
+enum class AnnouncementKind {
+    EXACT_CHECKED,
+    EXACT_UNCHECKED,
+    FAILURE,
+    CANCELLED,
+    BUSY,
+    COPIED,
+    COPY_FAILED,
+    EDITOR_REJECTED,
+}
+
+data class AccessibilityAnnouncement(
+    val id: Long,
+    val kind: AnnouncementKind,
+    val messageKey: MessageKey? = null,
+    val editRejectionReason: EditRejectionReason? = null,
+)
+
+/**
+ * Single immutable state snapshot rendered by the Instrument UI.
+ * Holds zero Android Context, zero persisted handles, and zero raw formatting secrets.
+ */
+data class CalculationUiState(
+    val sessionId: Long,
+    val hostEpoch: Long = 0L,
+    val revision: Long = 0L,
+    val draft: ExpressionDraft = ExpressionDraft(),
+    val outcome: CalculationOutcome = CalculationOutcome.Empty,
+    val editorNotice: EditorNotice? = null,
+    val clipboardFeedback: ClipboardFeedback? = null,
+    val activeOverlay: ContextualView = ContextualView.NONE,
+    val announcement: AccessibilityAnnouncement? = null,
+) {
+    val isRunning: Boolean get() = outcome is CalculationOutcome.Running
+    val canClear: Boolean get() = !draft.isEmpty || outcome !is CalculationOutcome.Empty
+    val canCalculate: Boolean
+        get() {
+            if (isRunning) return false
+            if (draft.isEmpty) return false
+            val currentFailure = outcome as? CalculationOutcome.Failure
+            if (currentFailure != null && currentFailure.failure.requiresEditBeforeRetry) {
+                return false
+            }
+            return true
+        }
+
+    val activeDiagnosticSpan: ValidatedSpan?
+        get() = (outcome as? CalculationOutcome.Failure)?.failure?.span
+}
+
+/**
+ * Main-thread-serialized session controller owning one [CalculatorEngine] and one
+ * [CalculationDispatcher]. Implements identity-based latest-wins publication across
+ * `(sessionId, hostEpoch, revision, requestId, sourceId)`.
+ */
+class CalculationSessionController(
+    private val engine: CalculatorEngine = RealExactEngineAdapter(),
+    private val dispatcher: CalculationDispatcher = BoundedCalculationExecutor(),
+    private val mainPoster: MainThreadPoster,
+    private val budgetProvider: () -> Budget = { Budget() },
+    sessionId: Long = NEXT_SESSION_ID.getAndIncrement(),
+) {
+    private var state: CalculationUiState = CalculationUiState(sessionId = sessionId)
+    private var nextRequestId: Long = 1L
+    private var nextEventId: Long = 1L
+    private var activeToken: AtomicCancellationToken? = null
+    private var activeIdentity: RequestIdentity? = null
+    private var disposed: Boolean = false
+    private val listeners = LinkedHashSet<(CalculationUiState) -> Unit>()
+
+    val currentState: CalculationUiState get() = state
+
+    fun addListener(listener: (CalculationUiState) -> Unit) {
+        listeners.add(listener)
+        listener(state)
+    }
+
+    fun removeListener(listener: (CalculationUiState) -> Unit) {
+        listeners.remove(listener)
+    }
+
+    fun onKeypadPress(key: KeypadKey) {
+        if (disposed) return
+        val outcome = if (key == KeypadKey.BACKSPACE) {
+            ExpressionEdit.deleteBackward(state.draft)
+        } else {
+            ExpressionEdit.insertAtSelection(state.draft, key.insertedText.orEmpty())
+        }
+        applyEditOutcome(outcome)
+    }
+
+    fun onInsertText(text: String) {
+        if (disposed) return
+        applyEditOutcome(ExpressionEdit.insertAtSelection(state.draft, text))
+    }
+
+    fun onExternalTextChange(
+        candidateText: String,
+        selectionStart: Int,
+        selectionEnd: Int,
+    ) {
+        if (disposed) return
+        val outcome = ExpressionEdit.applyExternalEdit(
+            current = state.draft,
+            candidateText = candidateText,
+            candidateSelectionStart = selectionStart,
+            candidateSelectionEnd = selectionEnd,
+        )
+        applyEditOutcome(outcome)
+    }
+
+    fun onClear() {
+        if (disposed) return
+        retireInFlight("clear")
+        val nextRevision = state.revision + 1L
+        publish(
+            state.copy(
+                revision = nextRevision,
+                draft = ExpressionDraft(),
+                outcome = CalculationOutcome.Empty,
+                editorNotice = null,
+                clipboardFeedback = null,
+                activeOverlay = if (state.activeOverlay == ContextualView.INPUT_RULES) {
+                    ContextualView.INPUT_RULES
+                } else {
+                    ContextualView.NONE
+                },
+            ),
+        )
+    }
+
+    /**
+     * Explicit user Calculate action: always starts with default FRACTION / OPTIONAL / NONE.
+     * Duplicate taps while running are ignored.
+     */
+    fun onCalculate() {
+        if (disposed) return
+        if (!state.canCalculate) return
+        dispatchEvaluation(
+            representation = ExactRepresentation.FRACTION,
+            verificationRequirement = VerificationRequirement.OPTIONAL,
+        )
+    }
+
+    /**
+     * Explicit user representation request ("Show decimal" / "Show fraction").
+     * Always dispatches a fresh engine evaluation and clears old result/badge authority immediately.
+     */
+    fun onRequestRepresentation(target: ExactRepresentation) {
+        if (disposed) return
+        if (state.isRunning || state.draft.isEmpty) return
+        val verification = when (val current = state.outcome) {
+            is CalculationOutcome.Exact -> {
+                if (current.result.display.isInteger) return
+                current.result.verificationRequirement
+            }
+            is CalculationOutcome.Failure -> {
+                if (target != ExactRepresentation.FRACTION) return
+                if (RecoveryAction.ShowFraction !in current.failure.recoveryActions) return
+                current.failure.verificationRequirement
+            }
+            else -> return
+        }
+        dispatchEvaluation(
+            representation = target,
+            verificationRequirement = verification,
+        )
+    }
+
+    /**
+     * Explicit "Require a check" action from an unchecked Exact result or Inconclusive failure.
+     */
+    fun onRequireCheck() {
+        if (disposed) return
+        if (state.isRunning || state.draft.isEmpty) return
+        val representation = when (val current = state.outcome) {
+            is CalculationOutcome.Exact -> {
+                if (current.result.display.checkSummary.isChecked) return
+                current.result.display.representation
+            }
+            is CalculationOutcome.Failure -> {
+                if (RecoveryAction.RequireCheck !in current.failure.recoveryActions) return
+                current.failure.representation
+            }
+            else -> return
+        }
+        dispatchEvaluation(
+            representation = representation,
+            verificationRequirement = VerificationRequirement.REQUIRED,
+        )
+    }
+
+    /**
+     * Explicit, separately labelled "Calculate with an optional check" recovery from Inconclusive.
+     */
+    fun onCalculateWithOptionalCheck() {
+        if (disposed) return
+        if (state.isRunning || state.draft.isEmpty) return
+        val current = state.outcome as? CalculationOutcome.Failure ?: return
+        if (RecoveryAction.CalculateWithOptionalCheck !in current.failure.recoveryActions) return
+        dispatchEvaluation(
+            representation = current.failure.representation,
+            verificationRequirement = VerificationRequirement.OPTIONAL,
+        )
+    }
+
+    /**
+     * Explicit Retry retaining the prior attempt's representation and verification requirement.
+     */
+    fun onRetry() {
+        if (disposed) return
+        if (state.isRunning || state.draft.isEmpty) return
+        val (representation, verification) = when (val current = state.outcome) {
+            is CalculationOutcome.Cancelled -> current.representation to current.verificationRequirement
+            is CalculationOutcome.Busy -> current.representation to current.verificationRequirement
+            is CalculationOutcome.Failure -> {
+                if (RecoveryAction.Retry !in current.failure.recoveryActions) return
+                if (current.failure.requiresEditBeforeRetry) return
+                current.failure.representation to current.failure.verificationRequirement
+            }
+            else -> return
+        }
+        dispatchEvaluation(
+            representation = representation,
+            verificationRequirement = verification,
+        )
+    }
+
+    /**
+     * Explicit user Cancel while running. Immediately invalidates UI authority and announces once.
+     */
+    fun onCancel() {
+        if (disposed) return
+        val running = state.outcome as? CalculationOutcome.Running ?: return
+        retireInFlight("user_cancel")
+        publish(
+            state.copy(
+                outcome = CalculationOutcome.Cancelled(
+                    identity = running.identity,
+                    representation = running.representation,
+                    verificationRequirement = running.verificationRequirement,
+                ),
+                clipboardFeedback = null,
+                announcement = AccessibilityAnnouncement(
+                    id = nextEventId++,
+                    kind = AnnouncementKind.CANCELLED,
+                ),
+            ),
+        )
+    }
+
+    /**
+     * Called when the Activity host stops, rotates, or is replaced.
+     * Advances [CalculationUiState.hostEpoch], silently retires any in-flight evaluation
+     * without automatic restart, closes contextual views, and preserves an already-committed
+     * result for the retained draft.
+     */
+    fun onHostStoppedOrReplaced() {
+        if (disposed) return
+        val nextEpoch = state.hostEpoch + 1L
+        val wasRunning = state.outcome is CalculationOutcome.Running
+        if (wasRunning) {
+            retireInFlight("host_change")
+        }
+        val nextOutcome = if (wasRunning) {
+            if (state.draft.isEmpty) CalculationOutcome.Empty else CalculationOutcome.Editing
+        } else {
+            state.outcome
+        }
+        publish(
+            state.copy(
+                hostEpoch = nextEpoch,
+                outcome = nextOutcome,
+                activeOverlay = ContextualView.NONE,
+                clipboardFeedback = null,
+            ),
+        )
+    }
+
+    fun onOpenOverlay(overlay: ContextualView) {
+        if (disposed) return
+        val allowed = when (overlay) {
+            ContextualView.NONE -> true
+            ContextualView.INPUT_RULES -> true
+            ContextualView.CHECK_DETAILS,
+            ContextualView.FULL_RESULT_READER,
+            -> state.outcome is CalculationOutcome.Exact
+            ContextualView.LIMIT_DETAILS ->
+                (state.outcome as? CalculationOutcome.Failure)?.failure?.limitDetail != null
+        }
+        if (!allowed) return
+        publish(state.copy(activeOverlay = overlay))
+    }
+
+    fun onCloseOverlay() {
+        if (disposed) return
+        if (state.activeOverlay == ContextualView.NONE) return
+        publish(state.copy(activeOverlay = ContextualView.NONE))
+    }
+
+    /**
+     * Returns the exact canonical copy text ONLY when bound to the current accepted result
+     * and revision (and optional [expectedIdentity]).
+     */
+    fun currentCopyPayload(expectedIdentity: RequestIdentity? = null): String? {
+        if (disposed) return null
+        val exact = (state.outcome as? CalculationOutcome.Exact)?.result ?: return null
+        if (exact.identity.sessionId != state.sessionId) return null
+        if (exact.identity.revision != state.revision) return null
+        if (expectedIdentity != null && exact.identity != expectedIdentity) return null
+        return exact.display.canonicalText
+    }
+
+    fun onCopyAttemptCompleted(succeeded: Boolean) {
+        if (disposed) return
+        val status = if (succeeded) ClipboardStatus.COPIED else ClipboardStatus.FAILED
+        val announcementKind = if (succeeded) AnnouncementKind.COPIED else AnnouncementKind.COPY_FAILED
+        val eventId = nextEventId++
+        publish(
+            state.copy(
+                clipboardFeedback = ClipboardFeedback(id = eventId, status = status),
+                announcement = AccessibilityAnnouncement(id = eventId, kind = announcementKind),
+            ),
+        )
+    }
+
+    fun dispose() {
+        if (disposed) return
+        disposed = true
+        retireInFlight("session_dispose")
+        dispatcher.shutdown()
+        listeners.clear()
+    }
+
+    private fun applyEditOutcome(outcome: EditOutcome) {
+        when (outcome) {
+            is EditOutcome.Rejected -> {
+                val eventId = nextEventId++
+                publish(
+                    state.copy(
+                        editorNotice = EditorNotice(
+                            id = eventId,
+                            reason = outcome.reason,
+                            attemptedUtf16Length = outcome.attemptedUtf16Length,
+                        ),
+                        clipboardFeedback = null,
+                        announcement = AccessibilityAnnouncement(
+                            id = eventId,
+                            kind = AnnouncementKind.EDITOR_REJECTED,
+                            editRejectionReason = outcome.reason,
+                        ),
+                    ),
+                )
+            }
+            is EditOutcome.Accepted -> {
+                if (!outcome.textChanged) {
+                    if (outcome.draft != state.draft) {
+                        publish(state.copy(draft = outcome.draft))
+                    }
+                    return
+                }
+                retireInFlight("edit")
+                val nextRevision = state.revision + 1L
+                val nextOutcome = if (outcome.draft.isEmpty) {
+                    CalculationOutcome.Empty
+                } else {
+                    CalculationOutcome.Editing
+                }
+                val nextOverlay = if (state.activeOverlay == ContextualView.INPUT_RULES) {
+                    ContextualView.INPUT_RULES
+                } else {
+                    ContextualView.NONE
+                }
+                publish(
+                    state.copy(
+                        revision = nextRevision,
+                        draft = outcome.draft,
+                        outcome = nextOutcome,
+                        editorNotice = null,
+                        clipboardFeedback = null,
+                        activeOverlay = nextOverlay,
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun dispatchEvaluation(
+        representation: ExactRepresentation,
+        verificationRequirement: VerificationRequirement,
+    ) {
+        retireInFlight("superseded")
+        val requestId = nextRequestId++
+        val identity = RequestIdentity.create(
+            sessionId = state.sessionId,
+            hostEpoch = state.hostEpoch,
+            revision = state.revision,
+            requestId = requestId,
+        )
+        val snapshot = CalculationSnapshot(
+            identity = identity,
+            rawExpression = state.draft.text,
+            representation = representation,
+            verificationRequirement = verificationRequirement,
+            budget = budgetProvider(),
+        )
+        val token = AtomicCancellationToken()
+
+        activeToken = token
+        activeIdentity = identity
+        publish(
+            state.copy(
+                outcome = CalculationOutcome.Running(
+                    identity = identity,
+                    representation = representation,
+                    verificationRequirement = verificationRequirement,
+                ),
+                editorNotice = null,
+                clipboardFeedback = null,
+                activeOverlay = ContextualView.NONE,
+            ),
+        )
+
+        val admitted = dispatcher.submit {
+            val workerOutcome = ExactEngineAdapter.executeOnWorker(engine, snapshot, token)
+            mainPoster.post {
+                onWorkerCompleted(snapshot, workerOutcome)
+            }
+        }
+
+        if (!admitted) {
+            if (activeIdentity == identity) {
+                activeToken = null
+                activeIdentity = null
+            }
+            val eventId = nextEventId++
+            publish(
+                state.copy(
+                    outcome = CalculationOutcome.Busy(
+                        representation = representation,
+                        verificationRequirement = verificationRequirement,
+                    ),
+                    editorNotice = null,
+                    clipboardFeedback = null,
+                    activeOverlay = ContextualView.NONE,
+                    announcement = AccessibilityAnnouncement(
+                        id = eventId,
+                        kind = AnnouncementKind.BUSY,
+                    ),
+                ),
+            )
+        }
+    }
+
+    private fun onWorkerCompleted(
+        snapshot: CalculationSnapshot,
+        workerOutcome: WorkerEvaluationOutcome,
+    ) {
+        if (disposed) return
+        val currentActive = activeIdentity ?: return
+        val incoming = snapshot.identity
+        // Strict 5-field identity match + active running state check. Stale completions drop silently.
+        val isCurrent = currentActive == incoming &&
+            incoming.sessionId == state.sessionId &&
+            incoming.hostEpoch == state.hostEpoch &&
+            incoming.revision == state.revision &&
+            incoming.sourceId == currentActive.sourceId &&
+            (state.outcome as? CalculationOutcome.Running)?.identity == incoming
+
+        if (!isCurrent) return
+
+        activeToken = null
+        activeIdentity = null
+
+        val eventId = nextEventId++
+        when (workerOutcome) {
+            is WorkerEvaluationOutcome.Exact -> {
+                val announcementKind = if (workerOutcome.result.display.checkSummary.isChecked) {
+                    AnnouncementKind.EXACT_CHECKED
+                } else {
+                    AnnouncementKind.EXACT_UNCHECKED
+                }
+                publish(
+                    state.copy(
+                        outcome = CalculationOutcome.Exact(workerOutcome.result),
+                        announcement = AccessibilityAnnouncement(
+                            id = eventId,
+                            kind = announcementKind,
+                        ),
+                    ),
+                )
+            }
+            is WorkerEvaluationOutcome.Failure -> {
+                publish(
+                    state.copy(
+                        outcome = CalculationOutcome.Failure(workerOutcome.failure),
+                        announcement = AccessibilityAnnouncement(
+                            id = eventId,
+                            kind = AnnouncementKind.FAILURE,
+                            messageKey = workerOutcome.failure.messageKey,
+                        ),
+                    ),
+                )
+            }
+            is WorkerEvaluationOutcome.Cancelled -> {
+                publish(
+                    state.copy(
+                        outcome = CalculationOutcome.Cancelled(
+                            identity = incoming,
+                            representation = snapshot.representation,
+                            verificationRequirement = snapshot.verificationRequirement,
+                        ),
+                        announcement = AccessibilityAnnouncement(
+                            id = eventId,
+                            kind = AnnouncementKind.CANCELLED,
+                        ),
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun retireInFlight(reason: String) {
+        activeToken?.cancel(reason)
+        activeToken = null
+        activeIdentity = null
+    }
+
+    private fun publish(next: CalculationUiState) {
+        state = next
+        for (listener in listeners.toList()) {
+            listener(next)
+        }
+    }
+
+    companion object {
+        private val NEXT_SESSION_ID = AtomicLong(1L)
+    }
+}

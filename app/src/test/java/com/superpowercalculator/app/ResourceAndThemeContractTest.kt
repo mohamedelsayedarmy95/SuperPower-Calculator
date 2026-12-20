@@ -3,7 +3,9 @@ package com.superpowercalculator.app
 import com.superpowercalculator.app.ManifestContractTest.Companion.ANDROID_NAMESPACE
 import com.superpowercalculator.app.ManifestContractTest.Companion.parseXml
 import com.superpowercalculator.app.ui.theme.FoundationPalette
+import com.superpowercalculator.designsystem.InstrumentPalette
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,18 +16,58 @@ import kotlin.math.pow
 
 class ResourceAndThemeContractTest {
     @Test
-    fun stringsDefineTruthfulFoundationCopy() {
-        val strings = parseStringResources("src/main/res/values/strings.xml")
+    fun stringsDefineTruthfulCalculatorCopyWithEnglishArabicParity() {
+        val enStrings = parseStringResources("src/main/res/values/strings.xml")
+        val arStrings = parseStringResources("src/main/res/values-ar/strings.xml")
+
+        assertEquals("SuperPower Calculator", enStrings["app_name"])
+        assertEquals("حاسبة سوبر باور", arStrings["app_name"])
+        assertEquals("Android foundation", enStrings["foundation_status_label"])
         assertEquals(
-            mapOf(
-                "app_name" to "SuperPower Calculator",
-                "foundation_status_label" to "Android foundation",
-                "foundation_status_body" to
-                    "This first native build verifies the build, launch, and screen foundation only. " +
-                    "Calculator features are not implemented yet.",
-            ),
-            strings,
+            "This first native build verifies the build, launch, and screen foundation only. " +
+                "Calculator features are not implemented yet.",
+            enStrings["foundation_status_body"],
         )
+
+        // Exact key parity between English and Arabic string and plural tables.
+        assertEquals("EN and AR string resource keys must match exactly", enStrings.keys, arStrings.keys)
+
+        val enPlurals = parsePluralResources("src/main/res/values/strings.xml")
+        val arPlurals = parsePluralResources("src/main/res/values-ar/strings.xml")
+        assertEquals("EN and AR plural resource keys must match exactly", enPlurals.keys, arPlurals.keys)
+        assertTrue("Expected at least 4 plural resources", enPlurals.size >= 4)
+
+        val placeholderRegex = Regex("%[0-9]+\\$[ds]")
+        for ((key, enValue) in enStrings) {
+            val arValue = requireNotNull(arStrings[key])
+            assertTrue("English string $key must not be blank", enValue.isNotBlank())
+            assertTrue("Arabic string $key must not be blank", arValue.isNotBlank())
+            assertEquals(
+                "Placeholder mismatch for resource $key",
+                placeholderRegex.findAll(enValue).map { it.value }.sorted().toList(),
+                placeholderRegex.findAll(arValue).map { it.value }.sorted().toList(),
+            )
+            // No raw invisible bidi override characters baked into XML resources.
+            assertFalse("Unexpected bidi override in EN $key", containsBidiOverride(enValue))
+            assertFalse("Unexpected bidi override in AR $key", containsBidiOverride(arValue))
+        }
+
+        val expectedArabicQuantities = setOf("zero", "one", "two", "few", "many", "other")
+        for ((key, enForms) in enPlurals) {
+            val arForms = requireNotNull(arPlurals[key])
+            assertEquals("EN plural $key must cover one/other", setOf("one", "other"), enForms.keys)
+            assertEquals("AR plural $key must cover all 6 Arabic quantities", expectedArabicQuantities, arForms.keys)
+            val expectedPlaceholders = placeholderRegex.findAll(requireNotNull(enForms["other"])).map { it.value }.sorted().toList()
+            for ((qty, text) in enForms + arForms) {
+                assertTrue("Plural $key/$qty must not be blank", text.isNotBlank())
+                assertEquals(
+                    "Placeholder mismatch in plural $key/$qty",
+                    expectedPlaceholders,
+                    placeholderRegex.findAll(text).map { it.value }.sorted().toList(),
+                )
+                assertFalse("Unexpected bidi override in plural $key/$qty", containsBidiOverride(text))
+            }
+        }
     }
 
     @Test
@@ -53,11 +95,11 @@ class ResourceAndThemeContractTest {
     }
 
     @Test
-    fun launchWindowBackgroundMatchesComposePalette() {
+    fun launchWindowBackgroundMatchesInstrumentCanvasPalette() {
         val lightWindowColor = parseWindowBackgroundColor("src/main/res/values/colors.xml")
         val darkWindowColor = parseWindowBackgroundColor("src/main/res/values-night/colors.xml")
-        assertEquals(FoundationPalette.LIGHT_BACKGROUND and RGB_MASK, lightWindowColor)
-        assertEquals(FoundationPalette.DARK_BACKGROUND and RGB_MASK, darkWindowColor)
+        assertEquals(InstrumentPalette.LIGHT_CANVAS and RGB_MASK, lightWindowColor)
+        assertEquals(InstrumentPalette.DARK_CANVAS and RGB_MASK, darkWindowColor)
     }
 
     @Test
@@ -122,6 +164,11 @@ class ResourceAndThemeContractTest {
         assertContrast(FoundationPalette.DARK_ON_PRIMARY, FoundationPalette.DARK_PRIMARY)
     }
 
+    private fun containsBidiOverride(text: String): Boolean =
+        text.any { ch ->
+            ch in '\u202A'..'\u202E' || ch in '\u2066'..'\u2069' || ch == '\u200E' || ch == '\u200F' || ch == '\u061C'
+        }
+
     private fun assertContrast(foreground: Long, background: Long) {
         assertEquals("Foreground must be opaque", OPAQUE_ALPHA, foreground and OPAQUE_ALPHA)
         assertEquals("Background must be opaque", OPAQUE_ALPHA, background and OPAQUE_ALPHA)
@@ -158,6 +205,25 @@ class ResourceAndThemeContractTest {
             assertTrue("Duplicate string resource $name", resources.put(name, element.textContent) == null)
         }
         return resources
+    }
+
+    private fun parsePluralResources(path: String): Map<String, Map<String, String>> {
+        val document = parseXml(path)
+        val nodes = document.getElementsByTagName("plurals")
+        val result = mutableMapOf<String, Map<String, String>>()
+        for (index in 0 until nodes.length) {
+            val element = nodes.item(index) as Element
+            val name = element.getAttribute("name")
+            val items = element.getElementsByTagName("item")
+            val forms = mutableMapOf<String, String>()
+            for (i in 0 until items.length) {
+                val item = items.item(i) as Element
+                val qty = item.getAttribute("quantity")
+                assertTrue("Duplicate plural quantity $name/$qty", forms.put(qty, item.textContent) == null)
+            }
+            assertTrue("Duplicate plural resource $name", result.put(name, forms) == null)
+        }
+        return result
     }
 
     private fun parseStyleNames(path: String): Set<String> {

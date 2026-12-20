@@ -3,4 +3,182 @@
     <string name="app_name">SuperPower Calculator</string>
     <string name="foundation_status_label">Android foundation</string>
     <string name="foundation_status_body">This first native build verifies the build, launch, and screen foundation only. Calculator features are not implemented yet.</string>
+
+    <!-- Primary workspace chrome -->
+    <string name="calc_input_rules">Input rules</string>
+    <string name="calc_expression_label">Expression</string>
+    <string name="calc_edit_expression_action">Edit expression</string>
+    <string name="calc_expression_placeholder">Enter an expression</string>
+    <string name="calc_ascii_digit_guidance">Use digits 0–9 and a decimal point (.)</string>
+    <string name="calc_clear">Clear</string>
+    <string name="calc_calculate">Calculate</string>
+    <string name="calc_calculating">Calculating…</string>
+    <string name="calc_calculating_body">Working on the current expression. You can keep editing or cancel.</string>
+    <string name="calc_cancel">Cancel</string>
+    <string name="calc_cancelled_title">Calculation cancelled</string>
+    <string name="calc_cancelled_body">The expression is unchanged. You can edit it or try again.</string>
+    <string name="calc_busy_title">Calculator is busy</string>
+    <string name="calc_busy_body">Previous work is still finishing. Try again shortly.</string>
+    <string name="calc_back">Back</string>
+    <string name="calc_try_again">Try again</string>
+    <string name="calc_view_details">Details</string>
+    <string name="calc_read_expression">Read expression</string>
+
+    <!-- Result well and verification -->
+    <string name="calc_exact_result">Exact result</string>
+    <string name="calc_checked_with_details">Checked · Details</string>
+    <string name="calc_not_checked_with_details">Not checked · Details</string>
+    <string name="calc_require_check">Require a check</string>
+    <string name="calc_optional_check_action">Calculate with an optional check</string>
+    <string name="calc_show_decimal">Show decimal</string>
+    <string name="calc_show_fraction">Show fraction</string>
+    <string name="calc_read_full_result">Read full result</string>
+    <string name="calc_copy_result">Copy result</string>
+    <string name="calc_result_copied">Result copied</string>
+    <string name="calc_copy_failed">Could not copy the result</string>
+    <plurals name="calc_character_count">
+        <item quantity="one">%1$d character</item>
+        <item quantity="other">%1$d characters</item>
+    </plurals>
+    <plurals name="calc_long_result_summary">
+        <item quantity="one">Exact value has %1$d character. Open the full reader or copy the exact text.</item>
+        <item quantity="other">Exact value has %1$d characters. Open the full reader or copy the exact text.</item>
+    </plurals>
+    <string name="calc_fraction_spoken">numerator %1$s, denominator %2$s</string>
+    <string name="calc_reader_line_spoken">Characters %1$d to %2$d: %3$s</string>
+
+    <!-- Editor-only validation notices -->
+    <string name="calc_editor_limit_title">Editor limit</string>
+    <plurals name="calc_editor_limit_length">
+        <item quantity="one">The expression cannot exceed %1$d character. Your previous input was kept.</item>
+        <item quantity="other">The expression cannot exceed %1$d characters. Your previous input was kept.</item>
+    </plurals>
+    <string name="calc_editor_limit_bidi">This insertion contains unsupported formatting controls. Your previous input was kept.</string>
+
+    <!-- Failure card headings -->
+    <string name="calc_failure_error_title">Cannot calculate</string>
+    <string name="calc_failure_warning_title">Limit or check notice</string>
+    <string name="calc_failure_info_title">Notice</string>
+    <string name="calc_diagnostic_position">Line %1$d, column %2$d</string>
+
+    <!-- Typed engine diagnostics and limits -->
+    <string name="diag_lex_empty_input">Enter an expression.</string>
+    <string name="diag_lex_unsupported_char">This character is unsupported. Use digits 0–9 and supported symbols.</string>
+    <string name="diag_lex_invalid_decimal">Use digits on both sides of the decimal point.</string>
+    <string name="diag_parse_revise">Revise the highlighted part of the expression.</string>
+    <string name="diag_parse_unclosed_paren">Close the open parenthesis.</string>
+    <string name="diag_parse_incomplete">Complete the expression.</string>
+    <string name="diag_sem_ambiguous">Use a point for decimals and omit digit separators.</string>
+    <string name="diag_sem_unknown_function">Functions are unavailable in this version.</string>
+    <string name="diag_sem_unsupported_operator">This operator is unavailable in this version.</string>
+    <string name="diag_sem_non_integer_exponent">Use an integer exponent.</string>
+    <string name="diag_sem_non_terminating_decimal">This value has no finite exact decimal form. Show fraction instead.</string>
+    <string name="diag_arith_div_zero">Division by zero is undefined.</string>
+    <string name="diag_arith_zero_to_zero">Zero to the power zero is undefined here.</string>
+    <string name="diag_arith_zero_to_neg">Zero cannot have a negative exponent.</string>
+    <string name="diag_limit_input_length">Shorten the expression to 4096 characters or fewer.</string>
+    <string name="diag_limit_digits">Shorten the number to 1024 digits or fewer.</string>
+    <string name="diag_limit_tokens">Use fewer symbols in the expression.</string>
+    <string name="diag_limit_nesting">Reduce nested parentheses.</string>
+    <string name="diag_limit_ast_depth">Simplify the expression structure.</string>
+    <string name="diag_limit_ast_nodes">Use fewer parts in the expression.</string>
+    <string name="diag_limit_exponent">Use a smaller integer exponent (up to 1000).</string>
+    <string name="diag_limit_bit_length">A value exceeds the supported exact size.</string>
+    <string name="diag_limit_operations">Operation limit reached.</string>
+    <string name="diag_limit_iterations">Calculation step limit reached.</string>
+    <string name="diag_limit_result_size_generic">The requested result exceeds the output size limit. Edit the expression.</string>
+    <string name="diag_limit_result_size_decimal">The exact decimal form exceeds the output limit. Show fraction instead or edit the expression.</string>
+    <string name="diag_limit_trace_steps">Step limit reached.</string>
+    <string name="diag_limit_trace_payload">Step data exceeds the supported limit.</string>
+    <string name="diag_limit_deadline">Calculation timed out. Try again or shorten the expression.</string>
+    <string name="diag_limit_memory">Calculation needs more working space than allowed.</string>
+    <string name="diag_limit_concurrency">Calculator is busy. Try again shortly.</string>
+    <string name="diag_verify_required_incomplete">The required independent check could not finish. No value was shown.</string>
+    <string name="diag_verify_mismatch">Internal checks disagreed. No answer was produced. Edit the expression before trying again.</string>
+    <string name="diag_verify_not_run">The result was not checked.</string>
+    <string name="diag_trace_origin_invalid">A solution step failed verification and was rejected.</string>
+    <string name="diag_internal_error">The calculation could not be completed.</string>
+    <string name="diag_unavailable_result_type">Result type unavailable in this version.</string>
+
+    <!-- Limit details screen -->
+    <string name="limit_details_title">Limit details</string>
+    <string name="limit_details_kind_label">Limit type</string>
+    <string name="limit_details_stage_label">Stage</string>
+    <string name="limit_details_limit_label">Allowed limit</string>
+    <string name="limit_details_amount_label">Amount</string>
+    <string name="limit_details_basis_label">Measurement basis</string>
+    <string name="limit_measurement_observed">Observed</string>
+    <string name="limit_measurement_predicted">Estimated bound</string>
+    <string name="limit_details_note">Engine limits are logical computational budgets and are independent of arithmetic correctness.</string>
+
+    <string name="limit_kind_input_length">Input length (UTF-16 units)</string>
+    <string name="limit_kind_digits">Digits per number</string>
+    <string name="limit_kind_exponent">Exponent magnitude</string>
+    <string name="limit_kind_tokens">Symbols (tokens)</string>
+    <string name="limit_kind_nesting">Parenthesis nesting</string>
+    <string name="limit_kind_ast_depth">Expression depth</string>
+    <string name="limit_kind_ast_nodes">Expression parts</string>
+    <string name="limit_kind_bit_length">Exact component size (bits)</string>
+    <string name="limit_kind_operations">Arithmetic operations</string>
+    <string name="limit_kind_iterations">Processing iterations</string>
+    <string name="limit_kind_result_size">Output text length</string>
+    <string name="limit_kind_trace_steps">Derivation steps</string>
+    <string name="limit_kind_trace_payload">Derivation step data</string>
+    <string name="limit_kind_deadline">Time budget (ms)</string>
+    <string name="limit_kind_memory">Logical working space</string>
+    <string name="limit_kind_concurrency">Concurrent calculations</string>
+
+    <string name="stage_input">Input check</string>
+    <string name="stage_lexing">Tokenizing</string>
+    <string name="stage_parsing">Parsing</string>
+    <string name="stage_evaluation">Evaluation</string>
+    <string name="stage_verification">Independent check</string>
+    <string name="stage_formatting">Formatting</string>
+    <string name="stage_trace">Step recording</string>
+    <string name="stage_completion">Completion</string>
+
+    <!-- Check details screen -->
+    <string name="check_details_title">Check details</string>
+    <string name="check_details_status_checked">Independent check completed</string>
+    <string name="check_details_status_unchecked">Not checked in full</string>
+    <string name="check_details_scope_label">Coverage</string>
+    <plurals name="check_details_scope_full">
+        <item quantity="one">Full expression (%1$d check passed)</item>
+        <item quantity="other">Full expression (%1$d checks passed)</item>
+    </plurals>
+    <string name="check_details_scope_none">Not covered in full</string>
+    <string name="check_details_method_label">Methods</string>
+    <string name="check_details_method_both">Independent reimplementation and structural source correspondence check</string>
+    <string name="check_details_method_none">Full independent verification did not complete</string>
+    <string name="check_details_versions_label">Engine versions</string>
+    <string name="check_details_versions_value">%1$s · %2$s · %3$s</string>
+    <string name="check_details_limitation_checked">The parsed tree is matched to your text using the grammar rules, not a formal mathematical proof. Both calculation and verification rely on the platform BigInteger implementation.</string>
+    <string name="check_details_limitation_unchecked">Verification ran out of its budget before covering every part of the expression. Exact arithmetic succeeded, but you can require a full check explicitly.</string>
+
+    <!-- Input rules screen -->
+    <string name="rules_title">Input rules</string>
+    <string name="rules_supported_heading">Supported operations</string>
+    <string name="rules_supported_body">Addition (+), subtraction (− or -), multiplication (× or *), division (÷ or /), integer powers (^), unary signs (+ and −), and parentheses ( ).</string>
+    <string name="rules_numbers_heading">Numbers and decimals</string>
+    <string name="rules_numbers_body">Use ASCII digits 0–9 and a dot (.) with digits on both sides, such as 0.5. Grouping commas, Arabic-Indic digits, percent, functions, constants, and implicit multiplication are not supported in this version.</string>
+    <string name="rules_exact_heading">Exact results and checking</string>
+    <string name="rules_exact_body">Results appear as exact integers or reduced fractions first. Use Show decimal to request an exact finite decimal when one exists. Checked means an independent check verified the current expression; tap Details to inspect its scope and limits.</string>
+    <string name="rules_keyboard_heading">Editing and keyboard</string>
+    <string name="rules_keyboard_body">Editing updates the expression without calculating automatically. Press Calculate, Enter, or hardware = inside the expression field to evaluate. Use Back to close this view.</string>
+
+    <!-- Spoken keypad and expression names -->
+    <string name="key_left_paren">Left parenthesis</string>
+    <string name="key_right_paren">Right parenthesis</string>
+    <string name="key_power">Power</string>
+    <string name="key_backspace">Delete previous character</string>
+    <string name="key_divide">Divide</string>
+    <string name="key_multiply">Multiply</string>
+    <string name="key_minus">Minus sign</string>
+    <string name="key_plus">Plus</string>
+    <string name="key_decimal">Decimal point</string>
+    <string name="key_digit">%1$s</string>
+
+    <!-- Announcements -->
+    <string name="announce_exact_checked">Exact result ready, independently checked.</string>
+    <string name="announce_exact_unchecked">Exact result ready, not checked.</string>
 </resources>

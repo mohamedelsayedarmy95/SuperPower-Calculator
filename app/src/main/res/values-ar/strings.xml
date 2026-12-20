@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">حاسبة سوبر باور</string>
+    <string name="foundation_status_label">أساس أندرويد</string>
+    <string name="foundation_status_body">يتحقق هذا البناء الأولي من الأساس فقط.</string>
+
+    <!-- Primary workspace chrome -->
+    <string name="calc_input_rules">قواعد الإدخال</string>
+    <string name="calc_expression_label">التعبير</string>
+    <string name="calc_edit_expression_action">عدّل التعبير</string>
+    <string name="calc_expression_placeholder">أدخل تعبيرًا</string>
+    <string name="calc_ascii_digit_guidance">استخدم الأرقام 0–9 والنقطة العشرية (.)</string>
+    <string name="calc_clear">مسح</string>
+    <string name="calc_calculate">احسب</string>
+    <string name="calc_calculating">جارٍ الحساب…</string>
+    <string name="calc_calculating_body">يجري حساب التعبير الحالي. يمكنك متابعة التعديل أو الإلغاء.</string>
+    <string name="calc_cancel">إلغاء</string>
+    <string name="calc_cancelled_title">أُلغي الحساب</string>
+    <string name="calc_cancelled_body">بقي التعبير كما هو. يمكنك تعديله أو المحاولة مجددًا.</string>
+    <string name="calc_busy_title">الحاسبة مشغولة</string>
+    <string name="calc_busy_body">لا يزال عمل سابق قيد الانتهاء. حاول مجددًا بعد قليل.</string>
+    <string name="calc_back">رجوع</string>
+    <string name="calc_try_again">حاول مجددًا</string>
+    <string name="calc_view_details">التفاصيل</string>
+    <string name="calc_read_expression">اقرأ التعبير</string>
+
+    <!-- Result well and verification (incorporating 07A Clarification 3) -->
+    <string name="calc_exact_result">نتيجة دقيقة</string>
+    <string name="calc_checked_with_details">تحقّق مستقل · التفاصيل</string>
+    <string name="calc_not_checked_with_details">لم يُتحقَّق من النتيجة · التفاصيل</string>
+    <string name="calc_require_check">اشترط التحقق</string>
+    <string name="calc_optional_check_action">احسب مع تحقق اختياري</string>
+    <string name="calc_show_decimal">اعرض كعدد عشري</string>
+    <string name="calc_show_fraction">اعرض ككسر</string>
+    <string name="calc_read_full_result">عرض النتيجة كاملة</string>
+    <string name="calc_copy_result">انسخ النتيجة</string>
+    <string name="calc_result_copied">تم نسخ النتيجة</string>
+    <string name="calc_copy_failed">تعذّر نسخ النتيجة</string>
+    <plurals name="calc_character_count">
+        <item quantity="zero">%1$d محرف</item>
+        <item quantity="one">محرف واحد (%1$d)</item>
+        <item quantity="two">محرفان (%1$d)</item>
+        <item quantity="few">%1$d محارف</item>
+        <item quantity="many">%1$d محرفًا</item>
+        <item quantity="other">%1$d محرف</item>
+    </plurals>
+    <plurals name="calc_long_result_summary">
+        <item quantity="zero">تتكون القيمة الدقيقة من %1$d محرف. افتح عرض النتيجة كاملة أو انسخ النص الدقيق.</item>
+        <item quantity="one">تتكون القيمة الدقيقة من محرف واحد (%1$d). افتح عرض النتيجة كاملة أو انسخ النص الدقيق.</item>
+        <item quantity="two">تتكون القيمة الدقيقة من محرفين (%1$d). افتح عرض النتيجة كاملة أو انسخ النص الدقيق.</item>
+        <item quantity="few">تتكون القيمة الدقيقة من %1$d محارف. افتح عرض النتيجة كاملة أو انسخ النص الدقيق.</item>
+        <item quantity="many">تتكون القيمة الدقيقة من %1$d محرفًا. افتح عرض النتيجة كاملة أو انسخ النص الدقيق.</item>
+        <item quantity="other">تتكون القيمة الدقيقة من %1$d محرف. افتح عرض النتيجة كاملة أو انسخ النص الدقيق.</item>
+    </plurals>
+    <string name="calc_fraction_spoken">البسط %1$s، المقام %2$s</string>
+    <string name="calc_reader_line_spoken">المحارف من %1$d إلى %2$d: %3$s</string>
+
+    <!-- Editor-only validation notices -->
+    <string name="calc_editor_limit_title">حد المحرّر</string>
+    <plurals name="calc_editor_limit_length">
+        <item quantity="zero">لا يمكن أن يتجاوز التعبير %1$d محرف. أُبقي على إدخالك السابق.</item>
+        <item quantity="one">لا يمكن أن يتجاوز التعبير محرفًا واحدًا (%1$d). أُبقي على إدخالك السابق.</item>
+        <item quantity="two">لا يمكن أن يتجاوز التعبير محرفين (%1$d). أُبقي على إدخالك السابق.</item>
+        <item quantity="few">لا يمكن أن يتجاوز التعبير %1$d محارف. أُبقي على إدخالك السابق.</item>
+        <item quantity="many">لا يمكن أن يتجاوز التعبير %1$d محرفًا. أُبقي على إدخالك السابق.</item>
+        <item quantity="other">لا يمكن أن يتجاوز التعبير %1$d محرف. أُبقي على إدخالك السابق.</item>
+    </plurals>
+    <string name="calc_editor_limit_bidi">يحتوي الإدخال على رموز تحكم أو تنسيق غير مدعومة. أُبقي على إدخالك السابق.</string>
+
+    <!-- Failure card headings -->
+    <string name="calc_failure_error_title">تعذّر الحساب</string>
+    <string name="calc_failure_warning_title">تنبيه حد أو تحقق</string>
+    <string name="calc_failure_info_title">ملاحظة</string>
+    <string name="calc_diagnostic_position">السطر %1$d، العمود %2$d</string>
+
+    <!-- Typed engine diagnostics and limits -->
+    <string name="diag_lex_empty_input">أدخل تعبيرًا.</string>
+    <string name="diag_lex_unsupported_char">هذا المحرف غير مدعوم. استخدم الأرقام 0–9 والرموز المدعومة.</string>
+    <string name="diag_lex_invalid_decimal">استخدم أرقامًا على جانبي النقطة العشرية.</string>
+    <string name="diag_parse_revise">عدّل الجزء المحدد من التعبير.</string>
+    <string name="diag_parse_unclosed_paren">أغلق القوس المفتوح.</string>
+    <string name="diag_parse_incomplete">أكمل التعبير.</string>
+    <string name="diag_sem_ambiguous">استخدم نقطة للأعداد العشرية واحذف فواصل تجميع الأرقام.</string>
+    <string name="diag_sem_unknown_function">الدوال غير متاحة في هذا الإصدار.</string>
+    <string name="diag_sem_unsupported_operator">هذا العامل غير متاح في هذا الإصدار.</string>
+    <string name="diag_sem_non_integer_exponent">استخدم أسًا صحيحًا.</string>
+    <string name="diag_sem_non_terminating_decimal">ليس لهذه القيمة تمثيل عشري دقيق منتهٍ. اعرضها ككسر.</string>
+    <string name="diag_arith_div_zero">القسمة على صفر غير معرّفة.</string>
+    <string name="diag_arith_zero_to_zero">صفر أس صفر غير معرّف هنا.</string>
+    <string name="diag_arith_zero_to_neg">لا يمكن رفع الصفر إلى أس سالب.</string>
+    <string name="diag_limit_input_length">قصّر التعبير إلى 4096 محرفًا أو أقل.</string>
+    <string name="diag_limit_digits">قلّل عدد أرقام العدد إلى 1024 رقمًا أو أقل.</string>
+    <string name="diag_limit_tokens">استخدم رموزًا أقل في التعبير.</string>
+    <string name="diag_limit_nesting">قلّل تداخل الأقواس.</string>
+    <string name="diag_limit_ast_depth">بسّط بنية التعبير.</string>
+    <string name="diag_limit_ast_nodes">استخدم أجزاء أقل في التعبير.</string>
+    <string name="diag_limit_exponent">استخدم أسًا صحيحًا أصغر (حتى 1000).</string>
+    <string name="diag_limit_bit_length">تتجاوز قيمة الحد المدعوم للحجم الدقيق.</string>
+    <string name="diag_limit_operations">تم بلوغ حد العمليات.</string>
+    <string name="diag_limit_iterations">تم بلوغ حد خطوات المعالجة.</string>
+    <string name="diag_limit_result_size_generic">تجاوزت صيغة النتيجة المطلوبة حد العرض. عدّل التعبير.</string>
+    <string name="diag_limit_result_size_decimal">تجاوز التمثيل العشري الدقيق حد العرض. اعرض النتيجة ككسر أو عدّل التعبير.</string>
+    <string name="diag_limit_trace_steps">تم بلوغ حد الخطوات.</string>
+    <string name="diag_limit_trace_payload">تجاوزت بيانات الخطوات الحد المدعوم.</string>
+    <string name="diag_limit_deadline">انتهت مهلة الحساب. حاول مجددًا أو قصّر التعبير.</string>
+    <string name="diag_limit_memory">يحتاج الحساب إلى مساحة عمل تتجاوز الحد المسموح.</string>
+    <string name="diag_limit_concurrency">الحاسبة مشغولة. حاول مجددًا بعد قليل.</string>
+    <string name="diag_verify_required_incomplete">لم يكتمل التحقق المستقل المطلوب. لم تُعرض قيمة.</string>
+    <string name="diag_verify_mismatch">اختلفت نتائج التحقق الداخلي. لم تُعرض نتيجة. عدّل التعبير قبل المحاولة مجددًا.</string>
+    <string name="diag_verify_not_run">لم يُتحقَّق من النتيجة.</string>
+    <string name="diag_trace_origin_invalid">فشل التحقق من إحدى خطوات الحل ورُفضت.</string>
+    <string name="diag_internal_error">تعذّر إكمال الحساب.</string>
+    <string name="diag_unavailable_result_type">نوع النتيجة غير متاح في هذا الإصدار.</string>
+
+    <!-- Limit details screen -->
+    <string name="limit_details_title">تفاصيل الحد</string>
+    <string name="limit_details_kind_label">نوع الحد</string>
+    <string name="limit_details_stage_label">المرحلة</string>
+    <string name="limit_details_limit_label">الحد المسموح</string>
+    <string name="limit_details_amount_label">المقدار</string>
+    <string name="limit_details_basis_label">أساس القياس</string>
+    <string name="limit_measurement_observed">مرصود</string>
+    <string name="limit_measurement_predicted">حد تقديري</string>
+    <string name="limit_details_note">حدود المحرّك هي ميزانيات حسابية منطقية ومستقلة عن صحة الحساب الرياضي.</string>
+
+    <string name="limit_kind_input_length">طول الإدخال (وحدات UTF-16)</string>
+    <string name="limit_kind_digits">عدد أرقام العدد</string>
+    <string name="limit_kind_exponent">قيمة الأس</string>
+    <string name="limit_kind_tokens">الرموز</string>
+    <string name="limit_kind_nesting">تداخل الأقواس</string>
+    <string name="limit_kind_ast_depth">عمق التعبير</string>
+    <string name="limit_kind_ast_nodes">أجزاء التعبير</string>
+    <string name="limit_kind_bit_length">حجم المكوّن الدقيق (بت)</string>
+    <string name="limit_kind_operations">العمليات الحسابية</string>
+    <string name="limit_kind_iterations">تكرارات المعالجة</string>
+    <string name="limit_kind_result_size">طول نص النتيجة</string>
+    <string name="limit_kind_trace_steps">خطوات الاشتقاق</string>
+    <string name="limit_kind_trace_payload">بيانات خطوات الاشتقاق</string>
+    <string name="limit_kind_deadline">مهلة الوقت (مللي ثانية)</string>
+    <string name="limit_kind_memory">مساحة العمل المنطقية</string>
+    <string name="limit_kind_concurrency">الحسابات المتزامنة</string>
+
+    <string name="stage_input">فحص الإدخال</string>
+    <string name="stage_lexing">تحليل الرموز</string>
+    <string name="stage_parsing">التحليل النحوي</string>
+    <string name="stage_evaluation">الحساب</string>
+    <string name="stage_verification">التحقق المستقل</string>
+    <string name="stage_formatting">التنسيق</string>
+    <string name="stage_trace">تسجيل الخطوات</string>
+    <string name="stage_completion">الإتمام</string>
+
+    <!-- Check details screen -->
+    <string name="check_details_title">تفاصيل التحقق</string>
+    <string name="check_details_status_checked">اكتمل التحقق المستقل</string>
+    <string name="check_details_status_unchecked">لم يكتمل التحقق الكامل</string>
+    <string name="check_details_scope_label">النطاق</string>
+    <plurals name="check_details_scope_full">
+        <item quantity="zero">التعبير بالكامل (%1$d فحص)</item>
+        <item quantity="one">التعبير بالكامل (نجح فحص واحد: %1$d)</item>
+        <item quantity="two">التعبير بالكامل (نجح فحصان: %1$d)</item>
+        <item quantity="few">التعبير بالكامل (نجحت %1$d فحوصات)</item>
+        <item quantity="many">التعبير بالكامل (نجح %1$d فحصًا)</item>
+        <item quantity="other">التعبير بالكامل (نجح %1$d فحص)</item>
+    </plurals>
+    <string name="check_details_scope_none">غير مغطى بالكامل</string>
+    <string name="check_details_method_label">الطريقة</string>
+    <string name="check_details_method_both">إعادة تنفيذ مستقلة وفحص بنيوي لمطابقة النص الأصلي</string>
+    <string name="check_details_method_none">لم يكتمل التحقق المستقل بالكامل</string>
+    <string name="check_details_versions_label">إصدارات المحرّك</string>
+    <string name="check_details_versions_value">%1$s · %2$s · %3$s</string>
+    <string name="check_details_limitation_checked">تُطابَق شجرة التعبير مع النص وفق قواعد النحو، وليس ذلك برهانًا رياضيًا شكليًا. يعتمد كل من الحساب والتحقق على تنفيذ BigInteger في المنصة.</string>
+    <string name="check_details_limitation_unchecked">استنفد التحقق ميزانيته قبل تغطية جميع أجزاء التعبير. الحساب الدقيق نفسه نجح، ويمكنك اشتراط تحقق كامل صراحةً.</string>
+
+    <!-- Input rules screen -->
+    <string name="rules_title">قواعد الإدخال</string>
+    <string name="rules_supported_heading">العمليات المدعومة</string>
+    <string name="rules_supported_body">الجمع (+) والطرح (− أو -) والضرب (× أو *) والقسمة (÷ أو /) والأسس الصحيحة (^) وإشارات التوقيع (+ و−) والأقواس ( ).</string>
+    <string name="rules_numbers_heading">الأرقام والكسور العشرية</string>
+    <string name="rules_numbers_body">استخدم الأرقام 0–9 والنقطة (.) مع وجود أرقام على جانبيها مثل 0.5. فواصل التجميع والأرقام العربية المشرقية والنسبة المئوية والدوال والثوابت والضرب الضمني غير مدعومة في هذا الإصدار.</string>
+    <string name="rules_exact_heading">النتائج الدقيقة والتحقق</string>
+    <string name="rules_exact_body">تُعرض النتائج كأعداد صحيحة دقيقة أو كسور مختزلة أولًا. استخدم اعرض كعدد عشري لطلب تمثيل عشري دقيق منتهٍ عند توفره. يعني تحقّق مستقل أن فحصًا مستقلًا راجع التعبير الحالي؛ افتح التفاصيل لمعرفة النطاق والقيود.</string>
+    <string name="rules_keyboard_heading">التعديل ولوحة المفاتيح</string>
+    <string name="rules_keyboard_body">يُحدّث التعديل التعبير دون حساب تلقائي. اضغط احسب أو Enter أو = من لوحة المفاتيح داخل حقل التعبير لتنفيذ الحساب. استخدم رجوع لإغلاق هذه الشاشة.</string>
+
+    <!-- Spoken keypad and expression names -->
+    <string name="key_left_paren">قوس أيسر</string>
+    <string name="key_right_paren">قوس أيمن</string>
+    <string name="key_power">أس</string>
+    <string name="key_backspace">احذف الحرف السابق</string>
+    <string name="key_divide">قسمة</string>
+    <string name="key_multiply">ضرب</string>
+    <string name="key_minus">إشارة ناقص</string>
+    <string name="key_plus">زائد</string>
+    <string name="key_decimal">نقطة عشرية</string>
+    <string name="key_digit">%1$s</string>
+
+    <!-- Announcements -->
+    <string name="announce_exact_checked">النتيجة الدقيقة جاهزة، تم التحقق المستقل.</string>
+    <string name="announce_exact_unchecked">النتيجة الدقيقة جاهزة، لم يُتحقَّق من النتيجة.</string>
+</resources>
