@@ -672,11 +672,17 @@ Source candidate `9077b966f5082960182e67b31cdc04b39bf3b4a1` / `848bafb0a7db02060
 
 ---
 
+## GitHub direct batch 01 — local qualification intake (2026-12-20 Cairo)
+
+DeepSeek returned independent local qualification PASS for `a57e92c33c581a0c5238de1d326677f68595a5c5` / `6af41a730d1c4cfe9756b598a8fb478a84433a4a`: 899 executed runner cases, zero failures/errors/skips, 54 fresh XML files, 158 executed tasks, both lint variants zero errors and two prior warnings. Private remote identities, full source scope and zero Actions independently checked by source implementer GPT-6.2. No blocking source defect reported by local reviewer. H01 LOW rejected-recall focus routing confirmed from source; carry into next bounded increment, actual device behavior NOT RUN. No local execution by GPT-6.2, no self-acceptance or promotion. See `docs/reports/CAL-P04-DIRECT-BATCH-01-LOCAL-QUALIFICATION.md`.
+
+---
+
 ## CURRENT RESUME HERE
 
-- **Canonical main:** `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0` / `9732cad41ebc09024fc87b28b205dd4346c8e7fe`, accepted 07B-FINAL, 879 historical executor JVM cases. 07C physical deferred to P13/P14.
-- **Active candidate:** `engineering/p04-direct-batch-01`; undo/redo source `4fa4831023b7a86029d7dcbc2cfcc8d21dd7feba`; typed session history source `9077b966f5082960182e67b31cdc04b39bf3b4a1` / `848bafb0a7db020608caef989d9003e63c77f32e`. Publication HEAD/tree verified externally. SOURCE CANDIDATE, independent acceptance and local compilation/tests NOT RUN. No main promotion. Ten additional test methods authored, not runner evidence.
-- **Next increment:** bounded versioned typed history codec + malformed/corrupt input tests; settle durable ID/schema/retention and privacy decisions before private atomic storage/ordered writer integration. `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md` remains proposal except source checkpoint. No fake persistence or Ans/memory/variables controls. Arabic-Indic mapping separately reviewed. 
-- **Resource allocation:** GPT-6.2 source seat, Codex/Sonnet reserved for batched local qualification and hard independent review; Neon UI/UX lead. Single private candidate branch, no local sync until separately authorized, no additional local worktrees.
-- **Build/release:** D-45 expired, no new build authority. No Gradle, device, APK, CI, downloads or expenditure. Physical and release gates remain open.
-- **Read first:** AGENTS.md, this file, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-02-REPORT.md`, `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`, prior direct engineering report, Instrument spec, 07B-FINAL independent acceptance, governance/security/verification policies.
+- **Canonical main:** `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0` / `9732cad41ebc09024fc87b28b205dd4346c8e7fe`, accepted 07B-FINAL. Local main reportedly remains `ef224d324b62174a05e760a270fd298725c5cfae`; no unauthorized local reconciliation. Device 07C deferred to P13/P14.
+- **Active candidate:** `engineering/p04-direct-batch-01`; exact tested checkpoint `a57e92c33c581a0c5238de1d326677f68595a5c5` / `6af41a730d1c4cfe9756b598a8fb478a84433a4a`, 899 independent executor JVM cases passed, lint passed. Subsequent evidence commit docs only, verified externally; tested source unchanged. No Director promotion or full phase acceptance. H01 LOW focus routing OPEN. 
+- **Next increment:** bounded versioned typed history codec, malformed/corrupt input tests, H01 focused correction. Review durable IDs/schema/retention/privacy and ordered atomic storage before actual persistence. No fake persistence or Ans/memory/variables controls; structured reuse and Arabic-Indic mapping separately gated. 
+- **Resource allocation:** GPT-6.2 source engineering, DeepSeek independent local qualification when available; reserve Codex/Sonnet, Neon UI/UX lead. Single existing candidate branch/workspace; no concurrent writers, no local sync until scoped authorization.
+- **Build/release:** D-45 expired with qualification; no new build permission. Existing APK remains 07B-FINAL, does not represent current candidate. No Gradle, device, APK, CI, downloads or spending under evidence intake. Physical and release gates open.
+- **Read first:** AGENTS.md, this file, `docs/reports/CAL-P04-DIRECT-BATCH-01-LOCAL-QUALIFICATION.md`, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-02-REPORT.md`, `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`, prior report, Instrument spec, policies.
