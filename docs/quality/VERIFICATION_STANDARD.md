@@ -246,6 +246,10 @@ Source and tests: `092d56e25ba26b04d04cc4e98cd110e899802044` / tree `8c6c0fa2625
 - **Authorized internal debug QA APK:** `app/build/outputs/apk/debug/app-debug.apk` (`9,111,682` B, SHA-256 `4FFD91AA196BF4F812B0AFDC0FE8EAF0A4D28C59562EB14D32CD5E5FB564CCE5`), `apksigner verify --verbose --print-certs` exit `0` (Scheme v2, `CN=Android Debug` RSA-2048), `aapt2 dump xmltree` verified unchanged permissions/components and all 9 compiled backup exclusion domains.
 - **`NOT RUN` in 07B:** physical-device installation/ADB, rendered visual/contrast inspection, Compose UI tests, TalkBack/Switch Access, fluent Arabic review, latency/memory benchmarks, API 24 runtime, orientation, release signing/AAB, and fresh full OSV scan. Full commands, XML digests, and proposed physical-device protocol live in [07B report](../reports/CAL-P04-NEON-IMPLEMENTATION-07B-REPORT.md).
 
+### 5.10 P04 focused closure (CAL-P04-NEON-IMPLEMENTATION-07B-FINAL, 2026-12-20)
+
+One guarded full run after source freeze passed 879 host-JVM cases, including the 865 prior case floor, with zero failures, errors or skips. Both app lint variants reported zero errors and the same two historical warnings. The single internal debug APK was inspected. Native rendering, IME, TalkBack, performance and device qualification remain unverified. [Fresh evidence and N04 deviation](../reports/CAL-P04-NEON-IMPLEMENTATION-07B-FINAL-REPORT.md).
+
 ## 6. Required Evidence Per Future Feature
 
 Before marking any Android feature `VERIFIED`, the record must include:
