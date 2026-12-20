@@ -118,7 +118,7 @@ private enum class OverlayOpener {
  * Limit details).
  */
 @Composable
-fun CalculatorRoute(
+internal fun CalculatorRoute(
     state: CalculationUiState,
     onKeypadPress: (KeypadKey) -> Unit,
     onExternalTextChange: (EditorInput) -> Unit,
@@ -134,6 +134,9 @@ fun CalculatorRoute(
     onCopyResult: (RequestIdentity) -> Unit,
     onRecallHistory: (Long) -> Boolean,
     onClearHistory: () -> Unit,
+    historyPersistence: HistoryPersistenceUi,
+    onHistoryPersistenceAction: (HistoryPersistenceAction, HistoryPersistenceUi) -> Unit,
+    onRecallSavedHistory: (java.util.UUID, HistoryPersistenceUi) -> Boolean,
     onOpenOverlay: (ContextualView) -> Unit,
     onCloseOverlay: () -> Unit,
     modifier: Modifier = Modifier,
@@ -188,6 +191,7 @@ fun CalculatorRoute(
             when (state.activeOverlay) {
                 ContextualView.NONE -> CalculatorWorkspace(
                     state = state,
+                    historySavingFailed = historyPersistence.operationFailed,
                     editorFocusRequester = editorFocusRequester,
                     rulesOpenerFocusRequester = rulesOpenerFocusRequester,
                     historyOpenerFocusRequester = historyOpenerFocusRequester,
@@ -225,6 +229,11 @@ fun CalculatorRoute(
                         }
                     },
                     onClear = onClearHistory,
+                    storage = historyPersistence,
+                    onStorageAction = onHistoryPersistenceAction,
+                    onRecallSaved = { id, expected ->
+                        if (onRecallSavedHistory(id, expected)) lastOpener = OverlayOpener.EDITOR
+                    },
                     onBack = onCloseOverlay,
                 )
 
@@ -312,6 +321,7 @@ private fun LiveStatusAnnouncer(state: CalculationUiState, modifier: Modifier) {
 @Composable
 private fun CalculatorWorkspace(
     state: CalculationUiState,
+    historySavingFailed: Boolean,
     editorFocusRequester: FocusRequester,
     rulesOpenerFocusRequester: FocusRequester,
     historyOpenerFocusRequester: FocusRequester,
@@ -380,7 +390,7 @@ private fun CalculatorWorkspace(
                     onOpenRules = { onOpenOverlay(ContextualView.INPUT_RULES, OverlayOpener.INPUT_RULES) },
                 )
                 InstrumentTextAction(
-                    label = stringResource(R.string.calc_history_title),
+                    label = stringResource(if (historySavingFailed) R.string.calc_history_issue else R.string.calc_history_title),
                     onClick = { onOpenOverlay(ContextualView.HISTORY, OverlayOpener.HISTORY) },
                     modifier = Modifier.focusRequester(historyOpenerFocusRequester),
                 )
@@ -1603,10 +1613,14 @@ private fun SessionHistoryView(
     hasPendingCalculation: Boolean,
     onRecall: (Long) -> Unit,
     onClear: () -> Unit,
+    storage: HistoryPersistenceUi,
+    onStorageAction: (HistoryPersistenceAction, HistoryPersistenceUi) -> Unit,
+    onRecallSaved: (java.util.UUID, HistoryPersistenceUi) -> Unit,
     onBack: () -> Unit,
 ) {
     val colors = InstrumentTheme.colors
     val typography = InstrumentTheme.typography
+    var showSaved by remember { mutableStateOf(false) }
     ContextualScreenScaffold(
         title = stringResource(R.string.calc_history_title),
         onBack = onBack,
@@ -1616,65 +1630,178 @@ private fun SessionHistoryView(
             verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.blockGap),
         ) {
             item {
-                Text(
-                    text = stringResource(R.string.calc_history_scope),
-                    style = typography.diagnosticProse,
-                    color = colors.secondary,
-                )
-                InstrumentTextAction(
-                    label = stringResource(R.string.calc_history_clear),
-                    enabled = entries.isNotEmpty() || hasPendingCalculation,
-                    onClick = onClear,
-                )
-            }
-            if (entries.isEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.calc_history_empty),
-                        style = typography.diagnosticProse,
-                        color = colors.ink,
+                Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4)) {
+                    InstrumentTextAction(
+                        label = stringResource(R.string.calc_show_session_history),
+                        enabled = showSaved,
+                        onClick = { showSaved = false },
                     )
+                    InstrumentTextAction(
+                        label = stringResource(R.string.calc_show_saved_history),
+                        enabled = !showSaved,
+                        onClick = { showSaved = true },
+                    )
+                    if (storage.operationFailed) {
+                        Text(stringResource(R.string.calc_saved_failed), style = typography.diagnosticProse, color = colors.errorInk)
+                    }
                 }
             }
-            items(entries, key = { it.id }) { entry ->
-                InstrumentSurfaceCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(InstrumentMetrics.space12),
+            if (showSaved) {
+                item { HistoryStorageControls(storage, onStorageAction) }
+                if (storage.mode == HistoryPersistenceMode.ENABLED && !storage.operationFailed &&
+                    storage.entries.isEmpty() && storage.work == null
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space8),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.calc_history_expression_preview),
-                            style = typography.sectionLabel,
-                            color = colors.secondary,
-                        )
+                    item {
+                        Text(stringResource(R.string.calc_saved_empty), style = typography.diagnosticProse, color = colors.ink)
+                    }
+                }
+                items(storage.entries, key = { "saved-${it.id}" }) { entry ->
+                    InstrumentSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.calc_saved_record), style = typography.sectionLabel, color = colors.secondary)
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            Text(
-                                text = historyPreview(entry.rawExpression),
-                                style = typography.longResultReader,
-                                color = colors.ink,
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.calc_history_result_preview),
-                            style = typography.sectionLabel,
-                            color = colors.secondary,
-                        )
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            Text(
-                                text = historyPreview(entry.displayText),
-                                style = typography.longResultReader,
-                                color = colors.ink,
-                            )
+                            Text(entry.expression, style = typography.longResultReader, color = colors.ink)
+                            Text(entry.value, style = typography.longResultReader, color = colors.ink)
                         }
                         InstrumentTextAction(
                             label = stringResource(R.string.calc_history_recall),
-                            onClick = { onRecall(entry.id) },
+                            enabled = storage.canRecall,
+                            onClick = { onRecallSaved(entry.id, storage) },
                         )
                     }
                 }
+            } else {
+                item {
+                    Text(
+                        text = stringResource(R.string.calc_history_scope),
+                        style = typography.diagnosticProse,
+                        color = colors.secondary,
+                    )
+                    InstrumentTextAction(
+                        label = stringResource(R.string.calc_history_clear),
+                        enabled = entries.isNotEmpty() || hasPendingCalculation,
+                        onClick = onClear,
+                    )
+                }
+                if (entries.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.calc_history_empty),
+                            style = typography.diagnosticProse,
+                            color = colors.ink,
+                        )
+                    }
+                }
+                items(entries, key = { it.id }) { entry ->
+                    InstrumentSurfaceCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(InstrumentMetrics.space12),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space8),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.calc_history_expression_preview),
+                                style = typography.sectionLabel,
+                                color = colors.secondary,
+                            )
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                Text(
+                                    text = historyPreview(entry.rawExpression),
+                                    style = typography.longResultReader,
+                                    color = colors.ink,
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.calc_history_result_preview),
+                                style = typography.sectionLabel,
+                                color = colors.secondary,
+                            )
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                Text(
+                                    text = historyPreview(entry.displayText),
+                                    style = typography.longResultReader,
+                                    color = colors.ink,
+                                )
+                            }
+                            InstrumentTextAction(
+                                label = stringResource(R.string.calc_history_recall),
+                                onClick = { onRecall(entry.id) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryStorageControls(
+    storage: HistoryPersistenceUi,
+    onAction: (HistoryPersistenceAction, HistoryPersistenceUi) -> Unit,
+) {
+    val colors = InstrumentTheme.colors
+    val typography = InstrumentTheme.typography
+    var confirmation by remember(storage) { mutableStateOf<HistoryPersistenceAction?>(null) }
+    InstrumentSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space8)) {
+            Text(stringResource(R.string.calc_saved_title), style = typography.sectionLabel, color = colors.ink)
+            Text(stringResource(R.string.calc_saved_scope), style = typography.diagnosticProse, color = colors.secondary)
+            val status = when (storage.work) {
+                HistoryPersistenceWork.LOAD -> R.string.calc_saved_loading
+                HistoryPersistenceWork.ENABLE -> R.string.calc_saved_enabling
+                HistoryPersistenceWork.SAVE -> R.string.calc_saved_saving
+                HistoryPersistenceWork.CLEAR -> R.string.calc_saved_clearing
+                HistoryPersistenceWork.DISABLE -> R.string.calc_saved_deleting
+                null -> when {
+                    storage.operationFailed -> R.string.calc_saved_failed
+                    storage.mode == HistoryPersistenceMode.ENABLED -> R.string.calc_saved_enabled
+                    storage.mode == HistoryPersistenceMode.DISABLED -> R.string.calc_saved_disabled
+                    else -> R.string.calc_saved_unavailable
+                }
+            }
+            Text(
+                stringResource(status), style = typography.diagnosticProse, color = colors.ink,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            if (storage.failure != null) {
+                val reason = when (storage.failure) {
+                    HistoryStoreFailure.READ -> R.string.calc_saved_error_read
+                    HistoryStoreFailure.SIZE, HistoryStoreFailure.CORRUPT -> R.string.calc_saved_error_corrupt
+                    HistoryStoreFailure.UNSUPPORTED_SCHEMA, HistoryStoreFailure.UNSUPPORTED_ENGINE -> R.string.calc_saved_error_version
+                    HistoryStoreFailure.CHANGED_OUTSIDE_OWNER -> R.string.calc_saved_error_changed
+                    HistoryStoreFailure.WRITE -> R.string.calc_saved_error_write
+                    HistoryStoreFailure.DELETE -> R.string.calc_saved_error_delete
+                }
+                Text(stringResource(reason), style = typography.diagnosticProse, color = colors.errorInk)
+            }
+            if (storage.canReload) InstrumentTextAction(
+                label = stringResource(R.string.calc_saved_reload),
+                onClick = { onAction(HistoryPersistenceAction.RELOAD, storage) },
+            )
+            if (storage.canEnable) InstrumentTextAction(
+                label = stringResource(R.string.calc_saved_enable),
+                onClick = { onAction(HistoryPersistenceAction.ENABLE, storage) },
+            )
+            if (storage.canClear && storage.entries.isNotEmpty()) InstrumentTextAction(
+                label = stringResource(R.string.calc_saved_clear),
+                onClick = { confirmation = HistoryPersistenceAction.CLEAR },
+            )
+            if (storage.canDisable) InstrumentTextAction(
+                label = stringResource(R.string.calc_saved_disable),
+                onClick = { confirmation = HistoryPersistenceAction.DISABLE },
+            )
+            confirmation?.let { action ->
+                Text(
+                    stringResource(if (action == HistoryPersistenceAction.CLEAR) R.string.calc_saved_confirm_clear else R.string.calc_saved_confirm_delete),
+                    style = typography.diagnosticProse, color = colors.ink,
+                )
+                InstrumentTextAction(label = stringResource(R.string.calc_saved_confirm), onClick = {
+                    confirmation = null
+                    onAction(action, storage)
+                })
+                InstrumentTextAction(label = stringResource(R.string.calc_saved_cancel), onClick = { confirmation = null })
             }
         }
     }

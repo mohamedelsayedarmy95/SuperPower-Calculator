@@ -1,24 +1,27 @@
 package com.superpowercalculator.app.calculator
 
+import android.app.Application
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 
 /**
  * Activity-scoped in-memory lifecycle owner for the calculator session.
  *
- * Stores NO expression, result, or clipboard data in SavedStateHandle, Bundles,
- * SharedPreferences, or disk. Process death starts with a clean empty draft; rotation
- * retains the session while retiring any in-flight calculation cleanly.
+ * The editor and result stay in memory. Only explicitly enabled history is persisted
+ * by a process-owned separate IO coordinator. Process death starts a clean draft.
  */
-class CalculatorViewModel : ViewModel() {
+class CalculatorViewModel(application: Application) : AndroidViewModel(application) {
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val persistence = AndroidHistoryOwner.get(application)
     internal val controller: CalculationSessionController = CalculationSessionController(
         engine = RealExactEngineAdapter(),
         dispatcher = BoundedCalculationExecutor(),
         mainPoster = MainThreadPoster { action -> mainHandler.post(action) },
+        persistencePermit = persistence::admissionPermit,
+        onPersistableHistory = persistence::accept,
     )
 
     private val _uiState = mutableStateOf(controller.currentState)
@@ -28,8 +31,13 @@ class CalculatorViewModel : ViewModel() {
         _uiState.value = updated
     }
 
+    private val _historyPersistence = mutableStateOf(persistence.ui)
+    internal val historyPersistence: State<HistoryPersistenceUi> get() = _historyPersistence
+    private val persistenceListener: (HistoryPersistenceUi) -> Unit = { _historyPersistence.value = it }
+
     init {
         controller.addListener(stateListener)
+        persistence.addListener(persistenceListener)
     }
 
     fun onKeypadPress(key: KeypadKey) = controller.onKeypadPress(key)
@@ -52,6 +60,15 @@ class CalculatorViewModel : ViewModel() {
     fun onRecallHistory(id: Long) = controller.onRecallHistory(id)
 
     fun onClearHistory() = controller.onClearHistory()
+
+    internal fun onHistoryPersistenceAction(action: HistoryPersistenceAction, expected: HistoryPersistenceUi) {
+        if (controller.currentState.activeOverlay == ContextualView.HISTORY) persistence.action(action, expected)
+    }
+
+    internal fun onRecallSavedHistory(id: java.util.UUID, expected: HistoryPersistenceUi): Boolean {
+        val record = persistence.recall(id, expected) ?: return false
+        return controller.onRecallStoredHistory(record)
+    }
 
     fun onCalculate() = controller.onCalculate()
 
@@ -78,6 +95,7 @@ class CalculatorViewModel : ViewModel() {
     fun onCopyAttemptCompleted(succeeded: Boolean) = controller.onCopyAttemptCompleted(succeeded)
 
     override fun onCleared() {
+        persistence.removeListener(persistenceListener)
         controller.removeListener(stateListener)
         controller.dispose()
         super.onCleared()

@@ -212,6 +212,8 @@ class CalculationSessionController(
     private val mainPoster: MainThreadPoster,
     private val budgetProvider: () -> Budget = { Budget() },
     sessionId: Long = NEXT_SESSION_ID.getAndIncrement(),
+    private val persistencePermit: () -> Any? = { null },
+    private val onPersistableHistory: (Any, CalculationHistoryEntry) -> Unit = { _, _ -> },
 ) {
     private var state: CalculationUiState = CalculationUiState(sessionId = sessionId)
     private var intent = CalculationIntent()
@@ -219,6 +221,7 @@ class CalculationSessionController(
     private val history = SessionCalculationHistory()
     private var currentHistoryId: Long? = null
     private var activeHistoryRequest: RequestIdentity? = null
+    private var activePersistencePermit: Any? = null
     private var nextRequestId: Long = 1L
     private var nextEventId: Long = 1L
     private var activeToken: AtomicCancellationToken? = null
@@ -500,19 +503,32 @@ class CalculationSessionController(
     fun onRecallHistory(id: Long): Boolean {
         if (disposed || state.activeOverlay != ContextualView.HISTORY) return false
         val entry = history.find(id) ?: return false
-        if (entry.versions != ExactEngineAdapter.SUPPORTED_VERSIONS) return false
+        return recallExpression(entry.rawExpression, entry.representation, entry.verificationRequirement, entry.versions)
+    }
+
+    internal fun onRecallStoredHistory(record: StoredHistoryRecord): Boolean =
+        recallExpression(record.expression, record.representation, record.verificationRequirement, record.versions)
+
+    private fun recallExpression(
+        expression: String,
+        representation: ExactRepresentation,
+        verification: VerificationRequirement,
+        versions: com.superpowercalculator.math.contracts.ContractVersions,
+    ): Boolean {
+        if (disposed || state.activeOverlay != ContextualView.HISTORY) return false
+        if (versions != ExactEngineAdapter.SUPPORTED_VERSIONS) return false
         val edit = ExpressionEdit.applyExternalEdit(
             current = state.draft,
-            candidateText = entry.rawExpression,
-            candidateSelectionStart = entry.rawExpression.length,
-            candidateSelectionEnd = entry.rawExpression.length,
+            candidateText = expression,
+            candidateSelectionStart = expression.length,
+            candidateSelectionEnd = expression.length,
         ) as? EditOutcome.Accepted ?: return false
         editJournal.recordChange(state.draft, edit.draft)
         restoreEditedDraft(
             draft = edit.draft,
             inputEpoch = state.editorInputEpoch + 1L,
             composition = null,
-            restoredIntent = CalculationIntent(entry.representation, entry.verificationRequirement),
+            restoredIntent = CalculationIntent(representation, verification),
         )
         return true
     }
@@ -523,6 +539,7 @@ class CalculationSessionController(
         history.clear()
         currentHistoryId = null
         activeHistoryRequest = null
+        activePersistencePermit = null
         publish(state.copy(announcement = null))
     }
 
@@ -660,6 +677,7 @@ class CalculationSessionController(
         activeToken = token
         activeIdentity = identity
         activeHistoryRequest = identity
+        activePersistencePermit = persistencePermit()
         publish(
             state.copy(
                 editorInputEpoch = state.editorInputEpoch + 1L,
@@ -688,6 +706,7 @@ class CalculationSessionController(
                 activeToken = null
                 activeIdentity = null
                 activeHistoryRequest = null
+                activePersistencePermit = null
             }
             val eventId = nextEventId++
             publish(
@@ -728,14 +747,18 @@ class CalculationSessionController(
         activeToken = null
         activeIdentity = null
         val recordHistory = activeHistoryRequest == incoming
+        val permit = activePersistencePermit
         activeHistoryRequest = null
+        activePersistencePermit = null
 
         val eventId = nextEventId++
         when (workerOutcome) {
             is WorkerEvaluationOutcome.Exact -> {
-                if (recordHistory) {
-                    currentHistoryId = history.record(currentHistoryId, snapshot, workerOutcome.result)
-                }
+                val savedEntry = if (recordHistory) {
+                    val id = history.record(currentHistoryId, snapshot, workerOutcome.result)
+                    currentHistoryId = id
+                    history.find(id)
+                } else null
                 val announcementKind = if (workerOutcome.result.display.checkSummary.isChecked) {
                     AnnouncementKind.EXACT_CHECKED
                 } else {
@@ -750,6 +773,7 @@ class CalculationSessionController(
                         ),
                     ),
                 )
+                if (permit != null && savedEntry != null) onPersistableHistory(permit, savedEntry)
             }
             is WorkerEvaluationOutcome.Failure -> {
                 publish(
@@ -786,6 +810,7 @@ class CalculationSessionController(
         activeToken = null
         activeIdentity = null
         activeHistoryRequest = null
+        activePersistencePermit = null
     }
 
     private fun publish(next: CalculationUiState) {

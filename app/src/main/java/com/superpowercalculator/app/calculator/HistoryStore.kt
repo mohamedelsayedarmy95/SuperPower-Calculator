@@ -115,8 +115,8 @@ internal class HistoryStore(private val file: HistoryFile) {
         if (current.state !is HistoryStoreState.Enabled && current.state !is HistoryStoreState.Blocked) {
             return reject(HistoryOperationRejection.WRONG_STATE)
         }
-        if (current.state is HistoryStoreState.Enabled && !verifyUnchanged()) {
-            return block(HistoryStoreFailure.CHANGED_OUTSIDE_OWNER)
+        if (current.state is HistoryStoreState.Enabled) {
+            verifyUnchanged()?.let { return block(it) }
         }
         return try {
             file.delete()
@@ -139,7 +139,7 @@ internal class HistoryStore(private val file: HistoryFile) {
         // Decode our own validated bytes to obtain an immutable detached snapshot.
         val decoded = HistoryCodec.decode(encoded) as? HistoryDecodeResult.Loaded
             ?: return reject(HistoryOperationRejection.INVALID_RECORDS)
-        if (!verifyUnchanged()) return block(HistoryStoreFailure.CHANGED_OUTSIDE_OWNER)
+        verifyUnchanged()?.let { return block(it) }
         return try {
             file.replace(encoded)
             val readback = readBounded()
@@ -154,14 +154,17 @@ internal class HistoryStore(private val file: HistoryFile) {
         }
     }
 
-    private fun verifyUnchanged(): Boolean = try {
+    private fun verifyUnchanged(): HistoryStoreFailure? = try {
         val actual = readBounded()
         val expected = committedBytes
-        if (expected == null) actual == null else actual != null && expected.contentEquals(actual)
+        val same = if (expected == null) actual == null else actual != null && expected.contentEquals(actual)
+        if (same) null else HistoryStoreFailure.CHANGED_OUTSIDE_OWNER
+    } catch (_: HistorySizeException) {
+        HistoryStoreFailure.SIZE
     } catch (_: IOException) {
-        false
+        HistoryStoreFailure.READ
     } catch (_: SecurityException) {
-        false
+        HistoryStoreFailure.READ
     }
 
     /** Limit reads before allocating or retaining bytes; do not trust stream.available(). */

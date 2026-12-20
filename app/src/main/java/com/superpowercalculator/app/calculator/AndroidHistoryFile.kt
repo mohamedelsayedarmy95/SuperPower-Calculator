@@ -12,8 +12,8 @@ import java.io.InputStream
 
 /**
  * Android transport for one app-private, non-backed-up file. No user-supplied paths.
- * Construct only for the single future IO owner; HistoryStore serializes operations.
- * Not yet wired to a ViewModel or exposed as a product feature.
+ * Constructed lazily by the process history IO owner; HistoryStore serializes operations.
+ * Actual platform interruption/recovery behavior requires physical qualification.
  */
 internal class AndroidHistoryFile(context: Context) : HistoryFile {
     private val base = File(context.applicationContext.noBackupFilesDir, "calculation-history.v1")

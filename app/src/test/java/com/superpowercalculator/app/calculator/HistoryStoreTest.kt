@@ -24,6 +24,8 @@ class HistoryStoreTest {
         var failWrite = false
         var ignoreWrite = false
         var ignoreDelete = false
+        var deleteFailure: RuntimeException? = null
+        var deleteIoFailure = false
 
         override fun openRead(): InputStream? {
             if (failRead) throw IOException("synthetic read failure")
@@ -36,6 +38,8 @@ class HistoryStoreTest {
         }
         override fun delete() {
             deletes++
+            if (deleteIoFailure) throw IOException("synthetic delete failure")
+            deleteFailure?.let { throw it }
             if (!ignoreDelete) bytes = null
         }
     }
@@ -193,5 +197,72 @@ class HistoryStoreTest {
         val other = HistoryStore(MemoryFile()).load()
         assertSame(current, rejected(owner.enable(other), HistoryOperationRejection.STALE))
         assertEquals(0, file.writes)
+    }
+
+    @Test
+    fun preconditionReadFailureIsNotReportedAsAnExternalChange() {
+        val original = HistoryCodec.encode(listOf(entry()))
+        val file = MemoryFile(original.copyOf())
+        val store = HistoryStore(file)
+        val loaded = store.load()
+        file.failRead = true
+        val blocked = rejected(store.clear(loaded), HistoryOperationRejection.FAILED)
+        assertEquals(HistoryStoreState.Blocked(HistoryStoreFailure.READ), blocked.state)
+        assertArrayEquals(original, file.bytes)
+        assertEquals(0, file.writes)
+    }
+
+    @Test
+    fun thrownDeletionFailuresNeverReportDisabled() {
+        for (security in listOf(false, true)) {
+            val file = MemoryFile(HistoryCodec.encode(listOf(entry())))
+            val store = HistoryStore(file)
+            val loaded = store.load()
+            if (security) file.deleteFailure = SecurityException("synthetic") else file.deleteIoFailure = true
+            val failed = rejected(store.disableAndDelete(loaded), HistoryOperationRejection.FAILED)
+            assertEquals(HistoryStoreState.Blocked(HistoryStoreFailure.DELETE), failed.state)
+            assertTrue(file.bytes != null)
+        }
+    }
+
+    @Test
+    fun zeroProgressStreamFallsBackToOneByteAndStillDecodes() {
+        val bytes = HistoryCodec.encode(listOf(entry()))
+        var closed = false
+        val transport = object : HistoryFile {
+            override fun openRead(): InputStream = object : InputStream() {
+                private val delegate = ByteArrayInputStream(bytes)
+                override fun read(b: ByteArray, off: Int, len: Int): Int = 0
+                override fun read(): Int = delegate.read()
+                override fun close() { closed = true }
+            }
+            override fun replace(bytes: ByteArray) = error("unexpected write")
+            override fun delete() = error("unexpected delete")
+        }
+        assertEquals(HistoryStoreState.Enabled(listOf(entry())), HistoryStore(transport).load().state)
+        assertTrue(closed)
+    }
+
+    @Test
+    fun unsupportedSchemaAndEngineRemainBlockedWithoutWriting() {
+        fun reseal(bytes: ByteArray): ByteArray {
+            val body = bytes.copyOf(bytes.size - 32)
+            return body + java.security.MessageDigest.getInstance("SHA-256").digest(body)
+        }
+        val encoded = HistoryCodec.encode(listOf(entry()))
+        val wrongSchema = encoded.copyOf().apply { this[7] = 2 }
+        val wrongEngine = encoded.copyOf().apply {
+            // The last body byte is the final engine version digit.
+            this[size - 33] = '5'.code.toByte()
+        }
+        for ((bytes, failure) in listOf(
+            reseal(wrongSchema) to HistoryStoreFailure.UNSUPPORTED_SCHEMA,
+            reseal(wrongEngine) to HistoryStoreFailure.UNSUPPORTED_ENGINE,
+        )) {
+            val file = MemoryFile(bytes.copyOf())
+            assertEquals(HistoryStoreState.Blocked(failure), HistoryStore(file).load().state)
+            assertArrayEquals(bytes, file.bytes)
+            assertEquals(0, file.writes)
+        }
     }
 }
