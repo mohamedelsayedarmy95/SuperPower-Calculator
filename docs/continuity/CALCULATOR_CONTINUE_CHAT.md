@@ -666,11 +666,17 @@ Director instructed continuation using GPT-6.2 as remote source implementer to s
 
 ---
 
+## GitHub direct engineering 02 — typed session history (2026-12-20 Cairo)
+
+Source candidate `9077b966f5082960182e67b31cdc04b39bf3b4a1` / `848bafb0a7db020608caef989d9003e63c77f32e` on `engineering/p04-direct-batch-01`. Session history 100-record cap, engine-owned Rational and bounded display/provenance, latest-wins success admission, representation/check refresh, safe recall and clear with pending-admission suppression; EN/AR Instrument history view. Six new JVM methods authored, ten combined with undo/redo. Source author checks only, compilation/local tests/device NOT RUN. No durable storage or structured operand reuse. Eight-path source scope, protected graph/legacy/math unchanged. Report `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-02-REPORT.md`. Main remains `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0`.
+
+---
+
 ## CURRENT RESUME HERE
 
-- **Canonical main:** `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0` / `9732cad41ebc09024fc87b28b205dd4346c8e7fe`, prior 07B-FINAL source accepted, 879 historical executor JVM cases. Physical 07C deferred to P13/P14. 
-- **Active private candidate:** `engineering/p04-direct-batch-01`; undo/redo source `4fa4831023b7a86029d7dcbc2cfcc8d21dd7feba` / `80e87f44d67e34ce18e200665ac7519828278409`; documentation publication identity verified externally. SOURCE CANDIDATE, independent review/local compilation and tests NOT RUN. No promotion or self-acceptance.
-- **Next increment:** typed in-memory history admission/recall/clear under latest-wins, then bounded codec and private storage; separate scoped work, per `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`. Preserve all planned features; no Ans/memory/variables until structured reuse contract reviewed. No new dependency or fake affordance.
-- **Resource allocation:** GPT-6.2 source seat; reserve Codex/Sonnet for batched local qualification/independent review (one or two tasks each); Neon UI/UX lead when available. No local branch synchronization until explicit qualification launch, no extra worktree. 
-- **Build/release:** no new build authorization, D-45 expired. No Gradle/device/APK/CI/download/spending. Retain all earlier gates. 
-- **Read first:** AGENTS.md, this file, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-01-REPORT.md`, `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`, design spec, 07B-FINAL independent acceptance, governance and security policies.
+- **Canonical main:** `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0` / `9732cad41ebc09024fc87b28b205dd4346c8e7fe`, accepted 07B-FINAL, 879 historical executor JVM cases. 07C physical deferred to P13/P14.
+- **Active candidate:** `engineering/p04-direct-batch-01`; undo/redo source `4fa4831023b7a86029d7dcbc2cfcc8d21dd7feba`; typed session history source `9077b966f5082960182e67b31cdc04b39bf3b4a1` / `848bafb0a7db020608caef989d9003e63c77f32e`. Publication HEAD/tree verified externally. SOURCE CANDIDATE, independent acceptance and local compilation/tests NOT RUN. No main promotion. Ten additional test methods authored, not runner evidence.
+- **Next increment:** bounded versioned typed history codec + malformed/corrupt input tests; settle durable ID/schema/retention and privacy decisions before private atomic storage/ordered writer integration. `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md` remains proposal except source checkpoint. No fake persistence or Ans/memory/variables controls. Arabic-Indic mapping separately reviewed. 
+- **Resource allocation:** GPT-6.2 source seat, Codex/Sonnet reserved for batched local qualification and hard independent review; Neon UI/UX lead. Single private candidate branch, no local sync until separately authorized, no additional local worktrees.
+- **Build/release:** D-45 expired, no new build authority. No Gradle, device, APK, CI, downloads or expenditure. Physical and release gates remain open.
+- **Read first:** AGENTS.md, this file, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-02-REPORT.md`, `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`, prior direct engineering report, Instrument spec, 07B-FINAL independent acceptance, governance/security/verification policies.
