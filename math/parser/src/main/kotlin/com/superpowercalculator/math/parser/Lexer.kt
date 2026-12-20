@@ -1,5 +1,6 @@
 package com.superpowercalculator.math.parser
 
+import com.superpowercalculator.math.contracts.BindingSlot
 import com.superpowercalculator.math.contracts.DiagnosticCode
 import com.superpowercalculator.math.contracts.InvocationContext
 import com.superpowercalculator.math.contracts.LimitKind
@@ -8,7 +9,7 @@ import com.superpowercalculator.math.contracts.SourceSpan
 import com.superpowercalculator.math.contracts.Stage
 import com.superpowercalculator.math.contracts.WorkspaceUnits
 
-internal enum class TokenKind { INTEGER, DECIMAL, PLUS, MINUS, STAR, SLASH, CARET, LPAREN, RPAREN, END }
+internal enum class TokenKind { INTEGER, DECIMAL, PLUS, MINUS, STAR, SLASH, CARET, LPAREN, RPAREN, END, NAME }
 
 internal class Token(val kind: TokenKind, val text: String, val span: SourceSpan)
 
@@ -20,6 +21,7 @@ internal class Lexer(
     private val source: String,
     private val sourceId: String,
     private val context: InvocationContext,
+    private val allowNames: Boolean = false,
 ) {
     private val tokens = ArrayList<Token>()
     private var position = 0
@@ -33,6 +35,7 @@ internal class Lexer(
             when {
                 isWhitespace(character) -> skipWhitespace()
                 isDigit(character) -> readNumber()
+                allowNames && (isLetter(character) || character == '_') -> readName()
                 isLetter(character) -> rejectName()
                 else -> readSymbol(character)
             }
@@ -90,7 +93,19 @@ internal class Lexer(
         reject(DiagnosticCode.LEX_INVALID_DECIMAL, span(start, position))
     }
 
-    /** Names are never valid here; a call shape is reported as the unsupported function it is. */
+    private fun readName() {
+        val start = position
+        while (position < source.length &&
+            (isLetter(source[position]) || isDigit(source[position]) || source[position] == '_')
+        ) advance()
+        // No accepted name exceeds three characters. Avoid copying an unknown long token.
+        if (position - start > 3 || BindingSlot.fromSpelling(source.substring(start, position)) == null) {
+            reject(DiagnosticCode.SEM_UNKNOWN_NAME, span(start, position))
+        }
+        emit(TokenKind.NAME, start)
+    }
+
+    /** Names are never valid in the literal profile; a call shape is reported as the unsupported function it is. */
     private fun rejectName(): Nothing {
         val start = position
         while (position < source.length && isLetter(source[position])) advance()

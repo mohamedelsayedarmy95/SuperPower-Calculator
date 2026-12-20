@@ -1,5 +1,6 @@
 package com.superpowercalculator.math.parser
 
+import com.superpowercalculator.math.contracts.BindingSlot
 import com.superpowercalculator.math.contracts.Rational
 import com.superpowercalculator.math.contracts.SourceSpan
 import java.math.BigInteger
@@ -61,6 +62,20 @@ sealed class Expr(groupingSpans: List<SourceSpan>) {
 
         override fun grouped(parentheses: SourceSpan) =
             DecimalLiteral(index, raw, exact, span, groupingSpans + parentheses)
+    }
+
+    /** A source atom; its numeric premise is resolved only from the captured environment. */
+    class BindingReference internal constructor(
+        override val index: Int,
+        val slot: BindingSlot,
+        val raw: String,
+        override val span: SourceSpan,
+        groupingSpans: List<SourceSpan> = emptyList(),
+    ) : Expr(groupingSpans) {
+        override val depth: Int get() = 1
+
+        override fun grouped(parentheses: SourceSpan) =
+            BindingReference(index, slot, raw, span, groupingSpans + parentheses)
     }
 
     class UnaryOp internal constructor(

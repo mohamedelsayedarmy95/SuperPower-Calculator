@@ -1,6 +1,7 @@
 package com.superpowercalculator.math.parser
 
 import com.superpowercalculator.math.contracts.ComputationRequest
+import com.superpowercalculator.math.contracts.ExactRequestProfile
 import com.superpowercalculator.math.contracts.Diagnostic
 import com.superpowercalculator.math.contracts.InvocationContext
 import com.superpowercalculator.math.contracts.InvocationStopped
@@ -34,13 +35,21 @@ sealed class ParseOutcome {
  */
 class ExpressionParser {
     /** @throws IllegalArgumentException if [sourceId] is empty or too long to repeat in spans. */
-    fun parse(source: String, sourceId: String, context: InvocationContext): ParseOutcome {
+    fun parse(source: String, sourceId: String, context: InvocationContext): ParseOutcome =
+        parse(source, sourceId, context, ExactRequestProfile.LITERAL)
+
+    fun parse(
+        source: String,
+        sourceId: String,
+        context: InvocationContext,
+        profile: ExactRequestProfile,
+    ): ParseOutcome {
         require(sourceId.length in 1..ComputationRequest.MAX_SOURCE_ID_LENGTH) {
             "sourceId length must be 1..${ComputationRequest.MAX_SOURCE_ID_LENGTH}"
         }
         return try {
             checkLength(source, context)
-            val tokens = Lexer(source, sourceId, context).tokenize()
+            val tokens = Lexer(source, sourceId, context, profile == ExactRequestProfile.BOUND).tokenize()
             TreeBuilder(tokens, context).build()
         } catch (rejected: SyntaxRejected) {
             ParseOutcome.Rejected(rejected.diagnostic)

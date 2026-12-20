@@ -1,6 +1,7 @@
 package com.superpowercalculator.math.engine.exact
 
 import com.superpowercalculator.math.contracts.Diagnostic
+import com.superpowercalculator.math.contracts.ExactBindingSnapshot
 import com.superpowercalculator.math.contracts.InvocationContext
 import com.superpowercalculator.math.contracts.Rational
 import com.superpowercalculator.math.contracts.Stage
@@ -26,11 +27,15 @@ internal class Evaluation(val values: Array<Rational?>, val events: List<Executi
 internal fun operandsOf(node: Expr): List<Expr> = when (node) {
     is Expr.UnaryOp -> listOf(node.operand)
     is Expr.BinaryOp -> listOf(node.left, node.right)
-    is Expr.IntegerLiteral, is Expr.DecimalLiteral -> emptyList()
+    is Expr.IntegerLiteral, is Expr.DecimalLiteral, is Expr.BindingReference -> emptyList()
 }
 
 /** Evaluates one tree, left operand first, with an explicit stack. Use once. */
-internal class Evaluator(private val nodeCount: Int, private val context: InvocationContext) {
+internal class Evaluator(
+    private val nodeCount: Int,
+    private val context: InvocationContext,
+    private val bindings: ExactBindingSnapshot? = null,
+) {
     private val arithmetic = ExactArithmetic(context)
 
     // No operation builds an integer wider than the sum inside an addition.
@@ -69,12 +74,19 @@ internal class Evaluator(private val nodeCount: Int, private val context: Invoca
             when (node) {
                 is Expr.IntegerLiteral -> arithmetic.admit(Rational.of(node.value, BigInteger.ONE))
                 is Expr.DecimalLiteral -> decimal(node)
+                is Expr.BindingReference -> binding(node)
                 is Expr.UnaryOp -> unary(node)
                 is Expr.BinaryOp -> binary(node)
             }
         } catch (rejected: OperationRejected) {
             throw EvaluationRejected(rejected.state, Diagnostic(rejected.code, node.span))
         }
+
+    private fun binding(node: Expr.BindingReference): Rational {
+        context.chargeOperation(Stage.EVALUATION)
+        val entry = checkNotNull(bindings?.get(node.slot)) { "missing preflight binding" }
+        return arithmetic.admit(entry.value)
+    }
 
     private fun decimal(node: Expr.DecimalLiteral): Rational {
         val value = arithmetic.admit(node.exact)

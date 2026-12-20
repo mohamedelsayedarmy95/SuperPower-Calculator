@@ -37,6 +37,7 @@ internal fun breach(source: String, budget: Budget = Budget()): LimitBreach {
 internal fun shape(node: Expr): String = when (node) {
     is Expr.IntegerLiteral -> node.raw
     is Expr.DecimalLiteral -> node.raw
+    is Expr.BindingReference -> node.raw
     is Expr.UnaryOp -> "(${if (node.op == UnaryOperator.MINUS) "neg" else "pos"} ${shape(node.operand)})"
     is Expr.BinaryOp -> "(${SYMBOLS.getValue(node.op)} ${shape(node.left)} ${shape(node.right)})"
 }

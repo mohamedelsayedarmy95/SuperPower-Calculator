@@ -220,4 +220,9 @@
     <string name="calc_show_saved_history">Show saved history and settings</string>
     <string name="calc_saved_empty">No saved calculations.</string>
     <string name="calc_history_issue">History — saving issue</string>
+    <string name="diag_sem_unknown_name">This name is not supported.</string>
+    <string name="diag_sem_missing_binding">This value has not been set.</string>
+    <string name="diag_sem_binding_reference_required">This calculation requires a named value.</string>
+    <string name="diag_trace_binding_unavailable">Solution steps for named values are not available yet.</string>
+    <string name="diag_trace_binding_unsupported">Required solution steps for named values are not supported yet.</string>
 </resources>

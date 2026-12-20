@@ -177,4 +177,18 @@ class BoundContractTest {
             MathResult.NoSolution(SolutionEvidence(NumberDomain.REAL, "unsupported state"), boundMetadata(bindings = null))
         }
     }
+
+    @Test
+    fun requestProfileCannotSilentlyAcceptOrDropPremises() {
+        val literal = ComputationRequest("1")
+        assertEquals(ExactRequestProfile.LITERAL, literal.profile)
+        assertNull(literal.bindings)
+        val bound = ComputationRequest("Ans", profile = ExactRequestProfile.BOUND, bindings = evidence)
+        assertEquals(ContractVersions.BOUND, bound.profile.versions)
+        assertEquals(evidence, bound.bindings)
+        rejects { ComputationRequest("1", bindings = evidence) }
+        rejects { ComputationRequest("Ans", profile = ExactRequestProfile.BOUND) }
+        assertEquals(ExactBindingSnapshot.EMPTY,
+            ComputationRequest("Ans", profile = ExactRequestProfile.BOUND, bindings = ExactBindingSnapshot.EMPTY).bindings)
+    }
 }

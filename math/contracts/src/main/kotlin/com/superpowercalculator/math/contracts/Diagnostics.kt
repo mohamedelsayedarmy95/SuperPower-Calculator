@@ -71,6 +71,11 @@ enum class DiagnosticCode(
     TRACE_ORIGIN_INVALID("INTERNAL_ERROR", "A solution step did not come from the calculation."),
     CANCELLED("CANCELLED", "The calculation was cancelled.", Severity.INFO),
     INTERNAL_ERROR("INTERNAL_ERROR", "Something went wrong inside the calculator."),
+    SEM_UNKNOWN_NAME("UNKNOWN_IDENTIFIER", "This name is not supported."),
+    SEM_MISSING_BINDING("MISSING_BINDING", "This value has not been set."),
+    SEM_BINDING_REFERENCE_REQUIRED("SYNTAX_UNEXPECTED_TOKEN", "This calculation requires a named value."),
+    TRACE_BINDING_UNAVAILABLE("TRACE", "Solution steps for named values are not available yet.", Severity.INFO),
+    TRACE_BINDING_UNSUPPORTED("OPERATION_UNSUPPORTED", "Required solution steps for named values are not supported yet."),
 }
 
 class Diagnostic(

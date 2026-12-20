@@ -1,5 +1,6 @@
 package com.superpowercalculator.math.parser
 
+import com.superpowercalculator.math.contracts.BindingSlot
 import com.superpowercalculator.math.contracts.DiagnosticCode
 import com.superpowercalculator.math.contracts.InvocationContext
 import com.superpowercalculator.math.contracts.LimitKind
@@ -49,6 +50,11 @@ internal class TreeBuilder(private val tokens: List<Token>, private val context:
         when (token.kind) {
             TokenKind.INTEGER, TokenKind.DECIMAL -> {
                 operands.add(admit(literal(token)))
+                return false
+            }
+            TokenKind.NAME -> {
+                val slot = checkNotNull(BindingSlot.fromSpelling(token.text))
+                operands.add(admit(Expr.BindingReference(nextIndex(), slot, token.text, token.span)))
                 return false
             }
             TokenKind.PLUS -> pending.add(Pending.Sign(token, UnaryOperator.PLUS))

@@ -1,6 +1,10 @@
 package com.superpowercalculator.app.calculator
 
 import com.superpowercalculator.math.contracts.Budget
+import com.superpowercalculator.math.contracts.BindingSlot
+import com.superpowercalculator.math.contracts.ExactBindingSnapshot
+import com.superpowercalculator.math.contracts.ExactRequestProfile
+import com.superpowercalculator.math.contracts.SourceSpan
 import com.superpowercalculator.math.contracts.CancellationToken
 import com.superpowercalculator.math.contracts.ComputationRequest
 import com.superpowercalculator.math.contracts.ContractVersions
@@ -86,7 +90,15 @@ data class CalculationSnapshot(
     val representation: ExactRepresentation,
     val verificationRequirement: VerificationRequirement,
     val budget: Budget = Budget(),
-)
+    val profile: ExactRequestProfile = ExactRequestProfile.LITERAL,
+    val bindings: ExactBindingSnapshot? = null,
+) {
+    init {
+        require((profile == ExactRequestProfile.BOUND) == (bindings != null)) {
+            "only a bound snapshot carries exact premises"
+        }
+    }
+}
 
 /**
  * Request-scoped cooperative cancellation token backed by an atomic flag.
@@ -161,6 +173,11 @@ enum class MessageKey {
     TRACE_ORIGIN_INVALID,
     INTERNAL_ERROR,
     UNAVAILABLE_RESULT_TYPE,
+    SEM_UNKNOWN_NAME,
+    SEM_MISSING_BINDING,
+    SEM_BINDING_REFERENCE_REQUIRED,
+    TRACE_BINDING_UNAVAILABLE,
+    TRACE_BINDING_UNSUPPORTED,
 }
 
 enum class RecoveryAction {
@@ -281,6 +298,8 @@ object ExactEngineAdapter {
             representation = snapshot.representation,
             cancellation = token,
             sourceId = snapshot.identity.sourceId,
+            profile = snapshot.profile,
+            bindings = snapshot.bindings,
         )
         val rawResult = try {
             engine.evaluate(request)
@@ -308,11 +327,14 @@ object ExactEngineAdapter {
         snapshot: CalculationSnapshot,
         token: CancellationToken = CancellationToken.NEVER,
     ): WorkerEvaluationOutcome {
-        if (result is MathResult.Cancelled) {
+        if (result is MathResult.Cancelled && snapshot.profile == ExactRequestProfile.LITERAL) {
             return WorkerEvaluationOutcome.Cancelled(result.stage)
         }
 
-        if (result.metadata.versions != SUPPORTED_VERSIONS) {
+        if (result.metadata.versions != snapshot.profile.versions ||
+            (snapshot.profile == ExactRequestProfile.BOUND &&
+                result.metadata.verification.versions != snapshot.profile.versions)
+        ) {
             return WorkerEvaluationOutcome.Failure(
                 failureFor(
                     snapshot = snapshot,
@@ -381,7 +403,7 @@ object ExactEngineAdapter {
 
         // Reject impossible verification metadata or unchecked REQUIRED responses fail-closed.
         val verification = result.metadata.verification
-        if (verification.versions != SUPPORTED_VERSIONS) {
+        if (verification.versions != snapshot.profile.versions) {
             return WorkerEvaluationOutcome.Failure(
                 failureFor(
                     snapshot = snapshot,
@@ -391,7 +413,13 @@ object ExactEngineAdapter {
             )
         }
 
-        val isFullyChecked = isGenuineFullExpressionCheck(verification)
+        if (snapshot.profile == ExactRequestProfile.BOUND && !matchesBindingEvidence(result, snapshot)) {
+            return WorkerEvaluationOutcome.Failure(
+                failureFor(snapshot, MessageTone.Error, MessageKey.INTERNAL_ERROR),
+            )
+        }
+
+        val isFullyChecked = isGenuineFullExpressionCheck(verification, snapshot.profile)
         if (verification.disposition == VerificationDisposition.VERIFIED_EXACT && !isFullyChecked) {
             return WorkerEvaluationOutcome.Failure(
                 failureFor(
@@ -465,15 +493,67 @@ object ExactEngineAdapter {
         )
     }
 
-    private fun isGenuineFullExpressionCheck(record: VerificationRecord): Boolean {
+    private fun isGenuineFullExpressionCheck(record: VerificationRecord, profile: ExactRequestProfile): Boolean {
         if (record.disposition != VerificationDisposition.VERIFIED_EXACT) return false
-        if (record.scope != VerificationScope.FULL_EXPRESSION) return false
-        if (record.versions != SUPPORTED_VERSIONS) return false
+        val expectedScope = if (profile == ExactRequestProfile.BOUND) VerificationScope.FULL_EXPRESSION_WITH_BINDINGS
+            else VerificationScope.FULL_EXPRESSION
+        if (record.scope != expectedScope) return false
+        if (record.versions != profile.versions) return false
         if (record.checks.isEmpty()) return false
         if (!record.checks.all { it.passed }) return false
         val hasIndependent = record.checks.any { it.method == VerificationMethod.INDEPENDENT_REIMPLEMENTATION }
         val hasSource = record.checks.any { it.operation == Operation.SOURCE_CORRESPONDENCE }
         return hasIndependent && hasSource
+    }
+
+    /**
+     * Check the result's named-input evidence against the captured request, not a live bank.
+     * This bounded token scan checks only expected named premises; syntax and mathematical
+     * source correspondence still belong to the engine and its independent verifier.
+     */
+    private fun matchesBindingEvidence(result: MathResult.Exact, snapshot: CalculationSnapshot): Boolean {
+        val supplied = snapshot.bindings ?: return false
+        val evidence = result.metadata.bindingEvidence ?: return false
+        val text = snapshot.rawExpression
+        if (text.length > snapshot.budget.maxInputUnits) return false
+        val expected = HashSet<BindingSlot>()
+        val occurrences = HashSet<SourceSpan>()
+        var position = 0
+        var line = 1
+        var lineStart = 0
+        while (position < text.length) {
+            val ch = text[position]
+            if (ch in 'a'..'z' || ch in 'A'..'Z' || ch == '_') {
+                val start = position
+                while (position < text.length) {
+                    val next = text[position]
+                    if (next !in 'a'..'z' && next !in 'A'..'Z' && next !in '0'..'9' && next != '_') break
+                    position++
+                }
+                if (position - start > 3) return false
+                val slot = BindingSlot.fromSpelling(text.substring(start, position)) ?: return false
+                if (supplied[slot] == null) return false
+                expected.add(slot)
+                occurrences.add(SourceSpan(start, position, line, start - lineStart + 1, snapshot.identity.sourceId))
+            } else {
+                position++
+                if (ch == '\n' || (ch == '\r' && text.getOrNull(position) != '\n')) {
+                    line++
+                    lineStart = position
+                }
+            }
+        }
+        if (expected.isEmpty() || evidence.size != expected.size ||
+            evidence.entries.any { it.slot !in expected || supplied[it.slot] != it }
+        ) return false
+        val record = result.metadata.verification
+        if (record.disposition == VerificationDisposition.NOT_CHECKED) {
+            return record.scope == VerificationScope.NONE
+        }
+        val premiseChecks = record.checks.filter { it.operation == Operation.BOUND_OPERAND }
+        return premiseChecks.size == occurrences.size && premiseChecks.all {
+            it.passed && it.method == VerificationMethod.INDEPENDENT_REIMPLEMENTATION && it.span in occurrences
+        } && premiseChecks.map { it.span }.toSet() == occurrences
     }
 
     private fun mapUndefined(
@@ -662,6 +742,11 @@ object ExactEngineAdapter {
         DiagnosticCode.TRACE_ORIGIN_INVALID -> MessageKey.TRACE_ORIGIN_INVALID
         DiagnosticCode.CANCELLED -> MessageKey.INTERNAL_ERROR
         DiagnosticCode.INTERNAL_ERROR -> MessageKey.INTERNAL_ERROR
+        DiagnosticCode.SEM_UNKNOWN_NAME -> MessageKey.SEM_UNKNOWN_NAME
+        DiagnosticCode.SEM_MISSING_BINDING -> MessageKey.SEM_MISSING_BINDING
+        DiagnosticCode.SEM_BINDING_REFERENCE_REQUIRED -> MessageKey.SEM_BINDING_REFERENCE_REQUIRED
+        DiagnosticCode.TRACE_BINDING_UNAVAILABLE -> MessageKey.TRACE_BINDING_UNAVAILABLE
+        DiagnosticCode.TRACE_BINDING_UNSUPPORTED -> MessageKey.TRACE_BINDING_UNSUPPORTED
     }
 
     private fun validatedSpan(diagnostic: Diagnostic, snapshot: CalculationSnapshot): ValidatedSpan? =

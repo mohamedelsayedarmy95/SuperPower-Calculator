@@ -1,6 +1,10 @@
 package com.superpowercalculator.math.engine.exact
 
 import com.superpowercalculator.math.contracts.ComputationRequest
+import com.superpowercalculator.math.contracts.ExactBinding
+import com.superpowercalculator.math.contracts.ExactBindingSnapshot
+import com.superpowercalculator.math.contracts.ExactRequestProfile
+import com.superpowercalculator.math.contracts.SourceSpan
 import com.superpowercalculator.math.contracts.Diagnostic
 import com.superpowercalculator.math.contracts.DiagnosticCode
 import com.superpowercalculator.math.contracts.InvocationContext
@@ -26,6 +30,9 @@ import com.superpowercalculator.math.contracts.VerificationRequirement
 import com.superpowercalculator.math.contracts.VerificationScope
 import com.superpowercalculator.math.contracts.WorkspaceUnits
 import com.superpowercalculator.math.parser.ExpressionParser
+import com.superpowercalculator.math.parser.Expr
+import com.superpowercalculator.math.parser.UnaryOperator
+import com.superpowercalculator.math.parser.BinaryOperator
 import com.superpowercalculator.math.parser.ParseOutcome
 import java.util.concurrent.Semaphore
 
@@ -88,46 +95,54 @@ class ExactEngine internal constructor(
         }
 
     private fun compute(request: ComputationRequest, context: InvocationContext): MathResult {
-        val parsed = when (val outcome = parser.parse(request.expression, request.sourceId, context)) {
+        val bindings = request.bindings
+        if (bindings != null) chargeBindings(request, bindings, context)
+        val parsed = when (val outcome = parser.parse(request.expression, request.sourceId, context, request.profile)) {
             is ParseOutcome.Parsed -> outcome
             is ParseOutcome.Rejected -> return syntaxResult(outcome.diagnostic, request)
             is ParseOutcome.Stopped -> return stoppedResult(outcome.reason, request)
         }
         val root = parsed.root
-        val evaluation = Evaluator(parsed.nodeCount, context).evaluate(root)
+        val evidence = bindings?.let { referencedBindings(root, it, context) }
+        if (bindings != null && request.trace == TraceMode.REQUIRED) {
+            return rejectedResult(ResultState.UNSUPPORTED, Diagnostic(DiagnosticCode.TRACE_BINDING_UNSUPPORTED, root.extent), request)
+        }
+        val evaluation = Evaluator(parsed.nodeCount, context, bindings).evaluate(root)
         val value = checkNotNull(evaluation.values[root.index]) { "expression has no value" }
 
         val diagnostics = ArrayList<Diagnostic>()
-        val outcome = verify(VerificationInput(request.expression, root, evaluation.values, value), context)
+        val outcome = verify(VerificationInput(request.expression, root, evaluation.values, value, bindings, request.sourceId), context)
         val record = when {
             outcome is VerificationOutcome.Mismatch -> return mismatchResult(outcome, request)
-            outcome is VerificationOutcome.Passed && coversExpression(outcome.checks, parsed.nodeCount) ->
-                VerificationRecord(
+            outcome is VerificationOutcome.Passed &&
+                (if (bindings == null) coversExpression(outcome.checks, parsed.nodeCount)
+                    else coversBoundExpression(outcome.checks, root, parsed.nodeCount, context)) ->
+                verificationRecord(
+                    request,
                     VerificationDisposition.VERIFIED_EXACT,
-                    VerificationScope.FULL_EXPRESSION,
+                    if (bindings == null) VerificationScope.FULL_EXPRESSION else VerificationScope.FULL_EXPRESSION_WITH_BINDINGS,
                     outcome.checks,
-                    VERIFIER_LIMITATIONS,
+                    if (bindings == null) VERIFIER_LIMITATIONS else BOUND_VERIFIER_LIMITATIONS,
                 )
             else -> {
                 if (request.verification == VerificationRequirement.REQUIRED) return uncheckedResult(request)
                 diagnostics.add(Diagnostic(DiagnosticCode.VERIFY_UNAVAILABLE))
-                NOT_CHECKED_IN_FULL
+                if (bindings == null) NOT_CHECKED_IN_FULL else verificationRecord(
+                    request, VerificationDisposition.NOT_CHECKED, VerificationScope.NONE,
+                    limitations = BOUND_UNCHECKED_LIMITATIONS,
+                )
             }
         }
 
         val rendered = Renderer(context).render(value, request.representation, root.extent)
         val verified = record.disposition == VerificationDisposition.VERIFIED_EXACT
-        val trace = trace(request.trace, TraceAssembler(evaluation, verified, context), context)
+        val trace = if (bindings != null && request.trace == TraceMode.OPTIONAL) {
+            Trace.Unavailable(Diagnostic(DiagnosticCode.TRACE_BINDING_UNAVAILABLE))
+        } else trace(request.trace, TraceAssembler(evaluation, verified, context), context)
         if (trace is Trace.Unavailable && request.trace != TraceMode.NONE) diagnostics.add(trace.reason)
         context.checkpoint(Stage.COMPLETION)
 
-        val metadata = ResultMetadata(
-            span = root.extent,
-            budget = request.budget,
-            verification = record,
-            trace = trace,
-            precision = PrecisionInfo(exact = true),
-        )
+        val metadata = metadata(request, root.extent, record, trace, PrecisionInfo(exact = true), evidence)
         return MathResult.Exact(rendered, metadata, diagnostics)
     }
 
@@ -135,7 +150,10 @@ class ExactEngine internal constructor(
         context.checkpoint(Stage.VERIFICATION)
         // The verifier gets its own copy of the values, so it cannot change what is published.
         context.retain(Stage.VERIFICATION, WorkspaceUnits.REFERENCE * input.values.size)
-        return verifier.verify(VerificationInput(input.source, input.root, input.values.copyOf(), input.published), context)
+        return verifier.verify(
+            VerificationInput(input.source, input.root, input.values.copyOf(), input.published, input.bindings, input.sourceId),
+            context,
+        )
     }
 
     /** The source check, one value check per node and the published form, all passed. */
@@ -144,6 +162,139 @@ class ExactEngine internal constructor(
             checks.any { it.operation == Operation.SOURCE_CORRESPONDENCE } &&
             checks.any { it.operation == Operation.CANONICAL_FORM } &&
             checks.count { it.method == VerificationMethod.INDEPENDENT_REIMPLEMENTATION } == nodeCount
+
+    /** Charge the whole immutable environment before reading any supplied premise. */
+    private fun chargeBindings(request: ComputationRequest, bindings: ExactBindingSnapshot, context: InvocationContext) {
+        context.checkpoint(Stage.INPUT)
+        val limit = context.budget.maxInputUnits
+        if (request.expression.length > limit) {
+            context.stop(LimitKind.INPUT_LENGTH, limit.toLong(), request.expression.length.toLong(), Measurement.OBSERVED, Stage.INPUT)
+        }
+        context.retain(Stage.INPUT, 2 * WorkspaceUnits.RECORD + ExactBindingSnapshot.CAPACITY * WorkspaceUnits.REFERENCE)
+        for (entry in bindings.entries) {
+            context.iterate(Stage.INPUT)
+            // For a negative value bitLength can be one below its magnitude; use a conservative
+            // byte-ceiling without allocating an absolute value merely to measure the charge.
+            val numeratorBits = entry.value.numerator.bitLength().toLong() +
+                if (entry.value.numerator.signum() < 0) 1L else 0L
+            val denominatorBits = entry.value.denominator.bitLength().toLong()
+            val origin = entry.origin
+            val units = 4 * WorkspaceUnits.RECORD + WorkspaceUnits.REFERENCE +
+                (numeratorBits + 7L) / 8L + (denominatorBits + 7L) / 8L +
+                WorkspaceUnits.text(origin.sourceId.length) + WorkspaceUnits.text(origin.versions.contract.length) +
+                WorkspaceUnits.text(origin.versions.grammar.length) + WorkspaceUnits.text(origin.versions.engine.length)
+            context.retain(Stage.INPUT, units)
+        }
+    }
+
+    /** Preflight all reference occurrences in source order before any arithmetic can run. */
+    private fun referencedBindings(root: Expr, bindings: ExactBindingSnapshot, context: InvocationContext): ExactBindingSnapshot {
+        context.retain(Stage.EVALUATION, 4 * WorkspaceUnits.RECORD +
+            5L * ExactBindingSnapshot.CAPACITY * WorkspaceUnits.REFERENCE)
+        val used = arrayOfNulls<ExactBinding>(ExactBindingSnapshot.CAPACITY)
+        val pending = ArrayList<Expr>()
+        context.retain(Stage.EVALUATION, WorkspaceUnits.REFERENCE)
+        pending.add(root)
+        val arithmetic = ExactArithmetic(context)
+        while (pending.isNotEmpty()) {
+            context.iterate(Stage.EVALUATION)
+            val node = pending.removeAt(pending.lastIndex)
+            when (node) {
+                is Expr.BindingReference -> {
+                    val entry = bindings[node.slot] ?: throw EvaluationRejected(
+                        ResultState.ERROR, Diagnostic(DiagnosticCode.SEM_MISSING_BINDING, node.span),
+                    )
+                    // Magnitude admission may copy the numerator's sign. A supplied component
+                    // can exceed a lowered bit cap, so size that temporary from the input itself.
+                    val bits = maxOf(entry.value.numerator.bitLength().toLong() + 1L,
+                        entry.value.denominator.bitLength().toLong())
+                    context.reserve(Stage.EVALUATION, WorkspaceUnits.integer(bits) + 1L) {
+                        arithmetic.admit(entry.value)
+                    }
+                    used[node.slot.ordinal] = entry
+                }
+                is Expr.UnaryOp -> {
+                    context.retain(Stage.EVALUATION, WorkspaceUnits.REFERENCE)
+                    pending.add(node.operand)
+                }
+                is Expr.BinaryOp -> {
+                    context.retain(Stage.EVALUATION, 2 * WorkspaceUnits.REFERENCE)
+                    pending.add(node.right)
+                    pending.add(node.left)
+                }
+                is Expr.IntegerLiteral, is Expr.DecimalLiteral -> Unit
+            }
+        }
+        val entries = used.filterNotNull()
+        if (entries.isEmpty()) throw EvaluationRejected(
+            ResultState.ERROR, Diagnostic(DiagnosticCode.SEM_BINDING_REFERENCE_REQUIRED, root.extent),
+        )
+        return ExactBindingSnapshot.of(*entries.toTypedArray())
+    }
+
+    /** A count alone cannot prove coverage: match each exact operation and source occurrence. */
+    private fun coversBoundExpression(
+        checks: List<VerificationCheck>, root: Expr, nodeCount: Int, context: InvocationContext,
+    ): Boolean {
+        if (checks.size != nodeCount + 2) return false
+        context.retain(Stage.VERIFICATION, (nodeCount + 2L) * (2 * WorkspaceUnits.RECORD + 3 * WorkspaceUnits.REFERENCE))
+        val expected = HashSet<VerificationCheck>()
+        expected.add(VerificationCheck(VerificationMethod.STRUCTURAL_CHECK, Operation.SOURCE_CORRESPONDENCE, root.span, true))
+        expected.add(VerificationCheck(VerificationMethod.STRUCTURAL_CHECK, Operation.CANONICAL_FORM, root.span, true))
+        val pending = ArrayList<Expr>()
+        pending.add(root)
+        while (pending.isNotEmpty()) {
+            context.iterate(Stage.VERIFICATION)
+            val node = pending.removeAt(pending.lastIndex)
+            val operation = when (node) {
+                is Expr.IntegerLiteral -> Operation.INTEGER_LITERAL
+                is Expr.DecimalLiteral -> Operation.DECIMAL_LITERAL
+                is Expr.BindingReference -> Operation.BOUND_OPERAND
+                is Expr.UnaryOp -> {
+                    pending.add(node.operand)
+                    if (node.op == UnaryOperator.MINUS) Operation.UNARY_MINUS else Operation.UNARY_PLUS
+                }
+                is Expr.BinaryOp -> {
+                    pending.add(node.right)
+                    pending.add(node.left)
+                    when (node.op) {
+                        BinaryOperator.ADD -> Operation.ADD
+                        BinaryOperator.SUB -> Operation.SUBTRACT
+                        BinaryOperator.MUL -> Operation.MULTIPLY
+                        BinaryOperator.DIV -> Operation.DIVIDE
+                        BinaryOperator.POW -> Operation.POWER
+                    }
+                }
+            }
+            if (!expected.add(VerificationCheck(VerificationMethod.INDEPENDENT_REIMPLEMENTATION, operation, node.span, true))) {
+                return false
+            }
+        }
+        for (check in checks) {
+            context.iterate(Stage.VERIFICATION)
+            if (!expected.remove(check)) return false
+        }
+        return expected.isEmpty()
+    }
+
+    private fun verificationRecord(
+        request: ComputationRequest,
+        disposition: VerificationDisposition,
+        scope: VerificationScope,
+        checks: List<VerificationCheck> = emptyList(),
+        limitations: List<String> = emptyList(),
+    ) = VerificationRecord(disposition, scope, checks, limitations, versions = request.profile.versions)
+
+    private fun metadata(
+        request: ComputationRequest,
+        span: SourceSpan? = null,
+        verification: VerificationRecord = if (request.profile == ExactRequestProfile.LITERAL) VerificationRecord.NOT_CHECKED
+            else verificationRecord(request, VerificationDisposition.NOT_CHECKED, VerificationScope.NONE),
+        trace: Trace = Trace.NOT_REQUESTED,
+        precision: PrecisionInfo? = null,
+        evidence: ExactBindingSnapshot? = null,
+    ) = ResultMetadata(span, request.budget, verification, trace, precision,
+        versions = request.profile.versions, bindingEvidence = evidence)
 
     private fun trace(mode: TraceMode, assembler: TraceAssembler, context: InvocationContext): Trace {
         if (mode == TraceMode.NONE) return Trace.NOT_REQUESTED
@@ -166,7 +317,8 @@ class ExactEngine internal constructor(
 
     private fun syntaxResult(diagnostic: Diagnostic, request: ComputationRequest): MathResult {
         val unsupported = diagnostic.code == DiagnosticCode.SEM_UNKNOWN_FUNCTION ||
-            diagnostic.code == DiagnosticCode.SEM_UNSUPPORTED_OPERATOR
+            diagnostic.code == DiagnosticCode.SEM_UNSUPPORTED_OPERATOR ||
+            diagnostic.code == DiagnosticCode.SEM_UNKNOWN_NAME
         return rejectedResult(if (unsupported) ResultState.UNSUPPORTED else ResultState.ERROR, diagnostic, request)
     }
 
@@ -174,27 +326,28 @@ class ExactEngine internal constructor(
         val failed = outcome.checks.firstOrNull { !it.passed }
         // A tree that is not the written one puts the whole expression in doubt, not one node.
         val scope = if (failed?.operation == Operation.SOURCE_CORRESPONDENCE) {
-            VerificationScope.FULL_EXPRESSION
+            if (request.profile == ExactRequestProfile.BOUND) VerificationScope.FULL_EXPRESSION_WITH_BINDINGS
+            else VerificationScope.FULL_EXPRESSION
         } else {
             VerificationScope.NODE
         }
-        val record = VerificationRecord(VerificationDisposition.FAILED, scope, outcome.checks)
+        val record = verificationRecord(request, VerificationDisposition.FAILED, scope, outcome.checks)
         return MathResult.Error(
             Diagnostic(DiagnosticCode.VERIFY_MISMATCH, failed?.span),
-            ResultMetadata(span = null, budget = request.budget, verification = record),
+            metadata(request, verification = record),
         )
     }
 
     private fun uncheckedResult(request: ComputationRequest): MathResult {
-        val record = VerificationRecord(VerificationDisposition.INCONCLUSIVE, VerificationScope.NONE)
+        val record = verificationRecord(request, VerificationDisposition.INCONCLUSIVE, VerificationScope.NONE)
         return MathResult.Inconclusive(
             Diagnostic(DiagnosticCode.VERIFY_UNAVAILABLE),
-            ResultMetadata(span = null, budget = request.budget, verification = record),
+            metadata(request, verification = record),
         )
     }
 
     private fun rejectedResult(state: ResultState, diagnostic: Diagnostic, request: ComputationRequest): MathResult {
-        val metadata = ResultMetadata(span = null, budget = request.budget)
+        val metadata = metadata(request)
         return when (state) {
             ResultState.UNDEFINED -> MathResult.Undefined(diagnostic, metadata)
             ResultState.UNSUPPORTED -> MathResult.Unsupported(diagnostic, metadata)
@@ -203,7 +356,7 @@ class ExactEngine internal constructor(
     }
 
     private fun stoppedResult(reason: StopReason, request: ComputationRequest): MathResult {
-        val metadata = ResultMetadata(span = null, budget = request.budget)
+        val metadata = metadata(request)
         return when (reason) {
             is StopReason.LimitReached ->
                 MathResult.ResourceLimit(reason.breach, Diagnostic(reason.breach.kind.code), metadata)
@@ -231,6 +384,17 @@ class ExactEngine internal constructor(
             VerificationDisposition.NOT_CHECKED,
             VerificationScope.NONE,
             limitations = listOf("The full expression was not checked."),
+        )
+
+        val BOUND_UNCHECKED_LIMITATIONS = listOf(
+            "The full expression was not checked.",
+            "Captured premises are inputs, not proof of their earlier derivation.",
+        )
+
+        val BOUND_VERIFIER_LIMITATIONS = listOf(
+            "The expression and arithmetic were checked relative to the captured exact premises.",
+            "The earlier derivation and provenance of those premises were not independently proved.",
+            "Both routes rely on the platform's BigInteger arithmetic.",
         )
 
         val VERIFIER_LIMITATIONS = listOf(

@@ -42,7 +42,7 @@ private class Verification(
         }
 
     private fun check(): VerificationOutcome {
-        val discrepancy = SourceCorrespondence(input.source, work).firstDiscrepancy(input.root)
+        val discrepancy = SourceCorrespondence(input.source, work, input.sourceId.takeIf { input.bindings != null }).firstDiscrepancy(input.root)
         record(
             VerificationMethod.STRUCTURAL_CHECK,
             Operation.SOURCE_CORRESPONDENCE,
@@ -86,6 +86,10 @@ private class Verification(
     private fun satisfies(node: Expr, value: Rational): Boolean = when (node) {
         is Expr.IntegerLiteral -> equalsRatio(value, work.fromDigits(node.raw), BigInteger.ONE)
         is Expr.DecimalLiteral -> matchesDecimal(node, value)
+        is Expr.BindingReference -> input.bindings?.get(node.slot)?.value?.let { supplied ->
+            // Check the original premise, not a value returned by the evaluator.
+            equalsRatio(value, supplied.numerator, supplied.denominator)
+        } == true
         is Expr.UnaryOp -> matchesUnary(node.op, valueOf(node.operand), value)
         is Expr.BinaryOp -> matchesBinary(node.op, valueOf(node.left), valueOf(node.right), value)
     }
@@ -146,6 +150,7 @@ private class Verification(
     private fun operationOf(node: Expr): Operation = when (node) {
         is Expr.IntegerLiteral -> Operation.INTEGER_LITERAL
         is Expr.DecimalLiteral -> Operation.DECIMAL_LITERAL
+        is Expr.BindingReference -> Operation.BOUND_OPERAND
         is Expr.UnaryOp -> if (node.op == UnaryOperator.MINUS) Operation.UNARY_MINUS else Operation.UNARY_PLUS
         is Expr.BinaryOp -> when (node.op) {
             BinaryOperator.ADD -> Operation.ADD

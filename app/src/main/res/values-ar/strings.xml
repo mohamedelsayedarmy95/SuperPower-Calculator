@@ -236,4 +236,9 @@
     <string name="calc_show_saved_history">عرض السجل المحفوظ وإعداداته</string>
     <string name="calc_saved_empty">لا توجد عمليات حسابية محفوظة.</string>
     <string name="calc_history_issue">السجل — مشكلة في الحفظ</string>
+    <string name="diag_sem_unknown_name">هذا الاسم غير مدعوم.</string>
+    <string name="diag_sem_missing_binding">لم تُعيَّن قيمة لهذا الاسم.</string>
+    <string name="diag_sem_binding_reference_required">تتطلب هذه العملية قيمة ذات اسم.</string>
+    <string name="diag_trace_binding_unavailable">خطوات الحل للقيم ذات الأسماء غير متاحة بعد.</string>
+    <string name="diag_trace_binding_unsupported">خطوات الحل المطلوبة للقيم ذات الأسماء غير مدعومة بعد.</string>
 </resources>

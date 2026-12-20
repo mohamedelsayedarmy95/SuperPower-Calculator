@@ -50,6 +50,11 @@ object CalculatorUiText {
         MessageKey.TRACE_ORIGIN_INVALID -> R.string.diag_trace_origin_invalid
         MessageKey.INTERNAL_ERROR -> R.string.diag_internal_error
         MessageKey.UNAVAILABLE_RESULT_TYPE -> R.string.diag_unavailable_result_type
+        MessageKey.SEM_UNKNOWN_NAME -> R.string.diag_sem_unknown_name
+        MessageKey.SEM_MISSING_BINDING -> R.string.diag_sem_missing_binding
+        MessageKey.SEM_BINDING_REFERENCE_REQUIRED -> R.string.diag_sem_binding_reference_required
+        MessageKey.TRACE_BINDING_UNAVAILABLE -> R.string.diag_trace_binding_unavailable
+        MessageKey.TRACE_BINDING_UNSUPPORTED -> R.string.diag_trace_binding_unsupported
     }
 
     @StringRes

@@ -1,5 +1,6 @@
 package com.superpowercalculator.math.engine.exact
 
+import com.superpowercalculator.math.contracts.ExactBindingSnapshot
 import com.superpowercalculator.math.contracts.InvocationContext
 import com.superpowercalculator.math.contracts.Rational
 import com.superpowercalculator.math.contracts.VerificationCheck
@@ -14,6 +15,8 @@ internal class VerificationInput(
     val root: Expr,
     val values: Array<Rational?>,
     val published: Rational,
+    val bindings: ExactBindingSnapshot? = null,
+    val sourceId: String = root.span.sourceId,
 )
 
 /** A verifier can only agree, disagree or give up. It has no way to supply a value. */
