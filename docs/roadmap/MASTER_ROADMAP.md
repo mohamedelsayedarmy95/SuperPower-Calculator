@@ -158,7 +158,7 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 
 ## 5. Immediate Next Step
 
-P04 direct engineering remains on private `engineering/p04-direct-batch-01`, accepted main unchanged. [Batch 03](../reports/CAL-P04-DIRECT-BATCH-03-LOCAL-QUALIFICATION.md) independent DeepSeek 983 host-JVM cases/lint PASS at `3a2dd75d79c3915a7b3027f44b6e5d68be2013c3` / `4cde111718b4bd6f753147d1e3ba82347bcc6f26`; Muse H02/H03 focused source PASS. Android IO/device NOT RUN. Next bounded structured exact operand reuse contract design/review before separately authorized Ans/memory/variables implementation; then editable history and Arabic-Indic mapping. Full P04 and P05–P16 preserved/gated. P04 integrated smoke only after fresh qualified artifact and separate authorization; P13/P14 mandatory. No promotion/release claim.
+P04 direct engineering remains on private `engineering/p04-direct-batch-01`, accepted main unchanged. Batch 03 independent DeepSeek 983 host-JVM cases/lint PASS at `3a2dd75d79c3915a7b3027f44b6e5d68be2013c3`, Muse H02/H03 focused source PASS. [06A structured exact operand contract](../mathematics/P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md) and ADR-0023 PROPOSED, design-only. Next independent contract review and Director ratification before separately authorized 06B engine implementation, then Ans/memory/variables, editable history and Arabic-Indic mapping. No fake controls, display-text reentry or untrusted stored operands. Actual Android IO/device NOT RUN, integrated P04 smoke only after fresh qualified artifact/separate authorization; P13/P14 mandatory. P04 PARTIAL; P05–P16 preserved/gated. No promotion/release claim.
 
 ### Director scheduling decision — 2026-12-20
 

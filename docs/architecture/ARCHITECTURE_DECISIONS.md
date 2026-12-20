@@ -260,6 +260,16 @@ This register records foundation, governance, and P02 Android foundation decisio
 
 ---
 
+## ADR-0023 — Structured Exact Operand Reuse (P04)
+
+- **Status:** PROPOSED (06A design-only). Independent review and Director ratification required; no source/API/grammar mutation authorized by this record.
+- **Context:** Existing P03 source correspondence, verifier, literal limits, five-field identity and schema-1 history reject names and cannot safely reparse long displayed values. Global CURRENT version change would block existing saved literal records.
+- **Proposed decision:** Separate bound profile/version tuple; fixed typed Ans/Mem/A–Z slots; immutable captured exact Rational premises with bounded provenance; reference AST leaf resolved from snapshot, independently matched to source and independently checked relative to captured input; version-specific verification scope/labels, existing budgets and single engine. Literal P03 and schema 1 remain valid. Explicit trace availability, session-only bound-history disclosure and separately gated durable schema 2; no historical value promoted to live authority. See [06A contract](../mathematics/P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md) for full semantics and falsification matrix.
+- **Alternatives rejected:** formatted-string substitution, hidden expansion, caller-provided AST, second engine/app arithmetic, global version bump with incompatible history, transitive checked claims, unbounded origin graph.
+- **Consequences:** 06B engine contract before 06C Ans and 06D memory/variables. Independent review and guarded local qualification at coherent source boundary; actual device and durable bound-history gates separate. No new dependencies or module, no UI exposure before qualified engine. P04 PARTIAL, release NO-GO.
+
+---
+
 ## Open Architectural Questions (Unresolved)
 
 1. **Exact value architecture:** RESOLVED for exact rationals in P03 (ADR-0020: a small `Rational` over JDK `BigInteger`). Approximate/big-decimal numerics and any library for them remain open; target-device performance is still unmeasured.
