@@ -273,6 +273,8 @@ Each diagnostic has a stable code, severity, optional span, and localization arg
 
 ---
 
+06B bound-profile additions (candidate, NOT RUN): `SEM_UNKNOWN_NAME` → `UNKNOWN_IDENTIFIER` (UNSUPPORTED); `SEM_MISSING_BINDING` → `MISSING_BINDING` (ERROR); `SEM_BINDING_REFERENCE_REQUIRED` → `SYNTAX_UNEXPECTED_TOKEN` (ERROR); `TRACE_BINDING_UNAVAILABLE` → `TRACE` (optional trace unavailable); `TRACE_BINDING_UNSUPPORTED` → `OPERATION_UNSUPPORTED` (required trace UNSUPPORTED). Existing literal taxonomy unchanged. Full scope in [P04 structured contract](P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md).
+
 ## 9. Persistence/Replay Boundary Relevant to Engines
 
 - Engines are pure with respect to external I/O; they do not read/write storage, network, clipboard, or Android context.
@@ -454,3 +456,9 @@ Integer literals are operands, not steps. An operand reference is either null fo
 ### 12.8 Display and re-entry
 
 Fraction text is computed lazily and should be requested off the Android main thread. Input limits are stricter than output limits. A canonical signed fraction can be up to 4936 UTF-16 units, against 4096 input units and 1024 digits per literal. Finite exact decimals can also exceed the literal digit cap. The typed value is authoritative. Preserve and display it without truncating or auto-inserting its formatted text. User-pasted text goes through the grammar and input limits. A structured Ans/re-entry mechanism requires its own reviewed contract. See the [pre-P04 regression evidence](../reports/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT-REPORT.md).
+
+## 13. P04 bound exact profile — 06B source candidate
+
+06B source candidate `034088caf5be7ba05cb037bc383f5830380119d8` / `dd4d7f6732deabbae6c0071ac2726efa599bcd98`; three linear source commits over `5feb43a425ec8af6aa2fe790d05877318b24a943`. 25 source/test/resource paths changed, six new files, no removals. 44 new JUnit methods (12 contracts,6 parser,20 exact engine,6 app), 50 additional runner cases conditional on both app variants, 1033 total expected, **NOT RUN**. Prior actual 983-case evidence remains at 3a2dd75d79c3915a7b3027f44b6e5d68be2013c3 only. No production bound dispatch, Ans/Mem/variable controls, session bank, history/schema mutation, Gradle, CI, APK, device, new dependency or promotion.
+
+The literal entry point remains P03-CONTRACT-4/P03-EBNF-1/P03-EXACT-4 and schema-1 history identity. Explicit `ExactRequestProfile.BOUND` selects P04-CONTRACT-1/P04-EBNF-1/P04-EXACT-1 with immutable `ExactBindingSnapshot`; bound grammar adds typed NAME atoms Ans, Mem, A–Z only. Known absent binding and numeric-only bound request fail explicitly. Same ExactEngine, existing budgets, separate all-slot input workspace charge, one operation per binding occurrence and preflight magnitude checks. Independent source walker checks maximal raw spelling, slot, source span/grouping/precedence, and verifier compares each leaf against captured premise, then existing equations; full bound coverage uses exact check identities, not only count. Checked scope FULL_EXPRESSION_WITH_BINDINGS describes current arithmetic relative to given inputs, not transitive proof of prior provenance. No display-string reentry. Success carries referenced binding evidence only; non-value result has no premise evidence. Bound trace NONE, OPTIONAL explicit unavailable, REQUIRED unsupported. Literal trace remains unchanged. Application adapter supports injected bound snapshots with exact premise/evidence matching and localized diagnostics, but production session still constructs literal requests. See [contract](P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md) §§9–11 and [06B report](../reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-06B-REPORT.md). Independent source and local qualification required before use.
