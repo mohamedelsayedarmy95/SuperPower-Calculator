@@ -256,6 +256,10 @@ This register records foundation, governance, and P02 Android foundation decisio
 
 ---
 
+**Batch 03 evidence update:** Muse focused source PASS; DeepSeek independent host-JVM/lint PASS (983 cases) at `3a2dd75d79c3915a7b3027f44b6e5d68be2013c3` / `4cde111718b4bd6f753147d1e3ba82347bcc6f26`. See [Batch 03](../reports/CAL-P04-DIRECT-BATCH-03-LOCAL-QUALIFICATION.md). Android IO/lifecycle/device pending; ADR-0022 remains PROPOSED pending required ratification and runtime gates.
+
+---
+
 ## Open Architectural Questions (Unresolved)
 
 1. **Exact value architecture:** RESOLVED for exact rationals in P03 (ADR-0020: a small `Rational` over JDK `BigInteger`). Approximate/big-decimal numerics and any library for them remain open; target-device performance is still unmeasured.

@@ -558,7 +558,7 @@ All entries below are **PLANNED** roadmap capabilities or **UNSUPPORTED** in eve
 | F-103 | Arbitrary-precision arithmetic & precision controls | PLANNED | P03/P05 | No High-precision library selected/licensed yet |
 | F-104 | Scientific functions complete (inverse/hyperbolic, RAD/GRAD control, domain/branch semantics) | PLANNED | P04–P05 | Legacy partial and inaccurate at special angles |
 | F-105 | Complex numbers | PLANNED | P05 | None exists |
-| F-106 | Variables, reuse, undo/redo, editable history | PARTIAL | P04 | Candidate only: undo/redo and typed session history host-JVM PASS; optional saved-history integration SOURCE_IMPLEMENTED, NOT RUN. Structured reuse/variables and full editable-history scope remain open; no main promotion. |
+| F-106 | Variables, reuse, undo/redo, editable history | PARTIAL | P04 | Candidate only: undo/redo and typed session history host-JVM PASS; optional saved-history integration host-JVM/lint PASS (983), device pending. Structured reuse/variables and full editable-history scope remain open; no main promotion. |
 | F-107 | Equation solving (single/multiple/systems), inequalities | PLANNED | P06 | None exists; failure must return INCONCLUSIVE not NO_SOLUTION |
 | F-108 | Symbolic algebra: simplify, expand, factor, polynomials, manipulation | PLANNED | P06 | None exists; engine/license decision pending |
 | F-109 | Calculus: derivatives, integrals, limits, series, supported ODEs | PLANNED | P06 | None exists; non-elementary handling required |
@@ -616,13 +616,13 @@ All entries below are **PLANNED only** (docs/architecture/roadmap), **not implem
 
 ### 4.2 P04 native candidate checkpoint (not a legacy status or main promotion)
 
-Source `ca8b971c62f4f3d15362b3376e98cba930c5381e` / `7c441513a622cfb077fdcb82db7b3f3b6f97d21e`, [05 report](../reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-05-REPORT.md). Prior 937-case DeepSeek evidence applies to 087f3545ac3cd20250cfe10cbb640cef3cb9b5ca only.
+Source `ca8b971c62f4f3d15362b3376e98cba930c5381e` / `7c441513a622cfb077fdcb82db7b3f3b6f97d21e`, [05 report](../reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-05-REPORT.md). Prior 937-case evidence historical; [Batch 03](../reports/CAL-P04-DIRECT-BATCH-03-LOCAL-QUALIFICATION.md) 983 host-JVM cases at `3a2dd75d79c3915a7b3027f44b6e5d68be2013c3` only.
 
 | Native capability | Status | Evidence boundary |
 |---|---|---|
 | Undo/redo and session history | PARTIAL | Earlier host-JVM PASS, device controls and current integration not qualified. |
 | Codec and pure store | PARTIAL | Earlier host-JVM PASS, Android storage runtime and 05 regression pending. |
-| Optional saved history load/save/clear/disable | SOURCE_IMPLEMENTED | 05-FINAL correction for H02/H03 authored; 23 added methods NOT RUN, independent/local/device restart/IO/UX pending. |
+| Optional saved history load/save/clear/disable | PARTIAL | Muse source PASS; DeepSeek batch 03 983 host-JVM/lint PASS; Android restart/IO/UX pending. |
 | Structured Ans/memory/variables, full editable-history scope | PLANNED | Separate mathematical contract required. |
 | Arabic-Indic input F-141 | PLANNED | Raw offset/source correspondence review required. |
 
