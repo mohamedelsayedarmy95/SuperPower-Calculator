@@ -22,8 +22,14 @@ class HistoryPersistenceControllerTest {
     private class ManualWorker : CalculationDispatcher {
         val tasks = ArrayDeque<Runnable>()
         var admit = true
+        var submitFailure: Throwable? = null
+        var enqueueBeforeFailure = false
         var running = false
         override fun submit(task: Runnable): Boolean {
+            submitFailure?.let { failure ->
+                if (enqueueBeforeFailure) tasks.addLast(task)
+                throw failure
+            }
             if (!admit) return false
             tasks.addLast(task)
             return true
@@ -35,9 +41,21 @@ class HistoryPersistenceControllerTest {
         override fun shutdown() = Unit
     }
 
-    private class ManualMain : MainThreadPoster {
+    private class ManualMain : HistoryCompletionDelivery {
         val tasks = ArrayDeque<Runnable>()
-        override fun post(action: Runnable) { tasks.addLast(action) }
+        var postAdmit = true
+        var scheduleAdmit = true
+        override fun post(action: Runnable): Boolean {
+            if (!postAdmit) return false
+            tasks.addFirst(action)
+            return true
+        }
+        override fun schedule(action: Runnable): Boolean {
+            if (!scheduleAdmit) return false
+            tasks.addLast(action)
+            return true
+        }
+        override fun cancel(action: Runnable) { tasks.removeAll { it === action } }
         fun runNext() = tasks.removeFirst().run()
     }
 
@@ -70,14 +88,16 @@ class HistoryPersistenceControllerTest {
         val main = ManualMain()
         private var nextId = 1000L
         var factoryCalls = 0
+        var factoryFailure: Throwable? = null
         val owner = HistoryPersistenceController(
             storeFactory = {
                 assertTrue(worker.running)
                 factoryCalls++
+                factoryFailure?.let { throw it }
                 HistoryStore(file)
             },
             dispatcher = worker,
-            mainPoster = main,
+            delivery = main,
             newId = newId ?: { UUID(9L, nextId++) },
         )
         init { file.checkWorker = { assertTrue(worker.running) } }
@@ -401,5 +421,141 @@ class HistoryPersistenceControllerTest {
         worker.runNext()
         assertTrue(f.worker.tasks.isEmpty())
         assertTrue(f.stored().isEmpty())
+    }
+
+    @Test
+    fun checkedWorkerFailureSettlesAndAllowsExplicitReload() {
+        val f = Fixture()
+        f.factoryFailure = java.security.NoSuchAlgorithmException("synthetic")
+        f.owner.start()
+        f.step()
+        assertTrue(f.owner.ui.operationFailed)
+        assertNull(f.owner.ui.work)
+        assertNull(f.owner.admissionPermit())
+        assertTrue(f.owner.ui.canReload)
+        f.factoryFailure = null
+        f.action(HistoryPersistenceAction.RELOAD)
+        f.drain()
+        assertEquals(HistoryPersistenceMode.DISABLED, f.owner.ui.mode)
+        assertFalse(f.owner.ui.operationFailed)
+    }
+
+    @Test
+    fun nonfatalErrorDuringSaveRevokesAdmissionAndDropsPendingWork() {
+        val f = Fixture(newId = { throw AssertionError("synthetic") })
+        f.enable()
+        val permit = requireNotNull(f.owner.admissionPermit())
+        f.owner.accept(permit, entry(1))
+        f.owner.accept(permit, entry(2))
+        f.step()
+        assertTrue(f.owner.ui.operationFailed)
+        assertNull(f.owner.ui.work)
+        assertNull(f.owner.admissionPermit())
+        assertTrue(f.owner.ui.canReload)
+        assertTrue(f.worker.tasks.isEmpty())
+        assertTrue(f.stored().isEmpty())
+        f.action(HistoryPersistenceAction.RELOAD)
+        f.drain()
+        assertFalse(f.owner.ui.operationFailed)
+        f.owner.accept(permit, entry(3))
+        assertTrue(f.worker.tasks.isEmpty())
+    }
+
+    @Test
+    fun submitExceptionSettlesAndLateQueuedTaskCannotTouchStore() {
+        val f = Fixture()
+        f.worker.submitFailure = IllegalStateException("synthetic")
+        f.worker.enqueueBeforeFailure = true
+        f.owner.start()
+        assertTrue(f.owner.ui.operationFailed)
+        assertNull(f.owner.ui.work)
+        assertTrue(f.owner.ui.canReload)
+        f.worker.runNext()
+        assertEquals(0, f.factoryCalls)
+        assertTrue(f.main.tasks.isEmpty())
+        f.worker.submitFailure = null
+        f.action(HistoryPersistenceAction.RELOAD)
+        f.drain()
+        assertEquals(HistoryPersistenceMode.DISABLED, f.owner.ui.mode)
+    }
+
+    @Test
+    fun rejectedWorkerPostStillSettlesThroughPrearmedObserver() {
+        val f = Fixture()
+        f.main.postAdmit = false
+        f.owner.start()
+        // Observer can run before IO; it remains bounded to one delayed callback.
+        f.main.runNext()
+        assertEquals(1, f.main.tasks.size)
+        f.step()
+        assertNull(f.owner.ui.work)
+        assertFalse(f.owner.ui.operationFailed)
+        assertEquals(HistoryPersistenceMode.DISABLED, f.owner.ui.mode)
+        assertTrue(f.main.tasks.isEmpty())
+    }
+
+    @Test
+    fun rejectedInitialObserverPreventsAnyDiskWork() {
+        val f = Fixture()
+        f.main.scheduleAdmit = false
+        f.owner.start()
+        assertTrue(f.owner.ui.operationFailed)
+        assertTrue(f.owner.ui.canReload)
+        assertNull(f.owner.ui.work)
+        assertTrue(f.worker.tasks.isEmpty())
+        assertEquals(0, f.factoryCalls)
+        f.main.scheduleAdmit = true
+        f.action(HistoryPersistenceAction.RELOAD)
+        f.drain()
+        assertEquals(HistoryPersistenceMode.DISABLED, f.owner.ui.mode)
+    }
+
+    @Test
+    fun losingBothDeliveryRoutesNeverReleasesRunningStoreAndLaterEntrySettlesFailure() {
+        val f = Fixture()
+        f.enable()
+        val permit = requireNotNull(f.owner.admissionPermit())
+        f.owner.accept(permit, entry(1))
+        f.main.scheduleAdmit = false
+        f.main.postAdmit = false
+        f.main.runNext()
+        assertTrue(f.owner.ui.operationFailed)
+        assertEquals(HistoryPersistenceWork.SAVE, f.owner.ui.work)
+        assertNull(f.owner.admissionPermit())
+        f.action(HistoryPersistenceAction.RELOAD)
+        assertEquals(1, f.worker.tasks.size)
+        f.worker.runNext()
+        assertTrue(f.main.tasks.isEmpty())
+        assertNull(f.owner.admissionPermit()) // main-thread reentry settles, never trusts uncertain state
+        assertNull(f.owner.ui.work)
+        assertTrue(f.owner.ui.canReload)
+        f.main.scheduleAdmit = true
+        f.main.postAdmit = true
+        f.action(HistoryPersistenceAction.RELOAD)
+        f.drain()
+        assertFalse(f.owner.ui.operationFailed)
+        assertEquals("1+1", f.stored().single().expression)
+    }
+
+    @Test
+    fun refreshAtRetentionBoundaryKeepsOriginalUuidAcrossEntirePendingBatch() {
+        val f = Fixture()
+        f.enable()
+        val permit = requireNotNull(f.owner.admissionPermit())
+        for (id in 1L..100L) f.owner.accept(permit, entry(id))
+        f.drain()
+        val originalId = f.stored().last().id
+        assertEquals("1+1", f.stored().last().expression)
+        f.owner.accept(permit, entry(100, revision = 101))
+        f.owner.accept(permit, entry(101))
+        f.owner.accept(permit, entry(1, revision = 102))
+        f.drain()
+        val records = f.stored()
+        assertEquals(100, records.size)
+        assertEquals("1+1", records.first().expression)
+        assertEquals(originalId, records.first().id)
+        assertEquals("101+1", records[1].expression)
+        assertFalse(records.any { it.expression == "2+1" })
+        assertEquals(100, records.map { it.id }.toSet().size)
     }
 }

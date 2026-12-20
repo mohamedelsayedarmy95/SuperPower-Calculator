@@ -24,7 +24,11 @@ internal object AndroidHistoryOwner {
         val result = HistoryPersistenceController(
             storeFactory = { HistoryStore(AndroidHistoryFile(app)) },
             dispatcher = SingleHistoryIoExecutor(),
-            mainPoster = MainThreadPoster { handler.post(it) },
+            delivery = object : HistoryCompletionDelivery {
+                override fun post(action: Runnable): Boolean = handler.post(action)
+                override fun schedule(action: Runnable): Boolean = handler.postDelayed(action, 32L)
+                override fun cancel(action: Runnable) = handler.removeCallbacks(action)
+            },
         )
         controller = result
         result.start()
