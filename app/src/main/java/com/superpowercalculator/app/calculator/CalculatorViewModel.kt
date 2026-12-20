@@ -45,6 +45,10 @@ class CalculatorViewModel : ViewModel() {
 
     fun onClear() = controller.onClear()
 
+    fun onUndo() = controller.onUndo()
+
+    fun onRedo() = controller.onRedo()
+
     fun onCalculate() = controller.onCalculate()
 
     fun onRequestRepresentation(representation: com.superpowercalculator.math.contracts.ExactRepresentation) =

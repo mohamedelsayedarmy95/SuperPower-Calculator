@@ -51,6 +51,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -121,6 +122,8 @@ fun CalculatorRoute(
     onKeypadPress: (KeypadKey) -> Unit,
     onExternalTextChange: (EditorInput) -> Unit,
     onClear: () -> Unit,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
     onCalculate: () -> Unit,
     onCancel: () -> Unit,
     onRequestRepresentation: (ExactRepresentation) -> Unit,
@@ -188,6 +191,8 @@ fun CalculatorRoute(
                     onKeypadPress = onKeypadPress,
                     onExternalTextChange = onExternalTextChange,
                     onClear = onClear,
+                    onUndo = onUndo,
+                    onRedo = onRedo,
                     onCalculate = onCalculate,
                     onCancel = onCancel,
                     onRequestRepresentation = onRequestRepresentation,
@@ -297,6 +302,8 @@ private fun CalculatorWorkspace(
     onKeypadPress: (KeypadKey) -> Unit,
     onExternalTextChange: (EditorInput) -> Unit,
     onClear: () -> Unit,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
     onCalculate: () -> Unit,
     onCancel: () -> Unit,
     onRequestRepresentation: (ExactRepresentation) -> Unit,
@@ -397,6 +404,8 @@ private fun CalculatorWorkspace(
                                 limitDetailsOpenerFocusRequester = limitDetailsOpenerFocusRequester,
                                 onExternalTextChange = onExternalTextChange,
                                 onClear = onClear,
+                                onUndo = onUndo,
+                                onRedo = onRedo,
                                 onCalculate = onCalculate,
                                 onRequestRepresentation = onRequestRepresentation,
                                 onRequireCheck = onRequireCheck,
@@ -431,6 +440,8 @@ private fun CalculatorWorkspace(
                         limitDetailsOpenerFocusRequester = limitDetailsOpenerFocusRequester,
                         onExternalTextChange = onExternalTextChange,
                         onClear = onClear,
+                        onUndo = onUndo,
+                        onRedo = onRedo,
                         onCalculate = onCalculate,
                         onRequestRepresentation = onRequestRepresentation,
                         onRequireCheck = onRequireCheck,
@@ -521,6 +532,8 @@ private fun ReadoutPane(
     limitDetailsOpenerFocusRequester: FocusRequester,
     onExternalTextChange: (EditorInput) -> Unit,
     onClear: () -> Unit,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
     onCalculate: () -> Unit,
     onRequestRepresentation: (ExactRepresentation) -> Unit,
     onRequireCheck: () -> Unit,
@@ -535,6 +548,8 @@ private fun ReadoutPane(
         editorFocusRequester = editorFocusRequester,
         onExternalTextChange = onExternalTextChange,
         onClear = onClear,
+        onUndo = onUndo,
+        onRedo = onRedo,
         onCalculate = onCalculate,
     )
 
@@ -635,6 +650,8 @@ private fun ExpressionEditorSection(
     editorFocusRequester: FocusRequester,
     onExternalTextChange: (EditorInput) -> Unit,
     onClear: () -> Unit,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
     onCalculate: () -> Unit,
 ) {
     val colors = InstrumentTheme.colors
@@ -721,6 +738,41 @@ private fun ExpressionEditorSection(
             }
         }
 
+        // Use the same responsive policy as the existing editor header. These actions
+        // are real reducer commands; disabled states are derived from the bounded journal.
+        if (stackHeader) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                InstrumentTextAction(
+                    label = stringResource(R.string.calc_undo_edit),
+                    enabled = state.canUndo,
+                    onClick = onUndo,
+                )
+                InstrumentTextAction(
+                    label = stringResource(R.string.calc_redo_edit),
+                    enabled = state.canRedo,
+                    onClick = onRedo,
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(InstrumentMetrics.space8),
+            ) {
+                InstrumentTextAction(
+                    label = stringResource(R.string.calc_undo_edit),
+                    enabled = state.canUndo,
+                    onClick = onUndo,
+                    modifier = Modifier.weight(1f),
+                )
+                InstrumentTextAction(
+                    label = stringResource(R.string.calc_redo_edit),
+                    enabled = state.canRedo,
+                    onClick = onRedo,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
         val borderColor = if (diagnosticSpan != null) colors.errorInk else colors.line
         InstrumentSurfaceCard(
             modifier = Modifier.fillMaxWidth(),
@@ -748,7 +800,21 @@ private fun ExpressionEditorSection(
                         .defaultMinSize(minHeight = InstrumentMetrics.editorMinHeight)
                         .focusRequester(editorFocusRequester)
                         .onPreviewKeyEvent { keyEvent ->
-                            if (keyEvent.type == KeyEventType.KeyDown && !keyEvent.isShiftPressed) {
+                            if (keyEvent.type != KeyEventType.KeyDown) {
+                                false
+                            } else if (keyEvent.isCtrlPressed) {
+                                when (keyEvent.key) {
+                                    Key.Z -> {
+                                        if (keyEvent.isShiftPressed) onRedo() else onUndo()
+                                        true
+                                    }
+                                    Key.Y -> {
+                                        onRedo()
+                                        true
+                                    }
+                                    else -> false
+                                }
+                            } else if (!keyEvent.isShiftPressed) {
                                 when (keyEvent.key) {
                                     Key.Enter, Key.NumPadEnter, Key.Equals -> {
                                         onCalculate()

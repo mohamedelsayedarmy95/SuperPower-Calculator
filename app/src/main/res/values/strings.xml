@@ -181,4 +181,6 @@
     <!-- Announcements -->
     <string name="announce_exact_checked">Exact result ready, independently checked.</string>
     <string name="announce_exact_unchecked">Exact result ready, not checked.</string>
+    <string name="calc_undo_edit">Undo</string>
+    <string name="calc_redo_edit">Redo</string>
 </resources>

@@ -34,6 +34,8 @@ class MainActivity : ComponentActivity() {
                     onKeypadPress = viewModel::onKeypadPress,
                     onExternalTextChange = viewModel::onExternalTextChange,
                     onClear = viewModel::onClear,
+                    onUndo = viewModel::onUndo,
+                    onRedo = viewModel::onRedo,
                     onCalculate = viewModel::onCalculate,
                     onCancel = viewModel::onCancel,
                     onRequestRepresentation = viewModel::onRequestRepresentation,

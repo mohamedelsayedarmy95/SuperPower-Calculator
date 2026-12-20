@@ -197,4 +197,6 @@
     <!-- Announcements -->
     <string name="announce_exact_checked">النتيجة الدقيقة جاهزة، تم التحقق المستقل.</string>
     <string name="announce_exact_unchecked">النتيجة الدقيقة جاهزة، لم يُتحقَّق من النتيجة.</string>
+    <string name="calc_undo_edit">تراجع</string>
+    <string name="calc_redo_edit">إعادة</string>
 </resources>

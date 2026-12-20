@@ -174,6 +174,8 @@ data class CalculationUiState(
     // An IME callback may update only the editor binding that produced it.
     val editorInputEpoch: Long = 0L,
     val editorComposition: EditorComposition? = null,
+    val canUndo: Boolean = false,
+    val canRedo: Boolean = false,
     val outcome: CalculationOutcome = CalculationOutcome.Empty,
     val editorNotice: EditorNotice? = null,
     val clipboardFeedback: ClipboardFeedback? = null,
@@ -211,6 +213,7 @@ class CalculationSessionController(
 ) {
     private var state: CalculationUiState = CalculationUiState(sessionId = sessionId)
     private var intent = CalculationIntent()
+    private val editJournal = DraftEditJournal()
     private var nextRequestId: Long = 1L
     private var nextEventId: Long = 1L
     private var activeToken: AtomicCancellationToken? = null
@@ -266,6 +269,7 @@ class CalculationSessionController(
 
     fun onClear() {
         if (disposed) return
+        editJournal.recordChange(state.draft, ExpressionDraft())
         retireInFlight("clear")
         intent = CalculationIntent()
         val nextRevision = state.revision + 1L
@@ -286,6 +290,19 @@ class CalculationSessionController(
                 },
             ),
         )
+    }
+
+    /** Undo and redo restore editor snapshots, never previous calculation authority. */
+    fun onUndo() {
+        if (disposed) return
+        val target = editJournal.undo(state.draft) ?: return
+        restoreEditedDraft(target, state.editorInputEpoch + 1L, null)
+    }
+
+    fun onRedo() {
+        if (disposed) return
+        val target = editJournal.redo(state.draft) ?: return
+        restoreEditedDraft(target, state.editorInputEpoch + 1L, null)
     }
 
     /**
@@ -498,6 +515,7 @@ class CalculationSessionController(
         disposed = true
         retireInFlight("session_dispose")
         dispatcher.shutdown()
+        editJournal.clear()
         listeners.clear()
     }
 
@@ -538,34 +556,36 @@ class CalculationSessionController(
                     if (next != state) publish(next)
                     return
                 }
-                retireInFlight("edit")
-                intent = CalculationIntent()
-                val nextRevision = state.revision + 1L
-                val nextOutcome = if (outcome.draft.isEmpty) {
-                    CalculationOutcome.Empty
-                } else {
-                    CalculationOutcome.Editing
-                }
-                val nextOverlay = if (state.activeOverlay == ContextualView.INPUT_RULES) {
+                editJournal.recordChange(state.draft, outcome.draft)
+                restoreEditedDraft(outcome.draft, inputEpoch, composition)
+            }
+        }
+    }
+
+    private fun restoreEditedDraft(
+        draft: ExpressionDraft,
+        inputEpoch: Long,
+        composition: EditorComposition?,
+    ) {
+        retireInFlight("edit")
+        intent = CalculationIntent()
+        publish(
+            state.copy(
+                revision = state.revision + 1L,
+                draft = draft,
+                editorInputEpoch = inputEpoch,
+                editorComposition = composition,
+                outcome = if (draft.isEmpty) CalculationOutcome.Empty else CalculationOutcome.Editing,
+                announcement = null,
+                editorNotice = null,
+                clipboardFeedback = null,
+                activeOverlay = if (state.activeOverlay == ContextualView.INPUT_RULES) {
                     ContextualView.INPUT_RULES
                 } else {
                     ContextualView.NONE
-                }
-                publish(
-                    state.copy(
-                        revision = nextRevision,
-                        draft = outcome.draft,
-                        editorInputEpoch = inputEpoch,
-                        editorComposition = composition,
-                        outcome = nextOutcome,
-                        announcement = null,
-                        editorNotice = null,
-                        clipboardFeedback = null,
-                        activeOverlay = nextOverlay,
-                    ),
-                )
-            }
-        }
+                },
+            ),
+        )
     }
 
     private fun dispatchEvaluation(
@@ -714,9 +734,10 @@ class CalculationSessionController(
     }
 
     private fun publish(next: CalculationUiState) {
-        state = next
+        val published = next.copy(canUndo = editJournal.canUndo, canRedo = editJournal.canRedo)
+        state = published
         for (listener in listeners.toList()) {
-            listener(next)
+            listener(published)
         }
     }
 

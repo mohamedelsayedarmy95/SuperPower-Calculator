@@ -538,4 +538,106 @@ class CalculationSessionTest {
         assertEquals(EditRejectionReason.DISALLOWED_CONTROL_OR_BIDI, controller.currentState.editorNotice?.reason)
         assertEquals(accepted, controller.currentState.outcome)
     }
+
+    @Test
+    fun undoRedoRestoresRawTextAndSelectionButNeverRestoresOldResultAuthority() {
+        val controller = CalculationSessionController(
+            dispatcher = ImmediateDispatcher(),
+            mainPoster = immediateMain,
+        )
+        assertFalse(controller.currentState.canUndo)
+        assertFalse(controller.currentState.canRedo)
+        controller.onInsertText("2+3")
+        controller.onCalculate()
+        assertEquals("5", controller.currentCopyPayload())
+        controller.onExternalTextChange("2+3", 2, 3)
+        controller.onKeypadPress(KeypadKey.FOUR)
+        assertEquals("2+4", controller.currentState.draft.text)
+        val editedRevision = controller.currentState.revision
+        controller.onUndo()
+        assertEquals(ExpressionDraft("2+3", 2, 3), controller.currentState.draft)
+        assertEquals(editedRevision + 1, controller.currentState.revision)
+        assertEquals(CalculationOutcome.Editing, controller.currentState.outcome)
+        assertNull(controller.currentCopyPayload())
+        assertTrue(controller.currentState.canRedo)
+        controller.onRedo()
+        assertEquals(ExpressionDraft("2+4", 3, 3), controller.currentState.draft)
+        assertFalse(controller.currentState.canRedo)
+        controller.onCalculate()
+        assertEquals("6", controller.currentCopyPayload())
+    }
+
+    @Test
+    fun clearIsUndoableAndNewTextBranchesDiscardRedoButSelectionAndRejectionDoNot() {
+        val controller = CalculationSessionController(
+            dispatcher = ImmediateDispatcher(),
+            mainPoster = immediateMain,
+        )
+        controller.onInsertText("12")
+        controller.onInsertText("3")
+        controller.onClear()
+        assertEquals(CalculationOutcome.Empty, controller.currentState.outcome)
+        controller.onUndo()
+        assertEquals("123", controller.currentState.draft.text)
+        controller.onExternalTextChange("123", 0, 0)
+        controller.onExternalTextChange("123\u202E", 4, 4)
+        assertTrue(controller.currentState.canRedo)
+        controller.onRedo()
+        assertEquals("", controller.currentState.draft.text)
+        controller.onUndo()
+        controller.onInsertText("4")
+        assertEquals("4123", controller.currentState.draft.text)
+        assertFalse(controller.currentState.canRedo)
+        val unchanged = controller.currentState
+        controller.onRedo()
+        assertEquals(unchanged, controller.currentState)
+    }
+
+    @Test
+    fun undoAndRedoRetireRunningWorkAndOldImeBinding() {
+        val dispatcher = ManualDispatcher()
+        val controller = CalculationSessionController(dispatcher = dispatcher, mainPoster = immediateMain)
+        controller.onInsertText("1")
+        controller.onInsertText("+2")
+        controller.onCalculate()
+        val runningEpoch = controller.currentState.editorInputEpoch
+        controller.onUndo()
+        val undone = controller.currentState
+        assertEquals("1", undone.draft.text)
+        assertNull(undone.editorComposition)
+        controller.onExternalTextChange("1+2", 3, 3, runningEpoch, EditorComposition(0, 1))
+        dispatcher.runNext()
+        assertEquals(undone, controller.currentState)
+        assertNull(controller.currentCopyPayload())
+        controller.onCalculate()
+        controller.onRedo()
+        val redone = controller.currentState
+        dispatcher.runNext()
+        assertEquals(redone, controller.currentState)
+        assertEquals("1+2", redone.draft.text)
+        assertNull(controller.currentCopyPayload())
+        controller.onCalculate()
+        dispatcher.runNext()
+        assertEquals("3", controller.currentCopyPayload())
+    }
+
+    @Test
+    fun boundedJournalEvictsOldestAndSurvivesHostChangeOnlyWithinSession() {
+        val controller = CalculationSessionController(
+            dispatcher = ImmediateDispatcher(),
+            mainPoster = immediateMain,
+        )
+        repeat(80) { controller.onInsertText("1") }
+        controller.onHostStoppedOrReplaced()
+        repeat(64) { controller.onUndo() }
+        assertEquals("1".repeat(16), controller.currentState.draft.text)
+        assertFalse(controller.currentState.canUndo)
+        repeat(64) { controller.onRedo() }
+        assertEquals("1".repeat(80), controller.currentState.draft.text)
+        assertFalse(controller.currentState.canRedo)
+        val newSession = CalculationSessionController(dispatcher = ImmediateDispatcher(), mainPoster = immediateMain)
+        assertFalse(newSession.currentState.canUndo)
+        assertFalse(newSession.currentState.canRedo)
+        assertEquals("", newSession.currentState.draft.text)
+    }
 }
