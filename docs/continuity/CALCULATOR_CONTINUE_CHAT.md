@@ -2,7 +2,7 @@
 
 **Document ID:** CONT-CALC-001  
 **Path (canonical and sole continuity record):** `D:\Job\calculator\docs\continuity\CALCULATOR_CONTINUE_CHAT.md`  
-**Last updated:** 2026-12-20 Cairo (CAL-P04-GITHUB-DIRECT-ENGINEERING-06A proposal)
+**Last updated:** 2026-12-20 Cairo (06A independent review intake and launch clarifications)
 **Product working identity:** **SUPERPOWER CALCULATOR** — “Calculate. Understand. Learn. Teach. Discover.”  
 **Update rule:** This file is updated after every meaningful engineering milestone and before any session handoff/stop. It is the authoritative recovery record; do not create competing continuity files. `CURRENT RESUME HERE` is always the final section.
 
@@ -11,7 +11,7 @@
 ## Section A — Project Identity
 
 - **Product working identity:** SUPERPOWER CALCULATOR. **Vision:** “Calculate. Understand. Learn. Teach. Discover.” No trademark, uniqueness, or global-leadership claim is made. “Calcura” and “Precision Engine” belong to the legacy prototype and are not carried forward as product claims (`docs/architecture/ARCHITECTURE_DECISIONS.md` ADR-0015).
-- **Most recent mission:** CAL-P04-GITHUB-DIRECT-ENGINEERING-06A (structured exact operand reuse design-only, PROPOSED). Batch 03 983-case independent host-JVM/lint PASS remains the last actual candidate evidence; physical qualification deferred.
+- **Most recent mission:** CAL-P04-GITHUB-DIRECT-ENGINEERING-06A independent design review ACCEPTED (Muse, original proposal); launch clarifications PROPOSED pending Director ratification. Batch 03 983-case host-JVM/lint PASS remains last actual evidence; physical qualification deferred.
 - **Canonical workspace:** `D:\Job\calculator` (sole approved workspace; do not create copies, extra clones, or worktrees).
 - **Current platform artifacts:** Native Kotlin/Compose `:app` + `:core:designsystem` implementing the first Instrument exact-calculator slice, backed by pure-JVM `:math:contracts`, `:math:parser`, and `:math:engine-exact` (`P03-EBNF-1 / P03-EXACT-4 / P03-CONTRACT-4`). The four legacy files remain protected as **LEGACY REFERENCE PROTOTYPE — NON-PRODUCTION — NOT RELEASE QUALIFIED**. `FoundationScreen.kt` is retained unused/unreachable.
 - **Repository state:** Private `mohamedelsayedarmy95/SuperPower-Calculator`, canonical local branch `main`. PA-10 is closed. PA-09 historical exposure remains a separate residual. See the final checkpoint for the frozen 07B-FINAL source and review gate.
@@ -728,6 +728,12 @@ Director authorized continued design work. GPT-6.2 inspected actual ComputationR
 
 ---
 
+## 06A — independent design review intake and launch clarifications (2026-12-20 Cairo)
+
+Director supplied Muse Ember 1.1 Free (`opencode/muse-ember-1.1-free`) ACCEPTED design verdict for `20000bee86ffc6412d8eed9c25ad6a0b1da3f071` / `bc36abafe8cce58d9701f9f2b76e6370214f29d3`; no blocking defects, three nonblocking clarification groups before relevant stage gates. GPT-6.2 checked remote identities and two documentation-only commits over locally qualified 3a2dd75. [Review intake](../reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-06A-INDEPENDENT-REVIEW.md). Added §10 to [structured operand contract](../mathematics/P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md): proposed exact diagnostics, profile validity, precedence, provenance matrix, budget charges, version/evidence policy, 06B allowlist, 06C dispatch/replay/Ans/accessibility/persistence-exclusion rules and 06D internal memory action/zero/minting rules. Original review did not inspect this addendum; no independent acceptance claimed for it. Director ratification of §§9–10 and explicit 06B launch required before code changes. No source/test/build/dependency/CI/device/main change; 983 remains last actual case count; D-45 expired.
+
+---
+
 ## CURRENT RESUME HERE
 
 ### 1. Exact identities and source of truth
@@ -743,10 +749,10 @@ Director authorized continued design work. GPT-6.2 inspected actual ComputationR
 - **P04 remaining:** structured exact Ans/memory/variables contract, full editable-history scope, Arabic-Indic reversible source mapping; Android IO, sidecar/interruption/restart/privacy and accessible device UI. No fake controls, display-string/loaded-value reentry or unreviewed contract/grammar changes. P05 scientific, P06 symbolic/verified traces, P07 graphs, P08 physics/units, P09 engineering/stats/programmer, P10 Tutor/notebook/adaptive, P11 recognition, P12 security, P13 compatibility/performance, P14 signed artifact, P15 Play tests, P16 controlled release remain preserved/gated.
 
 ### 3. Immediate next action and team
-- Next: independent focused design review of proposed ADR-0023 and `docs/mathematics/P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md` at exact 06A publication HEAD/tree (provided externally). Review version/schema-1 compatibility, fixed-slot snapshot and source/independent-verifier completeness, bounded resource model, scope/labels, trace policy, lifecycle/Ans refresh and frozen history replay. Director ratification required for proposed identifiers, names, premise-relative verification, trace scope and intermediate session-only behavior; then separately launch 06B source implementation. No new local build authorization. 983 last actual cases; no new tests run.
+- Next: Director ratify §§9–10 of `docs/mathematics/P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md` (core design independently ACCEPTED by Muse; author-proposed clarifications and scope explicitly pending) and authorize CAL-P04-GITHUB-DIRECT-ENGINEERING-06B bounded source implementation. No further full design audit required; later independent source review must verify clarified invariants and scope. 06C/06D remain separately gated; no local build authority, 983 last actual cases.
 - GPT-6.2 source engineer; Codex/Sonnet retained for exceptional tasks, Neon UX lead when available. Separate scope for structured exact reuse with source correspondence/verifier independence/limits/versioning; no implicit kernel authority. Director alone approves promotion.
 
 ### 4. Build/device/release
 - Last reported C free 9,601,216,512 B; D free 91,874,975,744 B (DeepSeek post-run). Recheck before execution; C below 10 decimal GB; avoid extra artifacts and shared-cache cleanup. Existing JDK17.0.18, Gradle8.9, AGP8.7.3, KGP2.1.0, SDK35/min24. D-45 consumed/expired; renewed conditional authority required each build. Patch, archive/signature enforcement, API36+, full advisory/security/release remain open. No new dependencies/downloads/CI/emulators/expense/other project or extra workspace.
 - Historical existing APK `D:\Job\calculator\app\build\outputs\apk\debug\app-debug.apk`, 9,111,682 B, SHA-256 `924F3087F31D34F036B1D4EF2121C10296E4E91D7CEC60C8F68DFB267617F654`. 07B-FINAL only; not a candidate artifact. Do not install for 05. Phone/USB available per Director; prior physical deferral remains until separately authorized rescheduling. Proposed P04 integrated smoke on fresh qualified artifact, final P13/P14 mandatory.
-- **Read first:** AGENTS.md, this file, `docs/mathematics/P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md`, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-06A-REPORT.md`, ADR-0023, `docs/reports/CAL-P04-DIRECT-BATCH-03-LOCAL-QUALIFICATION.md`, `docs/mathematics/ENGINE_CONTRACT.md`, `docs/reports/CAL-P04-DIRECT-ENGINEERING-05-FINAL-INDEPENDENT-REVIEW.md`, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-05-FINAL-REPORT.md`, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-05-REPORT.md`, `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`, ADR-0022, feature registry, verification standard, roadmap, batch 02 qualification and security/build/governance policies. Verify publication HEAD/tree from launch before work.
+- **Read first:** AGENTS.md, this file, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-06A-INDEPENDENT-REVIEW.md`, `docs/mathematics/P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md`, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-06A-REPORT.md`, ADR-0023, `docs/reports/CAL-P04-DIRECT-BATCH-03-LOCAL-QUALIFICATION.md`, `docs/mathematics/ENGINE_CONTRACT.md`, `docs/reports/CAL-P04-DIRECT-ENGINEERING-05-FINAL-INDEPENDENT-REVIEW.md`, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-05-FINAL-REPORT.md`, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-05-REPORT.md`, `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`, ADR-0022, feature registry, verification standard, roadmap, batch 02 qualification and security/build/governance policies. Verify publication HEAD/tree from launch before work.
