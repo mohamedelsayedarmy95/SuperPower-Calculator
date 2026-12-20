@@ -144,3 +144,7 @@ Mission 05 supersedes the blocked smoke entry in §6. The pre-P04 audit refreshe
 ## 11. Independent pre-P04 acceptance (2026-12-20)
 
 P03 source/host-JVM scope accepted in [independent review](../reports/PRE-P04-INDEPENDENT-ACCEPTANCE.md). Private publication verified; no release gate is promoted by this acceptance. Neon design-only preparation pending Director launch; no new build exception.
+
+## 12. P04 first-slice native implementation (`CAL-P04-NEON-IMPLEMENTATION-07B`, 2026-12-20)
+
+Product release eligibility remains **NOT ELIGIBLE**. Commit `092d56e25ba26b04d04cc4e98cd110e899802044` implemented `:core:designsystem` and the first real native Instrument calculator slice wired exclusively to the accepted P03 `ExactEngine`. Fresh guarded host-JVM verification passed 865 cases (0 failed/errors/skipped), `lintDebug`/`lintRelease` passed (0 errors, 2 historical warnings), and one internal debug QA APK (`4FFD91AA...`) passed manifest allowlist, 9-domain backup compilation, and `apksigner` v2 debug checks. CVE-2026-53914 (`KGP 2.1.0`) was governed under Director-authorized `BOUNDED_OFFLINE_ACCEPT` for this mission's internal offline tasks only; patch gate, API 36+ upgrade, Gradle signature enforcement, physical-device/accessibility/performance qualification, release signing/AAB, and independent acceptance remain OPEN / `NOT RUN`. [07B report](../reports/CAL-P04-NEON-IMPLEMENTATION-07B-REPORT.md).

@@ -1,6 +1,6 @@
 # SUPERPOWER CALCULATOR
 
-**Status:** Mission 05 closed the bounded P02 USB smoke. The pre-P04 audit qualified the corrected P03 exact kernel and both app unit-test variants locally. P03 bounded source acceptance by GPT-6.2 is recorded; Director authorization for P04 implementation and release remains pending. The app displays the Android foundation screen.
+**Status:** `CAL-P04-NEON-IMPLEMENTATION-07B` delivered the first real native Instrument exact-calculator slice (`:core:designsystem` + `:app` wired exclusively to the accepted P03 exact kernel) with 865 host-JVM tests, clean `lintDebug`/`lintRelease`, and one internal debug QA APK (`4FFD91AA...`). Independent source review, physical-device/accessibility qualification, full P04 continuation, and release approval remain OPEN / NOT RUN. Release is **NOT ELIGIBLE**.
 **Canonical workspace** `D:\Job\calculator` · **Canonical branch** `main` · **Publication requirement** private GitHub repository
 
 > ## Legacy prototype warning
@@ -13,10 +13,10 @@ The project working identity is **SUPERPOWER CALCULATOR**: *Calculate. Understan
 | Area | State |
 |---|---|
 | Original prototype | Preserved untouched at repository root; SHA-256 identities recorded in `docs/continuity/CALCULATOR_CONTINUE_CHAT.md` |
-| Android app / Gradle build | Minimal native Kotlin/Compose app. Gradle 8.9, AGP 8.7.3, SDK 35/35/24. Mission 04 debug build and signature check passed. Mission 05 smoke passed on HONOR JSN-L22 (API 29). |
-| Mathematical kernel | Exact integer/rational arithmetic, decimal input and finite decimal output in the host JVM. `P03-EBNF-1 / P03-EXACT-4 / P03-CONTRACT-4`. App integration is pending. |
-| Product features | None implemented beyond the unqualified legacy prototype; roadmap capabilities are `PLANNED`/`UNSUPPORTED` |
-| Automated test suite | Pre-P04 run passed 757 math cases and 24 cases in each app JVM variant. The run included 120 Python differential vectors and two seeded tests with 25,000 inputs. |
+| Android app / Gradle build | Native Kotlin/Compose app (`:app` + `:core:designsystem`) wired to `:math:contracts` and `:math:engine-exact`. Gradle 8.9, AGP 8.7.3, SDK 35/35/24 (internal-only). 07B internal debug QA APK (`4FFD91AA...`) built and verified via `apksigner`/`aapt2`; physical-device runtime for P04 slice is `NOT RUN` (Mission 05 smoke was P02 foundation only). |
+| Mathematical kernel | Exact integer/rational arithmetic, decimal input and finite decimal output in pure Kotlin/JVM (`P03-EBNF-1 / P03-EXACT-4 / P03-CONTRACT-4`), now integrated into `:app` via single-engine two-worker bounded session. |
+| Product features | P04 first slice implemented (`PARTIAL`, host-JVM verified; Android runtime `NOT RUN`): Instrument exact calculator, raw UTF-16 editor, fixed LTR keypad, stacked fractions, explicit decimal/fraction toggle, truthful Check status/details, full-result reader, exact copy, EN/AR strings & 6-form plurals. Full P04 (history/undo/persistence/Ans/F-141) and P05–P16 remain `PLANNED`. |
+| Automated test suite | Fresh 07B guarded run passed **865** runner cases (0 failed/errors/skipped): 757 math (`68` contracts, `112` parser, `577` engine incl. 120 Python vectors & 25,000 seeded inputs kept separate), `4+4` `:core:designsystem` (debug/release), `50+50` `:app` (debug/release); `lintDebug`/`lintRelease` 0 errors, 2 historical warnings. |
 | CI | Local-first. Repository Actions disabled, zero workflows and zero runs at the audit checkpoint. |
 | Dependencies | **Pinned, locked; 598/598 upstream-verified (354 components)** — 328 upstream SHA-256, 21 cryptographic PGP `VALIDSIG` (including all 8 Kotlin 1.9.20 artifacts), 249 upstream SHA-1 + local SHA-256; 81/81 shipped runtime components declare Apache-2.0 with 0 OSV advisories; 16 affected build-tool components tracked for future upgrade (historical OSV evidence; full fresh scan NOT RUN); Gradle `<verify-signatures>` remains `false` offline |
 | Cost | Zero added developer expenditure; paid services, billing, and cloud infrastructure are prohibited |
@@ -31,7 +31,7 @@ The project working identity is **SUPERPOWER CALCULATOR**: *Calculate. Understan
 - **Verification:** Fresh clean offline build (`:app:clean :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` with invocation-scoped `-I` `Cleanup.DISABLED`) — `BUILD SUCCESSFUL` (`60/60` tasks executed); 23/23 JVM tests passed; lint 0 errors, 2 warnings (`OldTargetApi`, `MissingApplicationIcon`). Rebuilt debug APK: `app/build/outputs/apk/debug/app-debug.apk` (`8,709,870` bytes, SHA-256 `00B3D3A41F8CAD877B36D2B74C08B2F7A8991B3588B322F41617BFABE0F5E7DA`).
 - **Physical device status** Mission 05 verified install, launch, screen rendering, and background/resume of the Mission 04 rebuilt APK on HONOR JSN-L22 (API 29, arm64-v8a). Orientation remains `NOT QUALIFIED`. P03 Android runtime and broader device/accessibility checks are pending. [Mission 05 evidence](docs/reports/CAL-SOVEREIGN-ANDROID-FOUNDATION-DEVICE-SMOKE-05-REPORT.md).
 
-**Next gate** Private publication verified and P03 bounded source acceptance recorded. Neon owns the next design-only proposal, pending Director launch and token approval; P04 implementation remains gated. [Audit and handoff](docs/reports/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT-REPORT.md).
+**Next gate** Stop for Architecture Authority (GPT-6.2) independent source review of `CAL-P04-NEON-IMPLEMENTATION-07B` and separate Director authorization for physical-device qualification. [07B report](docs/reports/CAL-P04-NEON-IMPLEMENTATION-07B-REPORT.md).
 
 ## Binding governance
 

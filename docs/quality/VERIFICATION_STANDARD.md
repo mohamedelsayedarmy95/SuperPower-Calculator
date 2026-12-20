@@ -237,6 +237,15 @@ Source and tests `fa3a1d6f969f41fe5a0c21596d19b7f4d63d5730` / tree `9d5cb771080b
 
 Mission 05 remains the physical USB smoke evidence for the P02 foundation. Lint was not rerun on the test-only app changes. P03 Android runtime, coverage-guided fuzzing, full device/accessibility coverage and release build remain `NOT RUN`. [Commands, XML identities and scope](../reports/CAL-SOVEREIGN-PRE-P04-FINAL-AUDIT-REPORT.md).
 
+### 5.9 Mission CAL-P04-NEON-IMPLEMENTATION-07B (P04 First Slice, 2026-12-20)
+
+Source and tests: `092d56e25ba26b04d04cc4e98cd110e899802044` / tree `8c6c0fa26252af7d1a55247e8e45fb657b61eebf`. Fresh final guarded `--rerun-tasks` run executed `179/179` actionable tasks with exit `0` and all three security/cleanup markers observed (`--offline --no-daemon --no-build-cache --no-configuration-cache --dependency-verification=strict -Pkotlin.incremental=false`, tracked cleanup guard, Mission 06 observer).
+
+- **Host-JVM test suites (865 executed runner cases, 0 failed / 0 errors / 0 skipped):** `:math:contracts:test` (68), `:math:parser:test` (112), `:math:engine-exact:test` (577; 120 Python oracle vectors and 25,000 seeded inputs kept separate), `:core:designsystem:testDebugUnitTest` (4), `:core:designsystem:testReleaseUnitTest` (4), `:app:testDebugUnitTest` (50), `:app:testReleaseUnitTest` (50).
+- **Lint:** `:app:lintDebug` and `:app:lintRelease` both passed with **0 errors** and only the **2** historical P02 warnings (`OldTargetApi`, `MissingApplicationIcon`).
+- **Authorized internal debug QA APK:** `app/build/outputs/apk/debug/app-debug.apk` (`9,111,682` B, SHA-256 `4FFD91AA196BF4F812B0AFDC0FE8EAF0A4D28C59562EB14D32CD5E5FB564CCE5`), `apksigner verify --verbose --print-certs` exit `0` (Scheme v2, `CN=Android Debug` RSA-2048), `aapt2 dump xmltree` verified unchanged permissions/components and all 9 compiled backup exclusion domains.
+- **`NOT RUN` in 07B:** physical-device installation/ADB, rendered visual/contrast inspection, Compose UI tests, TalkBack/Switch Access, fluent Arabic review, latency/memory benchmarks, API 24 runtime, orientation, release signing/AAB, and fresh full OSV scan. Full commands, XML digests, and proposed physical-device protocol live in [07B report](../reports/CAL-P04-NEON-IMPLEMENTATION-07B-REPORT.md).
+
 ## 6. Required Evidence Per Future Feature
 
 Before marking any Android feature `VERIFIED`, the record must include:

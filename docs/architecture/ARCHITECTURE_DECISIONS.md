@@ -229,6 +229,19 @@ This register records foundation, governance, and P02 Android foundation decisio
 
 ---
 
+## ADR-0021 — P04 First-Slice Module Boundary, Design System, and In-Memory Session Ownership
+
+- **Status:** IMPLEMENTED under Director authorization of `CAL-P04-NEON-IMPLEMENTATION-07B` (2026-12-20); host-JVM evidence recorded, independent source acceptance and physical-device qualification pending.
+- **Context:** ADR-0004 and `docs/design/P04-NEON-EXPERIENCE-SPEC.md` §6 proposed introducing `:core:designsystem` for genuine first-slice callers while keeping calculator presentation, session control, and engine adaptation in `:app` until a second real feature justifies further extraction, and keeping the first slice strictly in-memory with zero persistence.
+- **Decision:**
+  1. Introduce `:core:designsystem` as an Android library module owning Instrument visual tokens (`CalculatorTokens.kt`), theming (`CalculatorTheme.kt`), and reusable accessible controls (`CalculatorControls.kt`). It has zero mathematical, business-string, navigation, or persistence dependencies.
+  2. Apply `com.android.library`, `org.jetbrains.kotlin.android`, and `org.jetbrains.kotlin.plugin.compose` imperatively in `core/designsystem/build.gradle.kts`, reusing the already-pinned AGP `8.7.3` and KGP `2.1.0` root buildscript artifacts with zero new external dependencies or `gradle/verification-metadata.xml` edits, enforced by Director-authorized targeted `core/designsystem/gradle.lockfile` (100/100 coordinates already in the pinned `:app` closure).
+  3. Keep `CalculatorScreen`, `CalculationSessionController`, `ExactEngineAdapter`, `ExpressionEdit`, `ResultPresentation`, `CalculatorUiText`, and `CalculatorViewModel` inside `:app`, linking `:core:designsystem`, `:math:contracts`, and `:math:engine-exact` (never `:math:parser` directly).
+  4. Own one `ExactEngine` and one two-worker `BoundedCalculationExecutor` (`SynchronousQueue`, `AbortPolicy`, zero queue) per `CalculatorViewModel` session, serialized on main via 5-field `(sessionId, hostEpoch, revision, requestId, sourceId)` latest-wins publication. Store no expression, result, or clipboard payload in `SavedStateHandle`, `Bundle`, `SharedPreferences`, or disk.
+- **Consequences:** Single source of truth for Instrument design tokens ready for future features without premature module explosion; clean process-death empty state and zero backup/privacy regression. Durable history, undo/redo, Ans/memory/variables, and localized Arabic-Indic input (F-141) remain separately gated follow-ups under ADR-0010.
+
+---
+
 ## Open Architectural Questions (Unresolved)
 
 1. **Exact value architecture:** RESOLVED for exact rationals in P03 (ADR-0020: a small `Rational` over JDK `BigInteger`). Approximate/big-decimal numerics and any library for them remain open; target-device performance is still unmeasured.

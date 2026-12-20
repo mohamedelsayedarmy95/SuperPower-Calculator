@@ -54,6 +54,21 @@ Host-JVM library behaviour only. `P03-EXACT-4 / P03-CONTRACT-4` passed 757 math 
 | K-004 | Runtime verification record for each result, including that the tree is the one the text spells | `VERIFIED` | Forged-tree, mismatch, required-check and budget tests; relies on the parser's tree and `BigInteger`; not a proof |
 | K-005 | Execution trace of rule-linked steps | `VERIFIED` | Trace fidelity and budget tests; data only, no explanation text or UI |
 
+### 2.4 P04 First-Slice Native Instrument Calculator (`CAL-P04-NEON-IMPLEMENTATION-07B`, 2026-12-20)
+
+Source commit `092d56e25ba26b04d04cc4e98cd110e899802044` (`8c6c0fa26252af7d1a55247e8e45fb657b61eebf`). All host-JVM tests (865 executed cases across `:math:*`, `:core:designsystem`, and `:app` debug/release) and `lintDebug`/`lintRelease` (0 errors, 2 historical warnings) passed; internal debug QA APK built and inspected. Physical-device rendering, TalkBack, Arabic fluent review, latency/memory benchmarks, and Android runtime remain **`NOT RUN`**, so no item below is promoted to full Android `VERIFIED`. Full record: [07B report](../reports/CAL-P04-NEON-IMPLEMENTATION-07B-REPORT.md).
+
+| ID | Capability | Status | Primary evidence & explicit limitations |
+|---|---|---|---|
+| C-001 | `:core:designsystem` Instrument light/dark palette (28 roles × 2 themes), typography, metrics, and outlined controls | `PARTIAL` | 4+4 JVM tests (`InstrumentTokensTest`: 56 opaque ARGB tokens, all 36 light + 36 dark contrast pairs, ≥48 dp touch targets, 0 ms reduced motion); visual rendering & device contrast `NOT RUN` |
+| C-002 | Native raw UTF-16 expression editor (4096 cap, atomic bidi/control rejection, surrogate-safe backspace, validated diagnostic underline) | `PARTIAL` | `ExpressionEditTest`, `CalculationSessionTest`; on-device IME/hardware-keyboard behavior `NOT RUN` |
+| C-003 | Fixed-order LTR supported keypad (`( ) ^ ⌫ 7–9 ÷ 4–6 × 1–3 − 0 . +`) with 4→3→2→1 column reflow and primary Calculate/Cancel | `PARTIAL` | `ExpressionEditTest`, `ResultPresentationTest`; physical touch targets & TalkBack traversal `NOT RUN` |
+| C-004 | Exact fraction-first readout (stacked fraction / integer / linear decimal), explicit `Show decimal` / `Show fraction` engine requests | `PARTIAL` | `ExactEngineAdapterContractTest`, `CalculationSessionTest` over real `ExactEngine` (`0.1+0.2`, `2/3`, `-2^2`, `(-2)^2`, `2^-3`, `1000×1000+1`, `2÷3×3`); visual layout `NOT RUN` |
+| C-005 | Truthful independent check disclosure (`Checked` / `Not checked`), `Check details`, `Require a check`, and `Calculate with an optional check` | `PARTIAL` | `ExactEngineAdapterContractTest`, `CalculationSessionTest` (fail-closed `REQUIRED`, `VERIFY_MISMATCH` edit lock, verifier-budget exhaustion); device UI `NOT RUN` |
+| C-006 | Full Result Reader (`LazyColumn` byte-faithful canonical slices up to 8192 chars incl. 4933-char witness) and explicit exact `Copy result` | `PARTIAL` | `ResultPresentationTest`, `ExactEngineAdapterContractTest`; Android clipboard runtime & scroll perf `NOT RUN` |
+| C-007 | Bounded 2-worker zero-queue scheduler (`SynchronousQueue` + `AbortPolicy`), 5-field latest-wins reducer, rotation/background retirement, in-memory-only `CalculatorViewModel` | `PARTIAL` | `CalculationSessionTest` (real executor latch concurrency + stale race suite); Android process-death runtime `NOT RUN` |
+| C-008 | Exhaustive typed EN/AR diagnostics (11 `ResultState`, 16 `LimitKind`, all `DiagnosticCode`), 6-form Arabic plurals, `Input rules`, and `Limit details` | `PARTIAL` | `ExactEngineAdapterContractTest`, `ResourceAndThemeContractTest` (exact EN/AR string & plural parity), `lintDebug`/`lintRelease`; fluent Arabic & TalkBack review `NOT RUN` |
+
 Mission 04 recorded corrected-APK smoke as blocked during that mission. Mission 05 closed that specific check. The legacy and planned entries retain their recorded dispositions.
 
 ### 2.2 Legacy Web Prototype + Python Script Features (Unchanged from P00/P01)
