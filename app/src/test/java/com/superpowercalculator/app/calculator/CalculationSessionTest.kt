@@ -6,6 +6,8 @@ import com.superpowercalculator.math.contracts.DiagnosticCode
 import com.superpowercalculator.math.contracts.ExactRepresentation
 import com.superpowercalculator.math.contracts.MathResult
 import com.superpowercalculator.math.contracts.ResultMetadata
+import com.superpowercalculator.math.contracts.Rational
+import com.superpowercalculator.math.contracts.ContractVersions
 import com.superpowercalculator.math.contracts.VerificationDisposition
 import com.superpowercalculator.math.contracts.VerificationRecord
 import com.superpowercalculator.math.contracts.VerificationRequirement
@@ -639,5 +641,142 @@ class CalculationSessionTest {
         assertFalse(newSession.currentState.canUndo)
         assertFalse(newSession.currentState.canRedo)
         assertEquals("", newSession.currentState.draft.text)
+    }
+
+    @Test
+    fun historyKeepsTypedValueAndRefreshesRepresentationWithoutDuplicatingCalculation() {
+        val controller = CalculationSessionController(
+            dispatcher = ImmediateDispatcher(), mainPoster = immediateMain,
+        )
+        controller.onInsertText("0.1+0.2")
+        controller.onCalculate()
+        val initial = controller.currentState.historyEntries.single()
+        assertEquals("0.1+0.2", initial.rawExpression)
+        assertEquals(Rational.of(3, 10), initial.value)
+        assertEquals("3/10", initial.displayText)
+        assertEquals(ContractVersions.CURRENT, initial.versions)
+        assertEquals(VerificationDisposition.VERIFIED_EXACT, initial.historicalVerification)
+        controller.onRequestRepresentation(ExactRepresentation.DECIMAL)
+        val refreshed = controller.currentState.historyEntries.single()
+        assertEquals(initial.id, refreshed.id)
+        assertTrue(refreshed.latestIdentity.requestId > initial.latestIdentity.requestId)
+        assertEquals("0.3", refreshed.displayText)
+        assertEquals(initial.value, refreshed.value)
+        assertEquals(ExactRepresentation.DECIMAL, refreshed.representation)
+        controller.onCalculate()
+        assertEquals(2, controller.currentState.historyEntries.size)
+        assertTrue(controller.currentState.historyEntries.first().id != initial.id)
+    }
+
+    @Test
+    fun historyExcludesFailedCancelledAndStaleEvaluations() {
+        val dispatcher = ManualDispatcher()
+        val controller = CalculationSessionController(dispatcher = dispatcher, mainPoster = immediateMain)
+        controller.onInsertText("2+2")
+        controller.onCalculate()
+        controller.onClear()
+        dispatcher.runNext()
+        assertTrue(controller.currentState.historyEntries.isEmpty())
+        controller.onInsertText("1/0")
+        controller.onCalculate()
+        dispatcher.runNext()
+        assertTrue(controller.currentState.historyEntries.isEmpty())
+        controller.onClear()
+        controller.onInsertText("2+3")
+        controller.onCalculate()
+        controller.onCancel()
+        dispatcher.runNext()
+        assertTrue(controller.currentState.historyEntries.isEmpty())
+        controller.onCalculate()
+        dispatcher.runNext()
+        assertEquals(Rational.of(5), controller.currentState.historyEntries.single().value)
+    }
+
+    @Test
+    fun historyRecallOfIdenticalTextRetiresAuthorityAndPreservesRequestOptions() {
+        var operations = 1
+        val controller = CalculationSessionController(
+            dispatcher = ImmediateDispatcher(),
+            mainPoster = immediateMain,
+            budgetProvider = { Budget(maxVerificationOperations = operations) },
+        )
+        controller.onInsertText("123/16")
+        controller.onCalculate()
+        controller.onRequestRepresentation(ExactRepresentation.DECIMAL)
+        operations = Budget().maxVerificationOperations
+        controller.onRequireCheck()
+        val entry = controller.currentState.historyEntries.single()
+        assertEquals(VerificationRequirement.REQUIRED, entry.verificationRequirement)
+        assertEquals(ExactRepresentation.DECIMAL, entry.representation)
+        val oldRevision = controller.currentState.revision
+        controller.onOpenOverlay(ContextualView.HISTORY)
+        controller.onRecallHistory(entry.id)
+        assertEquals(oldRevision + 1L, controller.currentState.revision)
+        assertEquals("123/16", controller.currentState.draft.text)
+        assertEquals(CalculationOutcome.Editing, controller.currentState.outcome)
+        assertEquals(ContextualView.NONE, controller.currentState.activeOverlay)
+        assertNull(controller.currentCopyPayload())
+        operations = 1
+        controller.onCalculate()
+        val failure = (controller.currentState.outcome as CalculationOutcome.Failure).failure
+        assertEquals(VerificationRequirement.REQUIRED, failure.verificationRequirement)
+        assertEquals(ExactRepresentation.DECIMAL, failure.representation)
+        assertEquals(MessageKey.VERIFY_REQUIRED_INCOMPLETE, failure.messageKey)
+        assertEquals(listOf(entry), controller.currentState.historyEntries)
+    }
+
+    @Test
+    fun clearHistorySuppressesPendingAdmissionWithoutErasingDraftOrResult() {
+        val dispatcher = ManualDispatcher()
+        val controller = CalculationSessionController(dispatcher = dispatcher, mainPoster = immediateMain)
+        controller.onInsertText("2+2")
+        controller.onCalculate()
+        dispatcher.runNext()
+        val oldId = controller.currentState.historyEntries.single().id
+        controller.onCalculate()
+        controller.onOpenOverlay(ContextualView.HISTORY)
+        controller.onClearHistory()
+        controller.onRecallHistory(oldId)
+        assertTrue(controller.currentState.isRunning)
+        dispatcher.runNext()
+        assertEquals("4", controller.currentCopyPayload())
+        assertTrue(controller.currentState.historyEntries.isEmpty())
+        assertEquals("2+2", controller.currentState.draft.text)
+        assertTrue(controller.currentState.canUndo)
+        controller.onCloseOverlay()
+        controller.onCalculate()
+        dispatcher.runNext()
+        assertEquals(1, controller.currentState.historyEntries.size)
+    }
+
+    @Test
+    fun historyCapRetainsNewestRecordsAndPublishedSnapshotsCannotBeMutated() {
+        val controller = CalculationSessionController(
+            dispatcher = ImmediateDispatcher(), mainPoster = immediateMain,
+        )
+        controller.onInsertText("1+1")
+        controller.onCalculate()
+        val first = controller.currentState.historyEntries.single()
+        repeat(100) { controller.onCalculate() }
+        val snapshot = controller.currentState.historyEntries
+        assertEquals(100, snapshot.size)
+        assertFalse(snapshot.any { it.id == first.id })
+        assertEquals((101L downTo 2L).toList(), snapshot.map { it.id })
+        org.junit.Assert.assertThrows(UnsupportedOperationException::class.java) {
+            (snapshot as MutableList<CalculationHistoryEntry>).clear()
+        }
+        controller.onHostStoppedOrReplaced()
+        assertEquals(snapshot, controller.currentState.historyEntries)
+        val fresh = CalculationSessionController(dispatcher = ImmediateDispatcher(), mainPoster = immediateMain)
+        assertTrue(fresh.currentState.historyEntries.isEmpty())
+        controller.dispose()
+        assertTrue(controller.currentState.historyEntries.isEmpty())
+    }
+
+    @Test
+    fun historyPreviewNeverSplitsSurrogateAndLabelsTruncationWithEllipsis() {
+        assertEquals("12", historyPreview("12", 2))
+        assertEquals("1…", historyPreview("1\uD83D\uDE00" + "2", 2))
+        assertEquals("123…", historyPreview("1234", 3))
     }
 }

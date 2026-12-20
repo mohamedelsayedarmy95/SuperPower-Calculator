@@ -183,4 +183,11 @@
     <string name="announce_exact_unchecked">Exact result ready, not checked.</string>
     <string name="calc_undo_edit">Undo</string>
     <string name="calc_redo_edit">Redo</string>
+    <string name="calc_history_title">Session history</string>
+    <string name="calc_history_scope">Up to 100 successful calculations in this session. Not saved to disk. Recall restores the expression and calculation options; calculate again for a current result. Clearing history does not clear the editor or undo history.</string>
+    <string name="calc_history_clear">Clear session history</string>
+    <string name="calc_history_empty">No calculations in session history.</string>
+    <string name="calc_history_expression_preview">Expression preview</string>
+    <string name="calc_history_result_preview">Previous result preview</string>
+    <string name="calc_history_recall">Recall expression</string>
 </resources>

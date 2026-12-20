@@ -139,6 +139,7 @@ data class ClipboardFeedback(
 enum class ContextualView {
     NONE,
     INPUT_RULES,
+    HISTORY,
     CHECK_DETAILS,
     FULL_RESULT_READER,
     LIMIT_DETAILS,
@@ -176,6 +177,7 @@ data class CalculationUiState(
     val editorComposition: EditorComposition? = null,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
+    val historyEntries: List<CalculationHistoryEntry> = emptyList(),
     val outcome: CalculationOutcome = CalculationOutcome.Empty,
     val editorNotice: EditorNotice? = null,
     val clipboardFeedback: ClipboardFeedback? = null,
@@ -214,6 +216,9 @@ class CalculationSessionController(
     private var state: CalculationUiState = CalculationUiState(sessionId = sessionId)
     private var intent = CalculationIntent()
     private val editJournal = DraftEditJournal()
+    private val history = SessionCalculationHistory()
+    private var currentHistoryId: Long? = null
+    private var activeHistoryRequest: RequestIdentity? = null
     private var nextRequestId: Long = 1L
     private var nextEventId: Long = 1L
     private var activeToken: AtomicCancellationToken? = null
@@ -270,6 +275,7 @@ class CalculationSessionController(
     fun onClear() {
         if (disposed) return
         editJournal.recordChange(state.draft, ExpressionDraft())
+        currentHistoryId = null
         retireInFlight("clear")
         intent = CalculationIntent()
         val nextRevision = state.revision + 1L
@@ -312,6 +318,9 @@ class CalculationSessionController(
     fun onCalculate() {
         if (disposed) return
         if (!state.canCalculate) return
+        // A deliberate Calculate from a successful result starts a new history entry.
+        // Recovery of a failed representation/check continues the same calculation.
+        if (state.outcome is CalculationOutcome.Exact) currentHistoryId = null
         dispatchEvaluation(
             representation = intent.representation,
             verificationRequirement = intent.verificationRequirement,
@@ -461,7 +470,7 @@ class CalculationSessionController(
         if (disposed) return
         val allowed = when (overlay) {
             ContextualView.NONE -> true
-            ContextualView.INPUT_RULES -> true
+            ContextualView.INPUT_RULES, ContextualView.HISTORY -> true
             ContextualView.CHECK_DETAILS,
             ContextualView.FULL_RESULT_READER,
             -> state.outcome is CalculationOutcome.Exact
@@ -482,6 +491,38 @@ class CalculationSessionController(
         if (disposed) return
         if (state.activeOverlay == ContextualView.NONE) return
         publish(state.copy(activeOverlay = ContextualView.NONE))
+    }
+
+    /**
+     * Recall only the source and request options, never historical verification or result.
+     * Even recalling identical text creates a fresh revision requiring explicit Calculate.
+     */
+    fun onRecallHistory(id: Long) {
+        if (disposed || state.activeOverlay != ContextualView.HISTORY) return
+        val entry = history.find(id) ?: return
+        if (entry.versions != ExactEngineAdapter.SUPPORTED_VERSIONS) return
+        val edit = ExpressionEdit.applyExternalEdit(
+            current = state.draft,
+            candidateText = entry.rawExpression,
+            candidateSelectionStart = entry.rawExpression.length,
+            candidateSelectionEnd = entry.rawExpression.length,
+        ) as? EditOutcome.Accepted ?: return
+        editJournal.recordChange(state.draft, edit.draft)
+        restoreEditedDraft(
+            draft = edit.draft,
+            inputEpoch = state.editorInputEpoch + 1L,
+            composition = null,
+            restoredIntent = CalculationIntent(entry.representation, entry.verificationRequirement),
+        )
+    }
+
+    /** Clears session history only. A pending result may finish but cannot repopulate it. */
+    fun onClearHistory() {
+        if (disposed || state.activeOverlay != ContextualView.HISTORY) return
+        history.clear()
+        currentHistoryId = null
+        activeHistoryRequest = null
+        publish(state.copy(announcement = null))
     }
 
     /**
@@ -516,6 +557,9 @@ class CalculationSessionController(
         retireInFlight("session_dispose")
         dispatcher.shutdown()
         editJournal.clear()
+        history.clear()
+        currentHistoryId = null
+        state = state.copy(historyEntries = emptyList(), canUndo = false, canRedo = false)
         listeners.clear()
     }
 
@@ -566,9 +610,11 @@ class CalculationSessionController(
         draft: ExpressionDraft,
         inputEpoch: Long,
         composition: EditorComposition?,
+        restoredIntent: CalculationIntent = CalculationIntent(),
     ) {
         retireInFlight("edit")
-        intent = CalculationIntent()
+        currentHistoryId = null
+        intent = restoredIntent
         publish(
             state.copy(
                 revision = state.revision + 1L,
@@ -612,6 +658,7 @@ class CalculationSessionController(
 
         activeToken = token
         activeIdentity = identity
+        activeHistoryRequest = identity
         publish(
             state.copy(
                 editorInputEpoch = state.editorInputEpoch + 1L,
@@ -639,6 +686,7 @@ class CalculationSessionController(
             if (activeIdentity == identity) {
                 activeToken = null
                 activeIdentity = null
+                activeHistoryRequest = null
             }
             val eventId = nextEventId++
             publish(
@@ -678,10 +726,15 @@ class CalculationSessionController(
 
         activeToken = null
         activeIdentity = null
+        val recordHistory = activeHistoryRequest == incoming
+        activeHistoryRequest = null
 
         val eventId = nextEventId++
         when (workerOutcome) {
             is WorkerEvaluationOutcome.Exact -> {
+                if (recordHistory) {
+                    currentHistoryId = history.record(currentHistoryId, snapshot, workerOutcome.result)
+                }
                 val announcementKind = if (workerOutcome.result.display.checkSummary.isChecked) {
                     AnnouncementKind.EXACT_CHECKED
                 } else {
@@ -731,10 +784,15 @@ class CalculationSessionController(
         activeToken?.cancel(reason)
         activeToken = null
         activeIdentity = null
+        activeHistoryRequest = null
     }
 
     private fun publish(next: CalculationUiState) {
-        val published = next.copy(canUndo = editJournal.canUndo, canRedo = editJournal.canRedo)
+        val published = next.copy(
+            canUndo = editJournal.canUndo,
+            canRedo = editJournal.canRedo,
+            historyEntries = history.snapshot,
+        )
         state = published
         for (listener in listeners.toList()) {
             listener(published)

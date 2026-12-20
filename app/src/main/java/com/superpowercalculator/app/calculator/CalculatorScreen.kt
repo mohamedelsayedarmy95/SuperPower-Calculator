@@ -106,6 +106,7 @@ private enum class WorkspaceLayoutClass {
 private enum class OverlayOpener {
     EDITOR,
     INPUT_RULES,
+    HISTORY,
     CHECK_DETAILS,
     FULL_RESULT_READER,
     LIMIT_DETAILS,
@@ -131,6 +132,8 @@ fun CalculatorRoute(
     onCalculateWithOptionalCheck: () -> Unit,
     onRetry: () -> Unit,
     onCopyResult: (RequestIdentity) -> Unit,
+    onRecallHistory: (Long) -> Unit,
+    onClearHistory: () -> Unit,
     onOpenOverlay: (ContextualView) -> Unit,
     onCloseOverlay: () -> Unit,
     modifier: Modifier = Modifier,
@@ -138,6 +141,7 @@ fun CalculatorRoute(
     val colors = InstrumentTheme.colors
     val editorFocusRequester = remember { FocusRequester() }
     val rulesOpenerFocusRequester = remember { FocusRequester() }
+    val historyOpenerFocusRequester = remember { FocusRequester() }
     val checkDetailsOpenerFocusRequester = remember { FocusRequester() }
     val readerOpenerFocusRequester = remember { FocusRequester() }
     val limitDetailsOpenerFocusRequester = remember { FocusRequester() }
@@ -148,6 +152,7 @@ fun CalculatorRoute(
         if (previousOverlay != ContextualView.NONE && state.activeOverlay == ContextualView.NONE) {
             val targetRequester = when (lastOpener) {
                 OverlayOpener.INPUT_RULES -> rulesOpenerFocusRequester
+                OverlayOpener.HISTORY -> historyOpenerFocusRequester
                 OverlayOpener.CHECK_DETAILS -> if (state.outcome is CalculationOutcome.Exact) {
                     checkDetailsOpenerFocusRequester
                 } else {
@@ -185,6 +190,7 @@ fun CalculatorRoute(
                     state = state,
                     editorFocusRequester = editorFocusRequester,
                     rulesOpenerFocusRequester = rulesOpenerFocusRequester,
+                    historyOpenerFocusRequester = historyOpenerFocusRequester,
                     checkDetailsOpenerFocusRequester = checkDetailsOpenerFocusRequester,
                     readerOpenerFocusRequester = readerOpenerFocusRequester,
                     limitDetailsOpenerFocusRequester = limitDetailsOpenerFocusRequester,
@@ -207,6 +213,17 @@ fun CalculatorRoute(
                 )
 
                 ContextualView.INPUT_RULES -> InputRulesView(
+                    onBack = onCloseOverlay,
+                )
+
+                ContextualView.HISTORY -> SessionHistoryView(
+                    entries = state.historyEntries,
+                    hasPendingCalculation = state.isRunning,
+                    onRecall = { id ->
+                        lastOpener = OverlayOpener.EDITOR
+                        onRecallHistory(id)
+                    },
+                    onClear = onClearHistory,
                     onBack = onCloseOverlay,
                 )
 
@@ -296,6 +313,7 @@ private fun CalculatorWorkspace(
     state: CalculationUiState,
     editorFocusRequester: FocusRequester,
     rulesOpenerFocusRequester: FocusRequester,
+    historyOpenerFocusRequester: FocusRequester,
     checkDetailsOpenerFocusRequester: FocusRequester,
     readerOpenerFocusRequester: FocusRequester,
     limitDetailsOpenerFocusRequester: FocusRequester,
@@ -359,6 +377,11 @@ private fun CalculatorWorkspace(
                     stackVertically = fontScale >= 1.5f || usableWidth < 340.dp,
                     rulesOpenerFocusRequester = rulesOpenerFocusRequester,
                     onOpenRules = { onOpenOverlay(ContextualView.INPUT_RULES, OverlayOpener.INPUT_RULES) },
+                )
+                InstrumentTextAction(
+                    label = stringResource(R.string.calc_history_title),
+                    onClick = { onOpenOverlay(ContextualView.HISTORY, OverlayOpener.HISTORY) },
+                    modifier = Modifier.focusRequester(historyOpenerFocusRequester),
                 )
 
                 val remainingWidth = (usableWidth - horizontalMargin * 2).coerceAtMost(contentWidthCap)
@@ -1569,6 +1592,89 @@ private fun ContextualScreenScaffold(
                     .semantics { heading() },
             )
             content()
+        }
+    }
+}
+
+@Composable
+private fun SessionHistoryView(
+    entries: List<CalculationHistoryEntry>,
+    hasPendingCalculation: Boolean,
+    onRecall: (Long) -> Unit,
+    onClear: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val colors = InstrumentTheme.colors
+    val typography = InstrumentTheme.typography
+    ContextualScreenScaffold(
+        title = stringResource(R.string.calc_history_title),
+        onBack = onBack,
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.blockGap),
+        ) {
+            item {
+                Text(
+                    text = stringResource(R.string.calc_history_scope),
+                    style = typography.diagnosticProse,
+                    color = colors.secondary,
+                )
+                InstrumentTextAction(
+                    label = stringResource(R.string.calc_history_clear),
+                    enabled = entries.isNotEmpty() || hasPendingCalculation,
+                    onClick = onClear,
+                )
+            }
+            if (entries.isEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.calc_history_empty),
+                        style = typography.diagnosticProse,
+                        color = colors.ink,
+                    )
+                }
+            }
+            items(entries, key = { it.id }) { entry ->
+                InstrumentSurfaceCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(InstrumentMetrics.space12),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space8),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.calc_history_expression_preview),
+                            style = typography.sectionLabel,
+                            color = colors.secondary,
+                        )
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Text(
+                                text = historyPreview(entry.rawExpression),
+                                style = typography.longResultReader,
+                                color = colors.ink,
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.calc_history_result_preview),
+                            style = typography.sectionLabel,
+                            color = colors.secondary,
+                        )
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Text(
+                                text = historyPreview(entry.displayText),
+                                style = typography.longResultReader,
+                                color = colors.ink,
+                            )
+                        }
+                        InstrumentTextAction(
+                            label = stringResource(R.string.calc_history_recall),
+                            onClick = { onRecall(entry.id) },
+                        )
+                    }
+                }
+            }
         }
     }
 }

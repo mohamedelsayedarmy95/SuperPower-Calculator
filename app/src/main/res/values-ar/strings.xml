@@ -199,4 +199,11 @@
     <string name="announce_exact_unchecked">النتيجة الدقيقة جاهزة، لم يُتحقَّق من النتيجة.</string>
     <string name="calc_undo_edit">تراجع</string>
     <string name="calc_redo_edit">إعادة</string>
+    <string name="calc_history_title">سجل الجلسة</string>
+    <string name="calc_history_scope">حتى 100 عملية حسابية ناجحة في هذه الجلسة. لا تُحفظ على القرص. يعيد الاستدعاء التعبير وخيارات الحساب؛ احسب مجددًا للحصول على نتيجة حالية. مسح السجل لا يمسح المحرر أو سجل التراجع.</string>
+    <string name="calc_history_clear">مسح سجل الجلسة</string>
+    <string name="calc_history_empty">لا توجد عمليات حسابية في سجل الجلسة.</string>
+    <string name="calc_history_expression_preview">معاينة التعبير</string>
+    <string name="calc_history_result_preview">معاينة النتيجة السابقة</string>
+    <string name="calc_history_recall">استدعاء التعبير</string>
 </resources>

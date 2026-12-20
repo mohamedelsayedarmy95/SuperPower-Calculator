@@ -49,6 +49,10 @@ class CalculatorViewModel : ViewModel() {
 
     fun onRedo() = controller.onRedo()
 
+    fun onRecallHistory(id: Long) = controller.onRecallHistory(id)
+
+    fun onClearHistory() = controller.onClearHistory()
+
     fun onCalculate() = controller.onCalculate()
 
     fun onRequestRepresentation(representation: com.superpowercalculator.math.contracts.ExactRepresentation) =

@@ -36,6 +36,8 @@ class MainActivity : ComponentActivity() {
                     onClear = viewModel::onClear,
                     onUndo = viewModel::onUndo,
                     onRedo = viewModel::onRedo,
+                    onRecallHistory = viewModel::onRecallHistory,
+                    onClearHistory = viewModel::onClearHistory,
                     onCalculate = viewModel::onCalculate,
                     onCancel = viewModel::onCancel,
                     onRequestRepresentation = viewModel::onRequestRepresentation,
