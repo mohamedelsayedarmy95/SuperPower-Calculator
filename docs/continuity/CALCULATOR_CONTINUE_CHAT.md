@@ -690,10 +690,16 @@ Nemotron supplied read-only review at `6b39be8dabb5555fdf14d5dfcc98a05bb50c1e01`
 
 ---
 
+## GitHub direct batch 02 — local qualification intake (2026-12-20)
+
+DeepSeek supplied independent local host-JVM/lint PASS for `087f3545ac3cd20250cfe10cbb640cef3cb9b5ca` / `f7c8bf59b8ca86108ae30eab4bf0e9b0ed2bbb3d`: 937 cases (899+38), zero failures/errors/skips, 58 fresh XML files, 158 executed tasks, zero new lint warnings/errors. Source author GPT-6.2 checked exact private refs/trees, 21-path scope and relevant source/test declarations, zero workflows/runs. H01 reducer/source correction qualified; codec and pure store host-JVM qualified; Android adapter compile/lint only. No raw laptop logs accessed by GPT-6.2. No independent self-acceptance or promotion. See `docs/reports/CAL-P04-DIRECT-BATCH-02-LOCAL-QUALIFICATION.md`. Carry residual test gaps and device limitations.
+
+---
+
 ## CURRENT RESUME HERE
 
-- **Canonical main:** `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0` / `9732cad41ebc09024fc87b28b205dd4346c8e7fe`; prior 07B-FINAL. No promotion.
-- **Active private candidate:** `engineering/p04-direct-batch-01`; previous tested `a57e92c33c581a0c5238de1d326677f68595a5c5` (899 DeepSeek cases, lint pass). 03 `05350604f7abdf699bfcb19fd3c1a874dc6f74cb` reviewed by Nemotron at published `6b39be8dabb5555fdf14d5dfcc98a05bb50c1e01`; H01 fixed at source only. 04 source `9c646849c08c0cb718476bb6c9772a0bc90d2412` / `66e559cc3bf5b50527da4291c57819b3a4342e56`; publication head/tree verified externally. Nineteen additional methods NOT RUN; 03/04 not independently qualified.
-- **Next:** DeepSeek bounded independent source review and actual guarded 03+04 JVM/lint local qualification with explicit renewed D-45 authority. No build APK/device yet. Then production opt-in, durable IDs, bounded original-token IO/lifecycle ordering, load/error/clear UX and untrusted historical-data display, with tests and independent review. No fake durable controls or Ans/memory/variables until actual contracts implemented. 
-- **Constraints:** one canonical workspace/branch, no parallel writer, no source modification by qualifier, no CI/downloads/spending/emulator. Existing APK historical, does not contain candidate. Phone/USB availability recorded only, device gate unchanged pending Director-approved rescheduling. D-45 expired, no new build permission by this record. 
-- **Read first:** AGENTS.md, this continuity, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-04-REPORT.md`, `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`, 03 report, prior DeepSeek local qualification and original offline guard policies.
+- **Canonical main:** `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0` / `9732cad41ebc09024fc87b28b205dd4346c8e7fe`; accepted 07B-FINAL; local main reportedly `ef224d324b62174a05e760a270fd298725c5cfae`. No promotion.
+- **Active candidate:** `engineering/p04-direct-batch-01`; exact tested checkpoint `087f3545ac3cd20250cfe10cbb640cef3cb9b5ca` / `f7c8bf59b8ca86108ae30eab4bf0e9b0ed2bbb3d`, source `9c646849c08c0cb718476bb6c9772a0bc90d2412`; 937 independent executor host-JVM cases PASS, both lint variants PASS, no proven blocking source defect reported. Evidence-only publication identity verified externally. H01 source/regression PASS; actual device focus NOT RUN.
+- **Next:** CAL-P04-GITHUB-DIRECT-ENGINEERING-05 actual production opt-in persistence integration: single IO owner, bounded original-token dispatch, durable IDs, lifecycle/clear/disable race and error UX, untrusted history presentation, additional negative tests. No fake durable feature or structured operand reuse before contract. Nemotron review, DeepSeek local gate after source freeze.
+- **Constraints:** D-45 expired, no new build permission. Existing APK historical 07B-FINAL, not candidate. No CI/download/emulator/expense/device operations or extra worktree. Phone/USB available; proposed integrated P04 smoke requires separate authorization and current qualified APK; P13/P14 not waived.
+- **Read first:** AGENTS.md, this file, `docs/reports/CAL-P04-DIRECT-BATCH-02-LOCAL-QUALIFICATION.md`, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-04-REPORT.md`, `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`, prior reports and policies.
