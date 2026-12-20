@@ -33,7 +33,7 @@ data class Assumption(val subject: String, val condition: String, val origin: St
 /** Justification for a solver outcome. P03 declares the states but produces neither. */
 data class SolutionEvidence(val domain: NumberDomain, val justification: String)
 
-class ResultMetadata(
+class ResultMetadata @JvmOverloads constructor(
     val span: SourceSpan?,
     val budget: Budget,
     val verification: VerificationRecord = VerificationRecord.NOT_CHECKED,

@@ -550,6 +550,11 @@ object ExactEngineAdapter {
         if (record.disposition == VerificationDisposition.NOT_CHECKED) {
             return record.scope == VerificationScope.NONE
         }
+        // Reject checked metadata whose structural or arithmetic checks point outside
+        // the captured source, even when the named-input subset itself agrees.
+        if (record.checks.any {
+            ExpressionEdit.validateDiagnosticSpan(it.span, snapshot.identity.sourceId, text) == null
+        }) return false
         val premiseChecks = record.checks.filter { it.operation == Operation.BOUND_OPERAND }
         return premiseChecks.size == occurrences.size && premiseChecks.all {
             it.passed && it.method == VerificationMethod.INDEPENDENT_REIMPLEMENTATION && it.span in occurrences

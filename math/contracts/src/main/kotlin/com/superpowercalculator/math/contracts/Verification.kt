@@ -59,7 +59,12 @@ class VerificationRecord(
     assumptions: List<Assumption> = emptyList(),
     val versions: ContractVersions = ContractVersions.CURRENT,
 ) {
-    val checks: List<VerificationCheck> = checks.snapshot()
+    val checks: List<VerificationCheck> = checks.let {
+        if (versions == ContractVersions.BOUND) {
+            require(it.size <= Budget.MAX_AST_NODES + 2) { "too many bound verification checks" }
+        }
+        it.snapshot()
+    }
     val limitations: List<String> = limitations.snapshot()
     val assumptions: List<Assumption> = assumptions.snapshot()
 

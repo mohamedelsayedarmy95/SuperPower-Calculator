@@ -6,7 +6,7 @@ enum class ExactRequestProfile(val versions: ContractVersions) {
 }
 
 /** One evaluation request. The expression is checked by the engine, not here. */
-class ComputationRequest(
+class ComputationRequest @JvmOverloads constructor(
     val expression: String,
     val budget: Budget = Budget(),
     val verification: VerificationRequirement = VerificationRequirement.OPTIONAL,
