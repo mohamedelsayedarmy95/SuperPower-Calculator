@@ -642,10 +642,15 @@ Fresh guarded run passed 879 JVM cases with zero failures/errors/skipped, both l
 
 ---
 
+## 07B-FINAL — independent acceptance (2026-12-20 Cairo)
+
+Verified private main `ef224d324b62174a05e760a270fd298725c5cfae` / `7556895946c08535f5c1f0d8c774988f019f8ddf`, exact two-commit chain, nine changed source/test paths and six documentation paths, protected graph/math/legacy unchanged, zero workflows/runs. N01–N03 ACCEPTED at source/reducer/layout scope; N04 recorded. Executor-reported 879 fresh JVM cases and one debug APK accepted within evidence boundaries; Authority did not run Gradle, inspect local APK bytes or operate device. Closure executor identified as Soul (Codex) under reported Director reassignment, Neon remains UI/UX lead. See `docs/reports/P04-IMPLEMENTATION-INDEPENDENT-ACCEPTANCE-07B-FINAL.md`.
+
+---
+
 ## CURRENT RESUME HERE
 
-- **Review checkpoint:** CAL-P04-NEON-IMPLEMENTATION-07B-FINAL. Exact frozen source `7a996eb4ff016bb07e32e3f7546f66dfee1d9905` / `79f1953449079dee26e5895a94f749e2d3774cca` descends directly from the approved launch above. Match the publication ref/tree to the Director handoff before synchronizing. Independent GPT-6.2 acceptance is pending.
-- **Candidate for the separate device gate:** `D:\Job\calculator\app\build\outputs\apk\debug\app-debug.apk`, 9,111,682 bytes, SHA-256 `924F3087F31D34F036B1D4EF2121C10296E4E91D7CEC60C8F68DFB267617F654`. The 07B artifact `4FFD91AA196BF4F812B0AFDC0FE8EAF0A4D28C59562EB14D32CD5E5FB564CCE5` is superseded for this gate and retained locally. Neither is approved for installation by this mission.
-- **Evidence boundary:** N01–N03 closed in executor source/host qualification. P03 accepted scope, Instrument design, and the planned roadmap are preserved. Physical-device runtime, visual quality, IME, TalkBack, Arabic fluency, orientation, API24 runtime and performance remain `NOT RUN`. Full P04 and later phases remain gated.
-- **Build/release:** The mission-specific D-45 disposition ends here. Kotlin patch, API36+, signature enforcement, fresh advisory scan, release signing and independent release approval remain open.
-- **Read first:** `D:\Job\calculator\AGENTS.md`, `D:\Job\calculator\docs\continuity\CALCULATOR_CONTINUE_CHAT.md`, `D:\Job\calculator\docs\reports\CAL-P04-NEON-IMPLEMENTATION-07B-FINAL-REPORT.md`, the [independent review](../reports/P04-IMPLEMENTATION-INDEPENDENT-REVIEW-07B.md), and the [mission order](../missions/CAL-P04-NEON-IMPLEMENTATION-07B-FINAL.md). Stop for GPT-6.2 review and a separate Director device authorization.
+- **Accepted first native slice:** frozen source `7a996eb4ff016bb07e32e3f7546f66dfee1d9905` / `79f1953449079dee26e5895a94f749e2d3774cca`; published evidence `ef224d324b62174a05e760a270fd298725c5cfae` / `7556895946c08535f5c1f0d8c774988f019f8ddf`. N01–N03 source accepted, N04 governance recorded. P03 and Instrument unchanged. 879 executor JVM cases; runtime unqualified.
+- **Next proposed mission:** `docs/missions/CAL-P04-PHYSICAL-QUALIFICATION-07C.md` — separate Director device launch required. Exact APK D:\Job\calculator\app\build\outputs\apk\debug\app-debug.apk, 9,111,682 bytes, SHA-256 `924F3087F31D34F036B1D4EF2121C10296E4E91D7CEC60C8F68DFB267617F654`. Verify size/hash/debug signer/package locally before install. Prior artifact superseded, retain. No Gradle, source changes, device setting changes without specific consent or other-device operations.
+- **Remaining gates:** physical runtime/visual/IME/TalkBack/Arabic/orientation/performance/API24 pending. Full P04 and future phases planned. D-45 expired, patch/API36/signature enforcement/advisory scan/release open. No new Sol/Claude audit.
+- **Read first:** AGENTS.md, this continuity, `docs/reports/P04-IMPLEMENTATION-INDEPENDENT-ACCEPTANCE-07B-FINAL.md`, `docs/missions/CAL-P04-PHYSICAL-QUALIFICATION-07C.md`, final report, 07B report §8, design §8, physical-device policy. Director supplies new documentation publication SHA/tree externally.
