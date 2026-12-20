@@ -108,6 +108,17 @@ fun InstrumentKeyButton(
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = InstrumentMetrics.minTouchTarget, minHeight = minHeight)
+            .focusable(enabled = enabled, interactionSource = interactionSource)
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
+            .semantics(mergeDescendants = true) {
+                this.contentDescription = contentDescription
+            }
             .then(
                 if (isFocused) {
                     Modifier
@@ -128,17 +139,6 @@ fun InstrumentKeyButton(
                 color = colors.line,
                 shape = shape,
             )
-            .focusable(enabled = enabled, interactionSource = interactionSource)
-            .clickable(
-                enabled = enabled,
-                role = Role.Button,
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick,
-            )
-            .semantics(mergeDescendants = true) {
-                this.contentDescription = contentDescription
-            }
             .padding(horizontal = InstrumentMetrics.space8, vertical = verticalPadding),
         contentAlignment = Alignment.Center,
     ) {
@@ -459,7 +459,7 @@ fun BackspaceIcon(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    Canvas(modifier = modifier.size(width = 26.dp, height = 20.dp)) {
+    Canvas(modifier = modifier.size(width = InstrumentMetrics.backspaceIconWidth, height = 20.dp)) {
         val stroke = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         val w = size.width
         val h = size.height

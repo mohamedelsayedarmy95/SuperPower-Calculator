@@ -105,6 +105,21 @@ sealed class CalculationOutcome {
     ) : CalculationOutcome()
 }
 
+data class EditorComposition(val start: Int, val end: Int)
+
+data class EditorInput(
+    val epoch: Long,
+    val text: String,
+    val selectionStart: Int,
+    val selectionEnd: Int,
+    val composition: EditorComposition?,
+)
+
+private data class CalculationIntent(
+    val representation: ExactRepresentation = ExactRepresentation.FRACTION,
+    val verificationRequirement: VerificationRequirement = VerificationRequirement.OPTIONAL,
+)
+
 data class EditorNotice(
     val id: Long,
     val reason: EditRejectionReason,
@@ -156,6 +171,9 @@ data class CalculationUiState(
     val hostEpoch: Long = 0L,
     val revision: Long = 0L,
     val draft: ExpressionDraft = ExpressionDraft(),
+    // An IME callback may update only the editor binding that produced it.
+    val editorInputEpoch: Long = 0L,
+    val editorComposition: EditorComposition? = null,
     val outcome: CalculationOutcome = CalculationOutcome.Empty,
     val editorNotice: EditorNotice? = null,
     val clipboardFeedback: ClipboardFeedback? = null,
@@ -192,6 +210,7 @@ class CalculationSessionController(
     sessionId: Long = NEXT_SESSION_ID.getAndIncrement(),
 ) {
     private var state: CalculationUiState = CalculationUiState(sessionId = sessionId)
+    private var intent = CalculationIntent()
     private var nextRequestId: Long = 1L
     private var nextEventId: Long = 1L
     private var activeToken: AtomicCancellationToken? = null
@@ -229,26 +248,35 @@ class CalculationSessionController(
         candidateText: String,
         selectionStart: Int,
         selectionEnd: Int,
+        inputEpoch: Long = state.editorInputEpoch,
+        composition: EditorComposition? = null,
     ) {
-        if (disposed) return
+        if (disposed || inputEpoch != state.editorInputEpoch) return
         val outcome = ExpressionEdit.applyExternalEdit(
             current = state.draft,
             candidateText = candidateText,
             candidateSelectionStart = selectionStart,
             candidateSelectionEnd = selectionEnd,
         )
-        applyEditOutcome(outcome)
+        val validComposition = composition?.takeIf {
+            it.start in 0..candidateText.length && it.end in 0..candidateText.length && it.start != it.end
+        }
+        applyEditOutcome(outcome, fromIme = true, composition = validComposition)
     }
 
     fun onClear() {
         if (disposed) return
         retireInFlight("clear")
+        intent = CalculationIntent()
         val nextRevision = state.revision + 1L
         publish(
             state.copy(
                 revision = nextRevision,
                 draft = ExpressionDraft(),
+                editorInputEpoch = state.editorInputEpoch + 1L,
+                editorComposition = null,
                 outcome = CalculationOutcome.Empty,
+                announcement = null,
                 editorNotice = null,
                 clipboardFeedback = null,
                 activeOverlay = if (state.activeOverlay == ContextualView.INPUT_RULES) {
@@ -261,15 +289,15 @@ class CalculationSessionController(
     }
 
     /**
-     * Explicit user Calculate action: always starts with default FRACTION / OPTIONAL / NONE.
-     * Duplicate taps while running are ignored.
+     * Shared Calculate/Enter/IME action. An unchanged draft keeps its last dispatched intent.
+     * A text edit or Clear starts a new intent. Duplicate taps while running are ignored.
      */
     fun onCalculate() {
         if (disposed) return
         if (!state.canCalculate) return
         dispatchEvaluation(
-            representation = ExactRepresentation.FRACTION,
-            verificationRequirement = VerificationRequirement.OPTIONAL,
+            representation = intent.representation,
+            verificationRequirement = intent.verificationRequirement,
         )
     }
 
@@ -401,9 +429,13 @@ class CalculationSessionController(
         publish(
             state.copy(
                 hostEpoch = nextEpoch,
+                editorInputEpoch = state.editorInputEpoch + 1L,
+                editorComposition = null,
                 outcome = nextOutcome,
                 activeOverlay = ContextualView.NONE,
+                editorNotice = null,
                 clipboardFeedback = null,
+                announcement = null,
             ),
         )
     }
@@ -419,8 +451,14 @@ class CalculationSessionController(
             ContextualView.LIMIT_DETAILS ->
                 (state.outcome as? CalculationOutcome.Failure)?.failure?.limitDetail != null
         }
-        if (!allowed) return
-        publish(state.copy(activeOverlay = overlay))
+        if (!allowed || state.activeOverlay == overlay) return
+        publish(
+            state.copy(
+                activeOverlay = overlay,
+                editorInputEpoch = state.editorInputEpoch + 1L,
+                editorComposition = null,
+            ),
+        )
     }
 
     fun onCloseOverlay() {
@@ -443,7 +481,7 @@ class CalculationSessionController(
     }
 
     fun onCopyAttemptCompleted(succeeded: Boolean) {
-        if (disposed) return
+        if (currentCopyPayload() == null) return
         val status = if (succeeded) ClipboardStatus.COPIED else ClipboardStatus.FAILED
         val announcementKind = if (succeeded) AnnouncementKind.COPIED else AnnouncementKind.COPY_FAILED
         val eventId = nextEventId++
@@ -463,12 +501,18 @@ class CalculationSessionController(
         listeners.clear()
     }
 
-    private fun applyEditOutcome(outcome: EditOutcome) {
+    private fun applyEditOutcome(
+        outcome: EditOutcome,
+        fromIme: Boolean = false,
+        composition: EditorComposition? = null,
+    ) {
         when (outcome) {
             is EditOutcome.Rejected -> {
                 val eventId = nextEventId++
                 publish(
                     state.copy(
+                        editorInputEpoch = state.editorInputEpoch + 1L,
+                        editorComposition = null,
                         editorNotice = EditorNotice(
                             id = eventId,
                             reason = outcome.reason,
@@ -484,13 +528,18 @@ class CalculationSessionController(
                 )
             }
             is EditOutcome.Accepted -> {
-                if (!outcome.textChanged) {
-                    if (outcome.draft != state.draft) {
-                        publish(state.copy(draft = outcome.draft))
-                    }
+                val inputEpoch = if (fromIme) state.editorInputEpoch else state.editorInputEpoch + 1L
+                if (outcome.draft.text == state.draft.text) {
+                    val next = state.copy(
+                        draft = outcome.draft,
+                        editorInputEpoch = inputEpoch,
+                        editorComposition = composition,
+                    )
+                    if (next != state) publish(next)
                     return
                 }
                 retireInFlight("edit")
+                intent = CalculationIntent()
                 val nextRevision = state.revision + 1L
                 val nextOutcome = if (outcome.draft.isEmpty) {
                     CalculationOutcome.Empty
@@ -506,7 +555,10 @@ class CalculationSessionController(
                     state.copy(
                         revision = nextRevision,
                         draft = outcome.draft,
+                        editorInputEpoch = inputEpoch,
+                        editorComposition = composition,
                         outcome = nextOutcome,
+                        announcement = null,
                         editorNotice = null,
                         clipboardFeedback = null,
                         activeOverlay = nextOverlay,
@@ -521,6 +573,7 @@ class CalculationSessionController(
         verificationRequirement: VerificationRequirement,
     ) {
         retireInFlight("superseded")
+        intent = CalculationIntent(representation, verificationRequirement)
         val requestId = nextRequestId++
         val identity = RequestIdentity.create(
             sessionId = state.sessionId,
@@ -541,6 +594,9 @@ class CalculationSessionController(
         activeIdentity = identity
         publish(
             state.copy(
+                editorInputEpoch = state.editorInputEpoch + 1L,
+                editorComposition = null,
+                announcement = null,
                 outcome = CalculationOutcome.Running(
                     identity = identity,
                     representation = representation,

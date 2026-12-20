@@ -34,8 +34,14 @@ class CalculatorViewModel : ViewModel() {
 
     fun onKeypadPress(key: KeypadKey) = controller.onKeypadPress(key)
 
-    fun onExternalTextChange(text: String, selectionStart: Int, selectionEnd: Int) =
-        controller.onExternalTextChange(text, selectionStart, selectionEnd)
+    fun onExternalTextChange(input: EditorInput) =
+        controller.onExternalTextChange(
+            candidateText = input.text,
+            selectionStart = input.selectionStart,
+            selectionEnd = input.selectionEnd,
+            inputEpoch = input.epoch,
+            composition = input.composition,
+        )
 
     fun onClear() = controller.onClear()
 

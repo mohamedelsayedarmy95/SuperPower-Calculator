@@ -125,7 +125,9 @@ class ExactEngineAdapterContractTest {
         assertEquals(4933, witness.result.display.characterCount)
         assertTrue(witness.result.display.canonicalText.startsWith("-"))
         assertTrue(witness.result.display.canonicalText.contains("/"))
-        assertFalse(ResultPresentation.fitsInline(witness.result.display, 360f, 1f, isMediumOrUp = false))
+        assertFalse(ResultPresentation.fitsInline(witness.result.display, 360) { it.length * 12 })
+        val slices = ResultPresentation.sliceCanonicalText(witness.result.display.canonicalText, 30)
+        assertEquals(witness.result.display.canonicalText, slices.joinToString("") { it.text })
 
         val hugeLiteral = runReal("9".repeat(1025)) as WorkerEvaluationOutcome.Failure
         assertEquals(MessageKey.LIMIT_DIGITS, hugeLiteral.failure.messageKey)

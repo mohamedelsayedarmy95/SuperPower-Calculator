@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,12 +68,16 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -113,7 +119,7 @@ private enum class OverlayOpener {
 fun CalculatorRoute(
     state: CalculationUiState,
     onKeypadPress: (KeypadKey) -> Unit,
-    onExternalTextChange: (String, Int, Int) -> Unit,
+    onExternalTextChange: (EditorInput) -> Unit,
     onClear: () -> Unit,
     onCalculate: () -> Unit,
     onCancel: () -> Unit,
@@ -171,8 +177,6 @@ fun CalculatorRoute(
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .imePadding(),
         ) {
-            LiveStatusAnnouncer(state = state)
-
             when (state.activeOverlay) {
                 ContextualView.NONE -> CalculatorWorkspace(
                     state = state,
@@ -243,12 +247,13 @@ fun CalculatorRoute(
                     }
                 }
             }
+            LiveStatusAnnouncer(state, Modifier.align(Alignment.BottomEnd))
         }
     }
 }
 
 @Composable
-private fun LiveStatusAnnouncer(state: CalculationUiState) {
+private fun LiveStatusAnnouncer(state: CalculationUiState, modifier: Modifier) {
     val announcement = state.announcement ?: return
     val text = when (announcement.kind) {
         AnnouncementKind.EXACT_CHECKED -> stringResource(R.string.announce_exact_checked)
@@ -271,18 +276,15 @@ private fun LiveStatusAnnouncer(state: CalculationUiState) {
                 stringResource(R.string.calc_editor_limit_bidi)
         }
     }
-    // Invisible semantic live region delivering one polite announcement per committed state change.
-    Box(
-        modifier = Modifier
-            .sizeZero()
-            .semantics {
+    key(announcement.id) {
+        Box(
+            modifier = modifier.width(1.dp).height(1.dp).semantics {
                 liveRegion = LiveRegionMode.Polite
                 contentDescription = text
             },
-    )
+        )
+    }
 }
-
-private fun Modifier.sizeZero(): Modifier = this.width(0.dp).height(0.dp)
 
 @Composable
 private fun CalculatorWorkspace(
@@ -293,7 +295,7 @@ private fun CalculatorWorkspace(
     readerOpenerFocusRequester: FocusRequester,
     limitDetailsOpenerFocusRequester: FocusRequester,
     onKeypadPress: (KeypadKey) -> Unit,
-    onExternalTextChange: (String, Int, Int) -> Unit,
+    onExternalTextChange: (EditorInput) -> Unit,
     onClear: () -> Unit,
     onCalculate: () -> Unit,
     onCancel: () -> Unit,
@@ -517,7 +519,7 @@ private fun ReadoutPane(
     checkDetailsOpenerFocusRequester: FocusRequester,
     readerOpenerFocusRequester: FocusRequester,
     limitDetailsOpenerFocusRequester: FocusRequester,
-    onExternalTextChange: (String, Int, Int) -> Unit,
+    onExternalTextChange: (EditorInput) -> Unit,
     onClear: () -> Unit,
     onCalculate: () -> Unit,
     onRequestRepresentation: (ExactRepresentation) -> Unit,
@@ -631,7 +633,7 @@ private fun ExpressionEditorSection(
     state: CalculationUiState,
     stackHeader: Boolean,
     editorFocusRequester: FocusRequester,
-    onExternalTextChange: (String, Int, Int) -> Unit,
+    onExternalTextChange: (EditorInput) -> Unit,
     onClear: () -> Unit,
     onCalculate: () -> Unit,
 ) {
@@ -639,17 +641,11 @@ private fun ExpressionEditorSection(
     val typography = InstrumentTheme.typography
     val isRtlShell = LocalLayoutDirection.current == LayoutDirection.Rtl
 
-    // Keep transient IME composition locally while authoritative raw UTF-16 text and selection
-    // live inside immutable CalculationUiState.draft.
-    var localComposition by remember { mutableStateOf<TextRange?>(null) }
     val draft = state.draft
-    val effectiveComposition = localComposition?.takeIf {
-        it.start in 0..draft.text.length && it.end in 0..draft.text.length
-    }
     val fieldValue = TextFieldValue(
         text = draft.text,
         selection = TextRange(draft.selectionStart, draft.selectionEnd),
-        composition = effectiveComposition,
+        composition = state.editorComposition?.let { TextRange(it.start, it.end) },
     )
 
     var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -737,11 +733,14 @@ private fun ExpressionEditorSection(
                 BasicTextField(
                     value = fieldValue,
                     onValueChange = { incoming ->
-                        localComposition = incoming.composition
                         onExternalTextChange(
-                            incoming.text,
-                            incoming.selection.start,
-                            incoming.selection.end,
+                            EditorInput(
+                                epoch = state.editorInputEpoch,
+                                text = incoming.text,
+                                selectionStart = incoming.selection.start,
+                                selectionEnd = incoming.selection.end,
+                                composition = incoming.composition?.let { EditorComposition(it.start, it.end) },
+                            ),
                         )
                     },
                     modifier = Modifier
@@ -872,6 +871,18 @@ private fun ExpressionEditorSection(
     }
 }
 
+private fun TextMeasurer.measureMathLine(text: String, style: TextStyle, maxWidthPx: Int = Constraints.Infinity) =
+    measure(
+        text = text,
+        style = style,
+        softWrap = false,
+        maxLines = 1,
+        constraints = Constraints(maxWidth = maxWidthPx),
+        layoutDirection = LayoutDirection.Ltr,
+    )
+
+private fun Modifier.sizeZero(): Modifier = this.width(0.dp).height(0.dp)
+
 @Composable
 private fun ExactResultSection(
     accepted: AcceptedExactResult,
@@ -888,8 +899,14 @@ private fun ExactResultSection(
 ) {
     val colors = InstrumentTheme.colors
     val typography = InstrumentTheme.typography
-    val fontScale = LocalDensity.current.fontScale
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
     val display = accepted.display
+    val valueStyle = when {
+        display.form == ExactDisplayForm.FRACTION -> typography.stackedFraction
+        isMediumOrUp -> typography.exactResultExpanded
+        else -> typography.exactResultCompact
+    }
     val checkSummary = display.checkSummary
 
     InstrumentResultWell {
@@ -903,18 +920,20 @@ private fun ExactResultSection(
         Spacer(modifier = Modifier.height(InstrumentMetrics.space8))
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val inlineFits = ResultPresentation.fitsInline(
-                display = display,
-                availableWidthDp = maxWidth.value,
-                fontScale = fontScale,
-                isMediumOrUp = isMediumOrUp,
-            )
+            val minimumBarWidth = minOf(maxWidth, 48.dp)
+            val availableWidthPx = with(density) { maxWidth.roundToPx() }
+            val inlineFits = ResultPresentation.fitsInline(display, availableWidthPx) { text ->
+                val layout = textMeasurer.measureMathLine(text, valueStyle, availableWidthPx)
+                val fullLineWidth = layout.multiParagraph.intrinsics.maxIntrinsicWidth
+                layout.size.width.takeIf { !layout.didOverflowWidth && fullLineWidth <= availableWidthPx }
+            }
 
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (inlineFits) {
                     InlineExactValue(
                         display = display,
-                        isMediumOrUp = isMediumOrUp,
+                        valueStyle = valueStyle,
+                        minimumBarWidth = minimumBarWidth,
                     )
                 } else {
                     Column(
@@ -1074,10 +1093,10 @@ private fun ExactResultSection(
 @Composable
 private fun InlineExactValue(
     display: ExactResultDisplay,
-    isMediumOrUp: Boolean,
+    valueStyle: TextStyle,
+    minimumBarWidth: Dp,
 ) {
     val colors = InstrumentTheme.colors
-    val typography = InstrumentTheme.typography
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         when (display.form) {
@@ -1096,25 +1115,29 @@ private fun InlineExactValue(
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(
+                        modifier = Modifier
+                            .horizontalScroll(rememberScrollState())
+                            .widthIn(min = minimumBarWidth)
+                            .width(IntrinsicSize.Max),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4),
                     ) {
                         Text(
                             text = display.numeratorText,
-                            style = typography.stackedFraction,
+                            style = valueStyle,
                             color = colors.wellInk,
                             softWrap = false,
                             maxLines = 1,
                         )
                         Box(
                             modifier = Modifier
-                                .widthIn(min = 48.dp, max = 280.dp)
+                                .fillMaxWidth()
                                 .height(InstrumentMetrics.fractionBarHeight)
                                 .background(colors.wellInk),
                         )
                         Text(
                             text = display.denominatorText,
-                            style = typography.stackedFraction,
+                            style = valueStyle,
                             color = colors.wellInk,
                             softWrap = false,
                             maxLines = 1,
@@ -1126,20 +1149,19 @@ private fun InlineExactValue(
             ExactDisplayForm.INTEGER,
             ExactDisplayForm.DECIMAL,
             -> {
-                val valueStyle = if (isMediumOrUp) {
-                    typography.exactResultExpanded
-                } else {
-                    typography.exactResultCompact
-                }
-                Text(
-                    text = display.canonicalText,
-                    style = valueStyle,
-                    color = colors.wellInk,
-                    textAlign = TextAlign.End,
-                    softWrap = false,
-                    maxLines = 1,
+                Box(
                     modifier = Modifier.fillMaxWidth(),
-                )
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    Text(
+                        text = display.canonicalText,
+                        style = valueStyle,
+                        color = colors.wellInk,
+                        softWrap = false,
+                        maxLines = 1,
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    )
+                }
             }
         }
     }
@@ -1260,17 +1282,32 @@ private fun KeypadAndActionPane(
     onCalculate: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    val fontScale = LocalDensity.current.fontScale
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val keyStyle = InstrumentTheme.typography.keyGlyph
+    val maxGlyphPx = KeypadKey.ORDERED_KEYS.maxOf { key ->
+        if (key == KeypadKey.BACKSPACE) {
+            with(density) { InstrumentMetrics.backspaceIconWidth.roundToPx() }
+        } else {
+            textMeasurer.measureMathLine(key.glyph, keyStyle).size.width
+        }
+    }
+    val minKeyWidthPx = with(density) {
+        val insetPx = InstrumentMetrics.space8.roundToPx() +
+            InstrumentMetrics.focusRingInset.roundToPx() + InstrumentMetrics.borderWidth.roundToPx()
+        maxOf(InstrumentMetrics.minTouchTarget.roundToPx(), maxGlyphPx + 2 * insetPx)
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.blockGap),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val viewportWidthPx = with(density) { maxWidth.roundToPx() }
             val columns = ResultPresentation.keypadColumnCount(
-                availableWidthDp = maxWidth.value,
-                gutterDp = InstrumentMetrics.keypadGutter.value,
-                fontScale = fontScale,
+                availableWidthPx = viewportWidthPx,
+                gutterPx = with(density) { InstrumentMetrics.keypadGutter.roundToPx() },
+                minCellWidthPx = minKeyWidthPx,
             )
 
             // Keypad stays strictly LTR in fixed mathematical order across all locales.
@@ -1281,10 +1318,17 @@ private fun KeypadAndActionPane(
                         onKeypadPress = onKeypadPress,
                     )
                 } else {
+                    val gridModifier = if (viewportWidthPx < minKeyWidthPx) {
+                        Modifier.horizontalScroll(rememberScrollState())
+                            .width(with(density) { minKeyWidthPx.toDp() })
+                    } else {
+                        Modifier.fillMaxWidth()
+                    }
                     ReflowedKeypadGrid(
                         columns = columns,
                         compactShort = compactShort,
                         onKeypadPress = onKeypadPress,
+                        modifier = gridModifier,
                     )
                 }
             }
@@ -1346,10 +1390,11 @@ private fun ReflowedKeypadGrid(
     columns: Int,
     compactShort: Boolean,
     onKeypadPress: (KeypadKey) -> Unit,
+    modifier: Modifier,
 ) {
     val rows = KeypadKey.ORDERED_KEYS.chunked(columns)
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.keypadGutter),
     ) {
         for (row in rows) {
@@ -1674,7 +1719,8 @@ private fun FullResultReaderView(
 ) {
     val colors = InstrumentTheme.colors
     val typography = InstrumentTheme.typography
-    val fontScale = LocalDensity.current.fontScale
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
     val canonicalText = accepted.display.canonicalText
 
     ContextualScreenScaffold(
@@ -1715,9 +1761,12 @@ private fun FullResultReaderView(
                 .weight(1f),
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val widestGlyphPx = "0123456789-/.".maxOf { glyph ->
+                    textMeasurer.measureMathLine(glyph.toString(), typography.longResultReader).size.width
+                }
                 val charsPerLine = ResultPresentation.readerCharsPerLine(
-                    availableWidthDp = maxWidth.value,
-                    fontScale = fontScale,
+                    availableWidthPx = with(density) { maxWidth.roundToPx() },
+                    widestGlyphPx = widestGlyphPx,
                 )
                 val slices = remember(canonicalText, charsPerLine) {
                     ResultPresentation.sliceCanonicalText(canonicalText, charsPerLine)
@@ -1735,22 +1784,16 @@ private fun FullResultReaderView(
                                 slice.endOffset,
                                 slice.text,
                             )
-                            val lineModifier = if (charsPerLine == 0) {
-                                Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
-                            } else {
-                                Modifier.fillMaxWidth()
-                            }
                             Text(
                                 text = slice.text,
                                 style = typography.longResultReader,
                                 color = colors.wellInk,
                                 softWrap = false,
                                 maxLines = 1,
-                                modifier = lineModifier.semantics {
-                                    contentDescription = spokenLine
-                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics { contentDescription = spokenLine }
+                                    .horizontalScroll(rememberScrollState()),
                             )
                         }
                     }

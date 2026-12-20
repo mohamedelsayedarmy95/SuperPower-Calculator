@@ -1,7 +1,5 @@
 package com.superpowercalculator.app.calculator
 
-import kotlin.math.floor
-
 /**
  * Presentation-only non-overlapping slice of a canonical exact result string.
  * Concatenating all slices in order reproduces the canonical string byte-for-byte.
@@ -44,47 +42,26 @@ data class ValueSpeechSegment(
  * Never performs arithmetic, rounding, or truncation of mathematical values.
  */
 object ResultPresentation {
-    private const val MONOSPACE_WIDTH_RATIO: Float = 0.62f
-
-    /**
-     * Computes whether an exact value fits inline at its full scaled typography size
-     * without shrinking or clipping. When false, the UI routes cleanly to Full Result Reader.
-     */
+    /** A null measurement means the one-line layout overflowed at the requested width. */
     fun fitsInline(
         display: ExactResultDisplay,
-        availableWidthDp: Float,
-        fontScale: Float,
-        isMediumOrUp: Boolean,
+        availableWidthPx: Int,
+        measureWidth: (String) -> Int?,
     ): Boolean {
-        if (availableWidthDp <= 0f || fontScale <= 0f) return false
-        val safeScale = fontScale.coerceAtLeast(1f)
+        if (availableWidthPx <= 0) return false
+        fun fits(text: String) = measureWidth(text)?.let { it <= availableWidthPx } == true
         return when (display.form) {
-            ExactDisplayForm.FRACTION -> {
-                val componentSizeDp = 30f * safeScale
-                val charWidthDp = componentSizeDp * MONOSPACE_WIDTH_RATIO
-                val maxComponentLength = maxOf(display.numeratorText.length, display.denominatorText.length)
-                maxComponentLength * charWidthDp <= availableWidthDp
-            }
-            ExactDisplayForm.INTEGER,
-            ExactDisplayForm.DECIMAL,
-            -> {
-                val baseSizeDp = if (isMediumOrUp) 52f else 44f
-                val charWidthDp = (baseSizeDp * safeScale) * MONOSPACE_WIDTH_RATIO
-                display.canonicalText.length * charWidthDp <= availableWidthDp
-            }
+            ExactDisplayForm.FRACTION -> fits(display.numeratorText) && fits(display.denominatorText)
+            ExactDisplayForm.INTEGER, ExactDisplayForm.DECIMAL -> fits(display.canonicalText)
         }
     }
 
     /**
-     * Estimates character capacity per line in the Full Result Reader from available width
-     * and the scaled monospace reader font size (22 sp). Returns 0 if even one glyph cannot fit,
-     * signalling the UI to provide an accessible horizontal viewport for that line.
+     * Conservative starting width using measured glyphs at the render density. Each visible
+     * row can still scroll if shaping or fallback makes its laid-out line wider.
      */
-    fun readerCharsPerLine(availableWidthDp: Float, fontScale: Float): Int {
-        if (availableWidthDp <= 0f || fontScale <= 0f) return 0
-        val glyphAdvanceDp = (22f * fontScale) * MONOSPACE_WIDTH_RATIO
-        return floor(availableWidthDp / glyphAdvanceDp).toInt().coerceAtLeast(0)
-    }
+    fun readerCharsPerLine(availableWidthPx: Int, widestGlyphPx: Int): Int =
+        if (widestGlyphPx > 0) (availableWidthPx / widestGlyphPx).coerceAtLeast(1) else 1
 
     /**
      * Slices [canonicalText] into contiguous, non-overlapping presentation lines of at most
@@ -123,22 +100,11 @@ object ResultPresentation {
         return slices
     }
 
-    /**
-     * Computes how many columns the keypad can fit while guaranteeing every key is at least
-     * 48 dp wide and can display its scaled 24 sp glyph with horizontal padding.
-     */
-    fun keypadColumnCount(
-        availableWidthDp: Float,
-        gutterDp: Float = 8f,
-        fontScale: Float = 1f,
-    ): Int {
-        val glyphWidthDp = (24f * fontScale.coerceAtLeast(1f)) * MONOSPACE_WIDTH_RATIO
-        // Account for 8 dp horizontal padding per side + 3 dp focus-ring inset + 1 dp border per side.
-        val minCellWidthDp = maxOf(48f, glyphWidthDp + 24f)
-        for (columns in listOf(4, 3, 2)) {
-            val totalGutters = gutterDp * (columns - 1)
-            val cellWidth = (availableWidthDp - totalGutters) / columns
-            if (cellWidth >= minCellWidthDp) return columns
+    /** Use integer layout pixels so a rounded-down cell still fits its measured control. */
+    fun keypadColumnCount(availableWidthPx: Int, gutterPx: Int, minCellWidthPx: Int): Int {
+        for (columns in 4 downTo 2) {
+            val cellWidth = (availableWidthPx - gutterPx * (columns - 1)) / columns
+            if (cellWidth >= minCellWidthPx) return columns
         }
         return 1
     }

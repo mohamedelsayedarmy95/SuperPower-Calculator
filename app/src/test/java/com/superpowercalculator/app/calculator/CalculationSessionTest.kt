@@ -182,11 +182,225 @@ class CalculationSessionTest {
         assertTrue(RecoveryAction.RequireCheck in inconclusive.failure.recoveryActions)
         assertTrue(RecoveryAction.CalculateWithOptionalCheck in inconclusive.failure.recoveryActions)
 
+        // The shared Calculate/Enter/IME action keeps REQUIRED on exactly the same draft.
+        controller.onCalculate()
+        val repeated = controller.currentState.outcome as CalculationOutcome.Failure
+        assertEquals(MessageKey.VERIFY_REQUIRED_INCOMPLETE, repeated.failure.messageKey)
+        assertEquals(VerificationRequirement.REQUIRED, repeated.failure.verificationRequirement)
+        assertNull(controller.currentCopyPayload())
+
         // Explicit Calculate with an optional check returns the exact unchecked value again.
         controller.onCalculateWithOptionalCheck()
         val optionalAgain = controller.currentState.outcome as CalculationOutcome.Exact
         assertEquals("579", optionalAgain.result.display.canonicalText)
         assertFalse(optionalAgain.result.display.checkSummary.isChecked)
+    }
+
+    @Test
+    fun mainActionKeepsDecimalAndRequiredThroughBusyCancelAndHostStopUntilTextChanges() {
+        val dispatcher = ManualDispatcher()
+        val controller = CalculationSessionController(
+            engine = RealExactEngineAdapter(),
+            dispatcher = dispatcher,
+            mainPoster = immediateMain,
+            budgetProvider = { Budget(maxVerificationOperations = 1) },
+        )
+        controller.onInsertText("123/16")
+        controller.onCalculate()
+        dispatcher.runNext()
+        controller.onRequestRepresentation(ExactRepresentation.DECIMAL)
+        dispatcher.runNext()
+        assertEquals("7.6875", controller.currentCopyPayload())
+
+        dispatcher.admit = false
+        controller.onRequireCheck()
+        val busy = controller.currentState.outcome as CalculationOutcome.Busy
+        assertEquals(ExactRepresentation.DECIMAL, busy.representation)
+        assertEquals(VerificationRequirement.REQUIRED, busy.verificationRequirement)
+
+        dispatcher.admit = true
+        controller.onCalculate()
+        val admitted = controller.currentState.outcome as CalculationOutcome.Running
+        assertEquals(ExactRepresentation.DECIMAL, admitted.representation)
+        assertEquals(VerificationRequirement.REQUIRED, admitted.verificationRequirement)
+        controller.onCalculate()
+        assertEquals(1, dispatcher.pending.size)
+
+        controller.onCancel()
+        controller.onCalculate()
+        val restarted = controller.currentState.outcome as CalculationOutcome.Running
+        assertEquals(ExactRepresentation.DECIMAL, restarted.representation)
+        assertEquals(VerificationRequirement.REQUIRED, restarted.verificationRequirement)
+        dispatcher.runNext() // cancelled request cannot publish over restarted
+        assertEquals(restarted, controller.currentState.outcome)
+
+        controller.onHostStoppedOrReplaced()
+        controller.onExternalTextChange("123/16", 0, 0)
+        controller.onCalculate()
+        val rebound = controller.currentState.outcome as CalculationOutcome.Running
+        assertEquals(ExactRepresentation.DECIMAL, rebound.representation)
+        assertEquals(VerificationRequirement.REQUIRED, rebound.verificationRequirement)
+        dispatcher.runNext() // old host's request cannot publish
+        assertEquals(rebound, controller.currentState.outcome)
+        dispatcher.runNext()
+        val failure = controller.currentState.outcome as CalculationOutcome.Failure
+        assertEquals(MessageKey.VERIFY_REQUIRED_INCOMPLETE, failure.failure.messageKey)
+
+        controller.onExternalTextChange("124/16", 6, 6)
+        controller.onCalculate()
+        val edited = controller.currentState.outcome as CalculationOutcome.Running
+        assertEquals(ExactRepresentation.FRACTION, edited.representation)
+        assertEquals(VerificationRequirement.OPTIONAL, edited.verificationRequirement)
+        dispatcher.runNext()
+        assertEquals("31/4", controller.currentCopyPayload())
+    }
+
+    @Test
+    fun obsoleteAccessibilityStatusIsClearedOnDispatchEditClearAndHostStop() {
+        val dispatcher = ManualDispatcher()
+        val controller = CalculationSessionController(
+            engine = RealExactEngineAdapter(),
+            dispatcher = dispatcher,
+            mainPoster = immediateMain,
+        )
+        controller.onInsertText("2+2")
+        controller.onCalculate()
+        dispatcher.runNext()
+        val exactEvent = controller.currentState.announcement
+        assertNotNull(exactEvent)
+        controller.onOpenOverlay(ContextualView.CHECK_DETAILS)
+        controller.onCloseOverlay()
+        assertEquals(exactEvent, controller.currentState.announcement)
+
+        controller.onCalculate()
+        assertNull(controller.currentState.announcement)
+        controller.onCancel()
+        assertEquals(AnnouncementKind.CANCELLED, controller.currentState.announcement?.kind)
+        controller.onExternalTextChange("2+3", 3, 3)
+        dispatcher.runNext()
+        assertNull(controller.currentState.announcement)
+
+        controller.onCalculate()
+        dispatcher.runNext()
+        controller.onHostStoppedOrReplaced()
+        assertNull(controller.currentState.announcement)
+        assertEquals("5", controller.currentCopyPayload())
+
+        controller.onCopyAttemptCompleted(true)
+        assertEquals(AnnouncementKind.COPIED, controller.currentState.announcement?.kind)
+        controller.onClear()
+        assertNull(controller.currentState.announcement)
+    }
+
+    @Test
+    fun ordinaryCalculatePreservesFailedDecimalIntentAndExplicitFractionRecoveryKeepsRequired() {
+        var verifierOperations = 1
+        val controller = CalculationSessionController(
+            engine = RealExactEngineAdapter(),
+            dispatcher = ImmediateDispatcher(),
+            mainPoster = immediateMain,
+            budgetProvider = { Budget(maxVerificationOperations = verifierOperations) },
+        )
+        controller.onInsertText("2/3")
+        controller.onCalculate()
+        val unchecked = controller.currentState.outcome as CalculationOutcome.Exact
+        assertFalse(unchecked.result.display.checkSummary.isChecked)
+        verifierOperations = Budget().maxVerificationOperations
+        controller.onRequireCheck()
+        controller.onRequestRepresentation(ExactRepresentation.DECIMAL)
+        val decimalFailure = (controller.currentState.outcome as CalculationOutcome.Failure).failure
+        assertTrue(RecoveryAction.ShowFraction in decimalFailure.recoveryActions)
+        assertEquals(VerificationRequirement.REQUIRED, decimalFailure.verificationRequirement)
+
+        controller.onCalculate()
+        val repeated = (controller.currentState.outcome as CalculationOutcome.Failure).failure
+        assertEquals(decimalFailure.messageKey, repeated.messageKey)
+        assertEquals(ExactRepresentation.DECIMAL, repeated.representation)
+        assertEquals(VerificationRequirement.REQUIRED, repeated.verificationRequirement)
+        assertNull(controller.currentCopyPayload())
+
+        controller.onRequestRepresentation(ExactRepresentation.FRACTION)
+        val recovered = (controller.currentState.outcome as CalculationOutcome.Exact).result
+        assertEquals("2/3", recovered.display.canonicalText)
+        assertEquals(VerificationRequirement.REQUIRED, recovered.verificationRequirement)
+        assertTrue(recovered.display.checkSummary.isChecked)
+    }
+
+    @Test
+    fun compositionBelongsOnlyToAcceptedInputAndCannotCrossAnExternalEditOrRejection() {
+        val controller = CalculationSessionController(
+            dispatcher = ImmediateDispatcher(),
+            mainPoster = immediateMain,
+        )
+        val composing = EditorComposition(0, 1)
+        val initialEpoch = controller.currentState.editorInputEpoch
+        controller.onExternalTextChange("12", 0, 1, initialEpoch, composing)
+        assertEquals("12", controller.currentState.draft.text)
+        assertEquals(composing, controller.currentState.editorComposition)
+        val textRevision = controller.currentState.revision
+
+        // A same-length keypad replacement is still a different buffer.
+        controller.onKeypadPress(KeypadKey.NINE)
+        val keyed = controller.currentState
+        assertEquals("92", keyed.draft.text)
+        assertEquals(textRevision + 1L, keyed.revision)
+        assertNull(keyed.editorComposition)
+        controller.onExternalTextChange("12", 1, 1, initialEpoch, composing)
+        assertEquals(keyed, controller.currentState)
+
+        controller.onExternalTextChange("92", 1, 1, keyed.editorInputEpoch, composing)
+        assertEquals(composing, controller.currentState.editorComposition)
+        assertEquals(keyed.revision, controller.currentState.revision)
+        controller.onExternalTextChange("9\u202E", 2, 2, keyed.editorInputEpoch, composing)
+        val rejected = controller.currentState
+        assertEquals("92", rejected.draft.text)
+        assertNull(rejected.editorComposition)
+        assertEquals(AnnouncementKind.EDITOR_REJECTED, rejected.announcement?.kind)
+        controller.onExternalTextChange("93", 2, 2, keyed.editorInputEpoch, composing)
+        assertEquals(rejected, controller.currentState)
+
+        controller.onExternalTextChange("93", 2, 2, rejected.editorInputEpoch, EditorComposition(0, 3))
+        assertEquals("93", controller.currentState.draft.text)
+        assertNull(controller.currentState.editorComposition)
+        assertNull(controller.currentState.announcement)
+    }
+
+    @Test
+    fun dispatchSettlesAcceptedCompositionBeforeSnapshotAndRetiresInputOnHostAndClear() {
+        val dispatcher = ManualDispatcher()
+        val controller = CalculationSessionController(
+            dispatcher = dispatcher,
+            mainPoster = immediateMain,
+        )
+        val composition = EditorComposition(2, 3)
+        val inputEpoch = controller.currentState.editorInputEpoch
+        controller.onExternalTextChange("8+2", 3, 3, inputEpoch, composition)
+        assertEquals(composition, controller.currentState.editorComposition)
+
+        controller.onCalculate()
+        val running = controller.currentState
+        assertNull(running.editorComposition)
+        assertNull(running.announcement)
+        controller.onExternalTextChange("8+3", 3, 3, inputEpoch, composition)
+        assertEquals(running, controller.currentState)
+        dispatcher.runNext()
+        assertEquals("10", controller.currentCopyPayload())
+        val exactEvent = controller.currentState.announcement
+        assertNotNull(exactEvent)
+
+        val completionEpoch = controller.currentState.editorInputEpoch
+        controller.onExternalTextChange("8+2", 3, 3, completionEpoch, composition)
+        controller.onHostStoppedOrReplaced()
+        val stopped = controller.currentState
+        assertNull(stopped.editorComposition)
+        assertNull(stopped.announcement)
+        controller.onExternalTextChange("8+3", 3, 3, completionEpoch, composition)
+        assertEquals(stopped, controller.currentState)
+        assertEquals("10", controller.currentCopyPayload())
+        controller.onClear()
+        controller.onExternalTextChange("8+4", 3, 3, stopped.editorInputEpoch, composition)
+        assertEquals("", controller.currentState.draft.text)
+        assertNull(controller.currentState.editorComposition)
     }
 
     @Test

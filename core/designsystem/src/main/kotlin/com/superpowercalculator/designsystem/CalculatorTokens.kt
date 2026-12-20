@@ -324,6 +324,7 @@ object InstrumentMetrics {
 
     val minTouchTarget: Dp = 48.dp
     val nominalKeyHeight: Dp = 56.dp
+    val backspaceIconWidth: Dp = 26.dp
     val compactKeyVerticalPadding: Dp = 6.dp
     val defaultKeyVerticalPadding: Dp = 8.dp
     val primaryActionHeight: Dp = 56.dp
