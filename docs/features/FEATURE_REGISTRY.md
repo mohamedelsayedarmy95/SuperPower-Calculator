@@ -622,7 +622,7 @@ Source `ca8b971c62f4f3d15362b3376e98cba930c5381e` / `7c441513a622cfb077fdcb82db7
 |---|---|---|
 | Undo/redo and session history | PARTIAL | Earlier host-JVM PASS, device controls and current integration not qualified. |
 | Codec and pure store | PARTIAL | Earlier host-JVM PASS, Android storage runtime and 05 regression pending. |
-| Optional saved history load/save/clear/disable | SOURCE_IMPLEMENTED | Production path authored, 16 added methods NOT RUN, device restart/IO/UX pending. |
+| Optional saved history load/save/clear/disable | SOURCE_IMPLEMENTED | 05-FINAL correction for H02/H03 authored; 23 added methods NOT RUN, independent/local/device restart/IO/UX pending. |
 | Structured Ans/memory/variables, full editable-history scope | PLANNED | Separate mathematical contract required. |
 | Arabic-Indic input F-141 | PLANNED | Raw offset/source correspondence review required. |
 

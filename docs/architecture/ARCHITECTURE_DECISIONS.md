@@ -252,6 +252,10 @@ This register records foundation, governance, and P02 Android foundation decisio
 
 ---
 
+**05-FINAL proposed refinement (2026-12-20):** Nemotron required changes on 05 for H02/H03. Source `7ce0afb9cd7c760a34417e617f68db270727d3e4` adds a worker settlement mailbox, pre-armed main-loop observer and immediate delivery, no release of running IO on ambiguous submit/delivery failure, and one final trim/prune per pending batch (at most 200 staged records). No main-loop termination or hung IO recovery claim. Seven new regression methods NOT RUN; see [05-FINAL report](../reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-05-FINAL-REPORT.md). ADR-0022 remains PROPOSED.
+
+---
+
 ## Open Architectural Questions (Unresolved)
 
 1. **Exact value architecture:** RESOLVED for exact rationals in P03 (ADR-0020: a small `Rational` over JDK `BigInteger`). Approximate/big-decimal numerics and any library for them remain open; target-device performance is still unmeasured.
