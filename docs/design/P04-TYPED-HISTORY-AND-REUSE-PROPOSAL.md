@@ -1,0 +1,30 @@
+# P04 — typed history, persistence and value reuse proposal
+
+**Status: PROPOSED; design-only for subsequent candidate increments.** No storage, Ans, memory or variable feature is implemented by this document. Preserve the accepted Instrument UI and P03 mathematical authority. This proposal narrows the immediate history increment under ADR-0010/0021, subject to implementation review and independent qualification.
+
+## 1. Separate authorities
+
+- Edit journal is ephemeral raw text + selection only; it is not calculation history.
+- Calculation history records successful, current, committed exact engine responses only. Capture after five-field latest-wins acceptance, never on dispatch, rejected edit, canceled/stale response, failure, or presentation-only recomposition. Decide duplicate policy explicitly: repeated intentional Calculate can record a new calculation, representation-only refresh must not masquerade as another independent user calculation. Prefer a single current-session entry updated by successful representation/check refresh with source request provenance. Retain no failures as successful values.
+- Stored data is untrusted after process restart; a file cannot grant a Checked badge or fabricate current engine authority. Recall first restores original expression as an edit (through validated input/identity path) and requires a fresh engine run. If versions or grammar differ, disclose historical status; do not silently replay changed semantics.
+- Ans/memory/variables need structured value injection into the authoritative engine or a reviewed bounded equivalent contract. Never concatenate a displayed or rounded string into another expression. A 4933-character canonical fraction can exceed the 4096 input cap; re-entry via string or truncation is not equivalent. Do not implement these controls until supported by a reviewed math contract and complete tests.
+
+## 2. Proposed history model and bounded storage
+
+Typed immutable records; stable local ID, raw expression, canonical exact rational numerator/denominator (signed canonical decimal integers; positive denominator; gcd=1), representation request, original verification requirement, contract/grammar/engine versions, historical verification disposition as untrusted provenance only, timestamp if actually available from injected clock. No derived display value as calculation authority. Preserve raw UTF-16 and valid grammar; no active markup or executable payload. Do not deserialize Java/Kotlin objects.
+
+Initial proposals: at most 100 records (legacy product requirement); expression cap 4096 UTF-16 units, rational components constrained by existing 8192-bit cap and canonical checks; strict byte ceiling for whole file (derive from actual encoding and per-record maxima before selecting, reject before allocation), bounded string lengths/record count and no unbounded recursion or nested maps. Use a deterministic versioned format with exact framing; reject unknown versions, malformed UTF-8/UTF-16, trailing content, duplicates, noncanonical numeric forms and out-of-range sizes. Do not trust an encoded length to allocate before checking remaining bounded bytes. No generic polymorphic serialization. Prefer existing platform private app storage and atomic replacement via a reviewed API (Android AtomicFile is a candidate, not yet approved); no new dependency or permission by default. Validate on read even from app-private storage. One ordered background writer, no main-thread IO, no unbounded write queue, explicit write/clear failure state; no stale write may resurrect cleared history. Corrupt data must not crash, silently erase, be treated as a valid empty store, or reappear as authoritative result. Exact failure/recovery/quarantine policy must be settled before persistence implementation; no automatic destructive migration.
+
+## 3. Privacy and UX
+
+Local-only, no account/network/analytics/automatic clipboard, no backup-domain regression. Do not log expression, rational, record or storage content. History enablement, retention and clear affordance must be explicit, with understandable local privacy wording; do not imply cryptographic erasure or encryption unless implemented and qualified. User clear must remove stored and in-memory history, serialize against pending writes, and report real failure. Distinguish editor undo from persisted history deletion. Use existing Instrument contextual presentation, EN/AR resources, accessible large-text and RTL shell, LTR math. Expose only actual implemented actions. Device rendering and accessibility remain separate gates.
+
+## 4. Increment sequence and acceptance criteria
+
+A. In-memory typed history model + reducer admission/recall/clear tests. Verify 100-entry eviction, stale/cancel/failure exclusion, exact rational provenance, no reuse of rendered text; no persistence claims.
+B. Bounded codec and independently testable storage boundary; test malformed length/count/version/numeric fields, truncation, duplicate IDs, roundtrip, canonicality, oversized input and tampered metadata. Decide actual local file cap with derived budget.
+C. Android private atomic storage integration + single-owner ordering, reload/clear and failure states; actual tests and physical process-death/privacy evidence later. No new dependency or toolchain without authority.
+D. Review structured operand reuse before Ans/Memory/Variables. Cover exact values larger than input literals, negative fractions, source correspondence, typed bindings, verifier independence, limits and cancellation. Keep one mathematical authority.
+E. Arabic-Indic digit input requires explicitly reversible UTF-16 offset mapping and consistent parser/verifier/diagnostic semantics. No blanket normalization, no unsupported glyph silently interpreted.
+
+Local qualification of coherent candidate required before independent acceptance or main promotion; device gate deferred, not waived. This proposal is not permission to implement future-phase functionality or alter current kernel limits.

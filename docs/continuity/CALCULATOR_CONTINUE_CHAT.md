@@ -660,10 +660,17 @@ The Director proposes GPT-6.2 as primary remote source-engineering seat for succ
 
 ---
 
+## GitHub direct engineering 01 — first candidate increment (2026-12-20 Cairo)
+
+Director instructed continuation using GPT-6.2 as remote source implementer to save Codex/Sonnet capacity. Candidate branch `engineering/p04-direct-batch-01`, stable main `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0`. Undo/redo source and four new JVM cases authored in `4fa4831023b7a86029d7dcbc2cfcc8d21dd7feba` / `80e87f44d67e34ce18e200665ac7519828278409`. Source-only: no local build/test or device execution. Exact eight-path source scope checked, EN/AR key parity and callback wiring inspected; no independent acceptance. Report `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-01-REPORT.md`. Subsequent history/reuse/persistence proposal `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md` is design only. 
+
+---
+
 ## CURRENT RESUME HERE
 
-- **Accepted first native slice:** frozen source `7a996eb4ff016bb07e32e3f7546f66dfee1d9905` / `79f1953449079dee26e5895a94f749e2d3774cca`; published evidence `ef224d324b62174a05e760a270fd298725c5cfae` / `7556895946c08535f5c1f0d8c774988f019f8ddf`. N01–N03 accepted at source scope, N04 governance recorded, 879 executor JVM cases. Physical runtime NOT RUN.
-- **07C:** DEFERRED by Director until integrated final physical qualification (P13, followed by P14 release-candidate smoke). Preserve protocol and outstanding evidence; refresh candidate hashes and test matrix at actual execution. Retain existing APK and evidence; do not install, rebuild or operate a device now.
-- **Next engineering direction (separate scoped launch required):** GPT-6.2 leads proposed GitHub-first P04 source engineering and tests; reserve Codex/Sonnet for batched local qualification and difficult independent review. First batch: bounded undo/redo and typed history/reuse/persistence architecture; remaining capabilities follow dependency order. Proposed single private candidate branch must be authorized before creation; keep accepted main stable, no new local workspace/CI/PR. Neon remains UI/UX lead. No local execution or new source mission claimed. Do not mark P04 fully accepted or bypass non-device prerequisites.
-- **Build/release:** D-45 expired; new build tasks require separately approved bounded disposition. No downloads, emulators, CI, paid services, device operations or unnecessary packaging. Patch/API36/signature enforcement/advisory scan and release gates open. Physical UI/UX, IME, TalkBack, Arabic, orientation, performance and supported Android/device matrix remain unqualified.
-- **Read first:** AGENTS.md, this continuity, `docs/reports/P04-IMPLEMENTATION-INDEPENDENT-ACCEPTANCE-07B-FINAL.md`, `docs/design/P04-NEON-EXPERIENCE-SPEC.md`, feature registry and roadmap. The deferred 07C order remains available at `docs/missions/CAL-P04-PHYSICAL-QUALIFICATION-07C.md`; do not execute it until separately relaunched with current identities.
+- **Canonical main:** `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0` / `9732cad41ebc09024fc87b28b205dd4346c8e7fe`, prior 07B-FINAL source accepted, 879 historical executor JVM cases. Physical 07C deferred to P13/P14. 
+- **Active private candidate:** `engineering/p04-direct-batch-01`; undo/redo source `4fa4831023b7a86029d7dcbc2cfcc8d21dd7feba` / `80e87f44d67e34ce18e200665ac7519828278409`; documentation publication identity verified externally. SOURCE CANDIDATE, independent review/local compilation and tests NOT RUN. No promotion or self-acceptance.
+- **Next increment:** typed in-memory history admission/recall/clear under latest-wins, then bounded codec and private storage; separate scoped work, per `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`. Preserve all planned features; no Ans/memory/variables until structured reuse contract reviewed. No new dependency or fake affordance.
+- **Resource allocation:** GPT-6.2 source seat; reserve Codex/Sonnet for batched local qualification/independent review (one or two tasks each); Neon UI/UX lead when available. No local branch synchronization until explicit qualification launch, no extra worktree. 
+- **Build/release:** no new build authorization, D-45 expired. No Gradle/device/APK/CI/download/spending. Retain all earlier gates. 
+- **Read first:** AGENTS.md, this file, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-01-REPORT.md`, `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`, design spec, 07B-FINAL independent acceptance, governance and security policies.
