@@ -684,10 +684,16 @@ Source candidate `05350604f7abdf699bfcb19fd3c1a874dc6f74cb` / `147778a839a9dfa01
 
 ---
 
+## GitHub direct engineering 04 — private history storage boundary (2026-12-20 Cairo)
+
+Nemotron supplied read-only review at `6b39be8dabb5555fdf14d5dfcc98a05bb50c1e01`: no proven defects, H01/codec confirmed source only, residual and test gaps recorded. New candidate source `9c646849c08c0cb718476bb6c9772a0bc90d2412` / `66e559cc3bf5b50527da4291c57819b3a4342e56`: exhaustive enum codes, strengthened length and max-width tests, worker-only HistoryStore with stale-token rejection and failure-visible bounded reads/write/readback/clear/delete, AndroidHistoryFile platform AtomicFile adapter in noBackupFilesDir. Default disabled; no production caller or actual persistence UI. Ten new tests, nineteen since last 899-case qualification, NOT RUN. Report `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-04-REPORT.md`. Director says phone and USB now available; no device operations authorized; proposed P04 integrated physical smoke later on current qualified artifact, final P13/P14 remain required.
+
+---
+
 ## CURRENT RESUME HERE
 
-- **Canonical main:** `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0` / `9732cad41ebc09024fc87b28b205dd4346c8e7fe`; prior 07B-FINAL. Device gate deferred P13/P14.
-- **Active candidate:** `engineering/p04-direct-batch-01`; prior tested `a57e92c33c581a0c5238de1d326677f68595a5c5` (899 DeepSeek cases, lint pass). New source `05350604f7abdf699bfcb19fd3c1a874dc6f74cb` / `147778a839a9dfa01bcd2aae0d198a84638c0460`; publication HEAD/tree verified externally. H01 source fix + codec, nine new tests NOT RUN; no independent acceptance or promotion.
-- **Next:** independent focused Nemotron review of codec and H01; then private atomic storage integration subject to actual findings, opt-in and failure-ordering design. DeepSeek local qualification under new explicit guarded build disposition. No fake persistence or use of stored values as current authority. Ans/memory/variables and Arabic-Indic later gated.
-- **Constraints:** no Gradle run by GPT-6.2, no new build authority, D-45 expired. Existing APK historical 07B-FINAL. No CI, emulator, download, spending, physical operations or other project changes.
-- **Read first:** AGENTS.md, this continuity, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-03-REPORT.md`, `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`, prior local qualification report, Instrument and security policies.
+- **Canonical main:** `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0` / `9732cad41ebc09024fc87b28b205dd4346c8e7fe`; prior 07B-FINAL. No promotion.
+- **Active private candidate:** `engineering/p04-direct-batch-01`; previous tested `a57e92c33c581a0c5238de1d326677f68595a5c5` (899 DeepSeek cases, lint pass). 03 `05350604f7abdf699bfcb19fd3c1a874dc6f74cb` reviewed by Nemotron at published `6b39be8dabb5555fdf14d5dfcc98a05bb50c1e01`; H01 fixed at source only. 04 source `9c646849c08c0cb718476bb6c9772a0bc90d2412` / `66e559cc3bf5b50527da4291c57819b3a4342e56`; publication head/tree verified externally. Nineteen additional methods NOT RUN; 03/04 not independently qualified.
+- **Next:** DeepSeek bounded independent source review and actual guarded 03+04 JVM/lint local qualification with explicit renewed D-45 authority. No build APK/device yet. Then production opt-in, durable IDs, bounded original-token IO/lifecycle ordering, load/error/clear UX and untrusted historical-data display, with tests and independent review. No fake durable controls or Ans/memory/variables until actual contracts implemented. 
+- **Constraints:** one canonical workspace/branch, no parallel writer, no source modification by qualifier, no CI/downloads/spending/emulator. Existing APK historical, does not contain candidate. Phone/USB availability recorded only, device gate unchanged pending Director-approved rescheduling. D-45 expired, no new build permission by this record. 
+- **Read first:** AGENTS.md, this continuity, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-04-REPORT.md`, `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`, 03 report, prior DeepSeek local qualification and original offline guard policies.
