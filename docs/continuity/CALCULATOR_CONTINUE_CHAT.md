@@ -678,11 +678,16 @@ DeepSeek returned independent local qualification PASS for `a57e92c33c581a0c5238
 
 ---
 
+## GitHub direct engineering 03 — history codec and H01 (2026-12-20 Cairo)
+
+Source candidate `05350604f7abdf699bfcb19fd3c1a874dc6f74cb` / `147778a839a9dfa01bcd2aae0d198a84638c0460` on `engineering/p04-direct-batch-01`. Pure bounded schema 1 codec and untrusted UUID record type, strict numeric/UTF-8/metadata validation, 1,745,844-byte cap, SHA-256 accidental integrity only; H01 recall acceptance Boolean and conditional focus routing. Nine test methods authored, NOT RUN. No disk IO, new dependency, math change or main promotion. See `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-03-REPORT.md`. Nemotron available for independent focused source review; DeepSeek available for separately authorized actual local qualification.
+
+---
+
 ## CURRENT RESUME HERE
 
-- **Canonical main:** `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0` / `9732cad41ebc09024fc87b28b205dd4346c8e7fe`, accepted 07B-FINAL. Local main reportedly remains `ef224d324b62174a05e760a270fd298725c5cfae`; no unauthorized local reconciliation. Device 07C deferred to P13/P14.
-- **Active candidate:** `engineering/p04-direct-batch-01`; exact tested checkpoint `a57e92c33c581a0c5238de1d326677f68595a5c5` / `6af41a730d1c4cfe9756b598a8fb478a84433a4a`, 899 independent executor JVM cases passed, lint passed. Subsequent evidence commit docs only, verified externally; tested source unchanged. No Director promotion or full phase acceptance. H01 LOW focus routing OPEN. 
-- **Next increment:** bounded versioned typed history codec, malformed/corrupt input tests, H01 focused correction. Review durable IDs/schema/retention/privacy and ordered atomic storage before actual persistence. No fake persistence or Ans/memory/variables controls; structured reuse and Arabic-Indic mapping separately gated. 
-- **Resource allocation:** GPT-6.2 source engineering, DeepSeek independent local qualification when available; reserve Codex/Sonnet, Neon UI/UX lead. Single existing candidate branch/workspace; no concurrent writers, no local sync until scoped authorization.
-- **Build/release:** D-45 expired with qualification; no new build permission. Existing APK remains 07B-FINAL, does not represent current candidate. No Gradle, device, APK, CI, downloads or spending under evidence intake. Physical and release gates open.
-- **Read first:** AGENTS.md, this file, `docs/reports/CAL-P04-DIRECT-BATCH-01-LOCAL-QUALIFICATION.md`, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-02-REPORT.md`, `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`, prior report, Instrument spec, policies.
+- **Canonical main:** `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0` / `9732cad41ebc09024fc87b28b205dd4346c8e7fe`; prior 07B-FINAL. Device gate deferred P13/P14.
+- **Active candidate:** `engineering/p04-direct-batch-01`; prior tested `a57e92c33c581a0c5238de1d326677f68595a5c5` (899 DeepSeek cases, lint pass). New source `05350604f7abdf699bfcb19fd3c1a874dc6f74cb` / `147778a839a9dfa01bcd2aae0d198a84638c0460`; publication HEAD/tree verified externally. H01 source fix + codec, nine new tests NOT RUN; no independent acceptance or promotion.
+- **Next:** independent focused Nemotron review of codec and H01; then private atomic storage integration subject to actual findings, opt-in and failure-ordering design. DeepSeek local qualification under new explicit guarded build disposition. No fake persistence or use of stored values as current authority. Ans/memory/variables and Arabic-Indic later gated.
+- **Constraints:** no Gradle run by GPT-6.2, no new build authority, D-45 expired. Existing APK historical 07B-FINAL. No CI, emulator, download, spending, physical operations or other project changes.
+- **Read first:** AGENTS.md, this continuity, `docs/reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-03-REPORT.md`, `docs/design/P04-TYPED-HISTORY-AND-REUSE-PROPOSAL.md`, prior local qualification report, Instrument and security policies.
