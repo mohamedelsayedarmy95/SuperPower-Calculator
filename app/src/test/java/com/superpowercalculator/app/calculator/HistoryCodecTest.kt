@@ -106,7 +106,7 @@ class HistoryCodecTest {
     fun malformedAndOversizedLengthsAndCountsAreRejectedBeforeAllocation() {
         rejected(ByteArray(HistoryCodec.MAX_FILE_BYTES + 1), HistoryDecodeError.SIZE)
         rejected(ByteArray(43), HistoryDecodeError.SIZE)
-        for (length in listOf(-1, 0, 12289, Int.MAX_VALUE)) rejected(fixture(expressionLength = length))
+        for (length in listOf(-1, 0, 1000, 12289, Int.MAX_VALUE)) rejected(fixture(expressionLength = length))
         for (count in listOf(-1, 101, Int.MAX_VALUE)) rejected(fixture(count = count))
         rejected(fixture(count = 2))
         rejected(fixture(count = 0))
@@ -183,5 +183,24 @@ class HistoryCodecTest {
             historicalVerification = VerificationDisposition.NOT_CHECKED,
         )
         assertEquals(listOf(optional), (HistoryCodec.decode(HistoryCodec.encode(listOf(optional))) as HistoryDecodeResult.Loaded).records)
+    }
+
+    @Test
+    fun maximumWidthStructuralRecordsFitConservativeFileCeiling() {
+        // Maximum-width character fields; this is a structural fixture, not an
+        // assertion that the expression evaluates to the supplied rational.
+        val max = BigInteger.ONE.shiftLeft(8192).subtract(BigInteger.ONE)
+        val template = record().copy(
+            expression = "−".repeat(4095) + "1",
+            value = Rational.of(max.negate(), max.subtract(BigInteger.ONE)),
+            representation = ExactRepresentation.FRACTION,
+        )
+        val entries = (1L..100L).map { template.copy(id = UUID(2L, it)) }
+        val encoded = HistoryCodec.encode(entries)
+        val fixedVersionBytes = "P03-CONTRACT-4".length + "P03-EBNF-1".length + "P03-EXACT-4".length
+        val expected = 12 + 100 * (16 + 3 + 24 + 12286 + 2468 + 2467 + fixedVersionBytes) + 32
+        assertEquals(expected, encoded.size)
+        assertTrue(encoded.size < HistoryCodec.MAX_FILE_BYTES)
+        assertEquals(entries, (HistoryCodec.decode(encoded) as HistoryDecodeResult.Loaded).records)
     }
 }

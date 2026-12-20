@@ -81,9 +81,21 @@ internal object HistoryCodec {
                 require(ids.add(record.id))
                 output.writeLong(record.id.mostSignificantBits)
                 output.writeLong(record.id.leastSignificantBits)
-                output.writeByte(if (record.representation == ExactRepresentation.FRACTION) 1 else 2)
-                output.writeByte(if (record.verificationRequirement == VerificationRequirement.OPTIONAL) 1 else 2)
-                output.writeByte(if (record.historicalVerification == VerificationDisposition.VERIFIED_EXACT) 1 else 2)
+                output.writeByte(when (record.representation) {
+                    ExactRepresentation.FRACTION -> 1
+                    ExactRepresentation.DECIMAL -> 2
+                })
+                output.writeByte(when (record.verificationRequirement) {
+                    VerificationRequirement.OPTIONAL -> 1
+                    VerificationRequirement.REQUIRED -> 2
+                })
+                output.writeByte(when (record.historicalVerification) {
+                    VerificationDisposition.VERIFIED_EXACT -> 1
+                    VerificationDisposition.NOT_CHECKED -> 2
+                    VerificationDisposition.VERIFIED_APPROXIMATE,
+                    VerificationDisposition.FAILED,
+                    VerificationDisposition.INCONCLUSIVE -> throw IllegalArgumentException("historical verification")
+                })
                 output.writeText(record.expression, MAX_EXPRESSION_BYTES)
                 output.writeText(record.value.numerator.toString(), MAX_NUMERATOR_BYTES)
                 output.writeText(record.value.denominator.toString(), MAX_COMPONENT_DIGITS)
