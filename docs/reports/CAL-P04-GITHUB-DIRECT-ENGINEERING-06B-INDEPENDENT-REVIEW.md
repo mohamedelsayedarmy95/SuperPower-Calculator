@@ -1,0 +1,30 @@
+# CAL-P04-GITHUB-DIRECT-ENGINEERING-06B — independent source review intake
+
+**Date:** 2026-12-21 Cairo. **Reviewer:** Muse Spark, running as Muse (Director-supplied report), no delegation. Not Muse Ember. **Intake:** GPT-6.2, source author. **Verdict supplied:** ACCEPTED for frozen source only, zero blocking defects. No source-author self-acceptance or runtime/release claim.
+
+Director-supplied independent Muse Spark (running as Muse, no delegation) verdict ACCEPTED for exact 06B source `034088caf5be7ba05cb037bc383f5830380119d8` / `dd4d7f6732deabbae6c0071ac2726efa599bcd98`, reviewed publication `9dd5eec8745a71758617e3b38f449d3a4a403761` / `f5bd6a3b7bbbe6ab162b4dfe85eaffef68ce7653`. Reviewer independently compared recursive app/math blobs, read all 25 changed files and 19 base versions plus unchanged dependencies/consumers; six additions, 19 modifications, no deletion. Initial HTTP 429 stopped reads; later resumed, no longer blocked. No blocking source defect found across 12 review areas. Root tree IDs not independently recomputed by reviewer; GPT-6.2 verified published remote ref/tree/parent, private visibility, unchanged main and zero Actions. Reviewer did not compile or execute anything; historical continuity sections were not re-audited. Source acceptance only; 44 authored methods NOT RUN, expected 1033 runner cases conditional, prior 983 only at 3a2dd75.
+
+## Identity and review scope
+
+Launch `5feb43a425ec8af6aa2fe790d05877318b24a943`; three linear implementation commits 18a226c299bccd500ebf0bfd398bfb4e0bdb4607, 8c3ffbb548eb185e86abb3a6eb4176824ef809bc, `034088caf5be7ba05cb037bc383f5830380119d8`. Reviewer rechecked branch at `9dd5eec8745a71758617e3b38f449d3a4a403761`, confirmed frozen-to-published changes only documentation and base-to-frozen unrelated core/docs/root/Gradle/legacy unchanged. Reviewed all 25 changed files, 19 base versions, unchanged Rational/Budget/InvocationContext/WorkspaceUnits/Trace/ExactArithmetic/VerifierWork/TraceAssembler/Renderer, CalculationSession/HistoryCodec and consumers. Read AGENTS, contract §§10.1/11, ENGINE_CONTRACT §13, ADR-0023 and report; opening/current continuity and 06B, not all historical sections. No edits/builds/tests/CI/downloads/device/commits/pushes.
+
+## Reviewer findings (source-only)
+
+1. Exact rational atoms, same arithmetic/admission, negative premise precedence and wide operands (Evaluator.kt:85-89, TreeBuilder.kt:245-253, BoundExactEngineTest.kt:70-76,108-114).
+2. Fixed 28-slot defensive immutable snapshot, absence/zero, four origin triples, opaque IDs (ExactBindingSnapshot.kt:29-42,56-85; BoundContractTest.kt:70-82,115-135).
+3. Maximal name tokens, precise spans/CRLF, invalid/confusable names and no implicit multiplication; literal diagnostics preserved (Lexer.kt:96-121; BoundParserTest.kt:34-66).
+4. Independent source/name/slot/span/grouping walk and original captured premise comparison; equal-value wrong-slot and consistent wrong-leaf forgeries detected (SourceCorrespondence.kt:146-181; IndependentVerifier.kt:89-92; BoundSourceCorrespondenceTest.kt:35-62).
+5. Bound metadata/verification version and scope, check cap/structural records, evidence on value only; adapter rejects profile interchange, forged premise/slot/origin/occurrence (Verification.kt:62-67,100-122; MathResult.kt:51-86; ExactEngineAdapter.kt:334-345,514-562).
+6. Exact engine occurrence coverage, duplicate/missing check refusal, optional/required distinction and mismatch error (ExactEngine.kt:236-278; BoundExactEngineTest.kt:136-143,159-184).
+7. All-slot input charge, source-order referenced bit preflight, one operation per read, trace policy, cancellation/settlement (ExactEngine.kt:107-109,139-142,167-233,372-378; Evaluator.kt:85-89; BoundExactEngineTest.kt:99-105,117-123,154-156).
+8. Literal CURRENT and schema-1 history preserved, explicit separate BOUND profile (ContractVersions.kt:10-21; ComputationRequest.kt:20-23; HistoryCodec.kt:58,160,183,195-197).
+9. Captured evidence comparison and EN/AR diagnostics; localization text checked by diff (ExactEngineAdapter.kt:514-562; Diagnostics.kt:74-78; CalculatorUiText and strings).
+10. Java entry overloads, appended enums, inspected exhaustive Expr consumers updated; incomplete GitHub code search means compiler remains essential.
+11. Read and counted all 44 new test methods (12 contracts,6 parser,15 exact,5 source correspondence,6 app). Hand-derived checks, no execution. Two fidelity gaps below.
+12. Production session still uses default literal snapshot; no bound bank, Ans/Mem/variables controls or schema mutation (CalculationSession.kt:519,668-674).
+
+## Residuals and disposition
+
+Carry forward explicitly: (R1) compiler/exhaustive consumer and all test outcomes unverified; (R2) adapter validates exact premise occurrences but trusts engine's checked disposition for non-premise arithmetic coverage, per existing trust boundary; engine coverage exact, adapter not an independent proof; do not expand trust to external results, review again before production bound route; (R3) public contract records descriptive/forgeable outside trusted boundaries, no authentication or historical authority; (R4) unused-wide-slot workspace test at 400 units already fails before unused slot is charged, so it does not isolate that charge; code charges all slots, but specific regression evidence incomplete; (R5) adapter localization test checks MessageKeys, not literal EN/AR text; reviewer checked text by diff. R4/R5 carried as explicit test debt to a separately authorized focused test increment before production bound dispatch, not silently counted as proved. Do not alter frozen source during this qualification; if actual failure is found, stop and report.
+
+Next independently executed Batch 04 only on exact review-intake publication (docs-only child); expected 1033 cases, not predetermined. Preserve earlier 983-case and Batch 01–03 evidence; same nine-task guarded invocation as Batch 03, strict offline 598-pin verification, no APK/device. D-45 consumed previously; renewal must be explicit. P04 PARTIAL; no 06C/06D implementation or main/release approval.

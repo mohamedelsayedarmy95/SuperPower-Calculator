@@ -158,7 +158,7 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 
 ## 5. Immediate Next Step
 
-P04 direct engineering remains on private `engineering/p04-direct-batch-01`, accepted main unchanged. Batch 03 independent DeepSeek 983 host-JVM cases/lint PASS at `3a2dd75d79c3915a7b3027f44b6e5d68be2013c3`; Muse H02/H03 focused source PASS. [06B structured exact engine source candidate](../reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-06B-REPORT.md) `034088caf5be7ba05cb037bc383f5830380119d8` / `dd4d7f6732deabbae6c0071ac2726efa599bcd98`, 44 new methods NOT RUN. Next independent source review and separately authorized local qualification before 06C Ans and 06D memory/variables, editable history and Arabic-Indic mapping. No production bound dispatch or fake controls. Actual Android IO/device NOT RUN; Director defers integrated physical qualification to P13, P14 smoke mandatory. P04 PARTIAL; P05–P16 preserved/gated; no promotion/release claim.
+P04 direct engineering remains on private `engineering/p04-direct-batch-01`, main unchanged. Batch 03 983 host-JVM cases/lint PASS at 3a2dd75 only. [06B independent source ACCEPTED by Muse Spark](../reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-06B-INDEPENDENT-REVIEW.md) at `034088caf5be7ba05cb037bc383f5830380119d8`; 44 new methods NOT RUN. Next separately authorized guarded local Batch 04 (1033 expected); carry test debt and production trust-boundary review before 06C Ans, then separate 06D memory/variables, editable history and Arabic-Indic mapping. No production bound dispatch/fake controls yet. Device/Android IO NOT RUN; physical integrated qualification deferred to P13, P14 smoke mandatory. P04 PARTIAL, P05–P16 preserved/gated, release NO-GO.
 
 ### Director scheduling decision — 2026-12-20
 
