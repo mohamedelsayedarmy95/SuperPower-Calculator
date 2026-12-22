@@ -158,7 +158,7 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 
 ## 5. Immediate Next Step
 
-P04 direct engineering remains on private `engineering/p04-direct-batch-01`, main unchanged. Muse Spark independently ACCEPTED 06B production source; Batch 04 actual independent 1033 host-JVM/lint PASS at e56c21b. [Focused 06B evidence increment](../reports/CAL-P04-06B-FOCUSED-EVIDENCE-CLOSURE-01-REPORT.md) `3377c6caf73f8a913f869f2ec744a707f1252d18` authors two additive R4/R5 methods and records R2/R3 trust review; independent focused review and renewed guarded qualification (1036 expected, NOT RUN) next. 06C Ans and 06D memory/variables separately authorized after gates; editable history and Arabic-Indic remain planned. No production bound dispatch/fake controls. Android IO/device NOT RUN; integrated physical qualification deferred to P13, P14 smoke mandatory. P04 PARTIAL; P05–P16 preserved, release NO-GO.
+P04 direct engineering remains on private `engineering/p04-direct-batch-01`, main unchanged. Muse Spark independently ACCEPTED 06B production source; Batch 04 actual 1033 host-JVM/lint PASS at e56c21b. [Focused independent review ACCEPTED](../reports/CAL-P04-06B-FOCUSED-EVIDENCE-CLOSURE-01-INDEPENDENT-REVIEW.md) at `3377c6caf73f8a913f869f2ec744a707f1252d18`: R4/R5 execution pending, R2/R3 trust constraints carried to activation. Next separately authorized Batch 05 (1036 expected, NOT RUN), then separately authorized 06C Ans and 06D memory/variables; editable history and Arabic-Indic remain planned. No production bound dispatch/fake controls. Android IO/device NOT RUN; integrated physical qualification deferred to P13, P14 smoke mandatory. P04 PARTIAL; P05–P16 preserved, release NO-GO.
 
 ### Director scheduling decision — 2026-12-20
 
