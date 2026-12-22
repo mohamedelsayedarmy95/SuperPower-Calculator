@@ -205,7 +205,7 @@
     <string name="calc_history_empty">لا توجد عمليات حسابية في سجل الجلسة.</string>
     <string name="calc_history_expression_preview">معاينة التعبير</string>
     <string name="calc_history_result_preview">معاينة النتيجة السابقة</string>
-    <string name="calc_history_recall">استدعاء التعبير</string>
+    <string name="calc_history_recall">استدعِ التعبير المحفوظ لإعادة الحساب</string>
     <string name="calc_saved_title">السجل المحفوظ</string>
     <string name="calc_saved_scope">سجل محلي اختياري، حتى 100 عملية محفوظة. يمكن حفظ العمليات التي تبدأ أثناء تفعيل الحفظ فقط. أثناء التحميل أو التفعيل أو المسح أو إيقاف الحفظ، تبقى العمليات في الجلسة فقط. القيم المحفوظة تاريخية ولم يُعَد التحقق منها. مسح السجل المحفوظ لا يمسح المحرر أو سجل الجلسة.</string>
     <string name="calc_saved_record">معاينة التعبير والقيمة المحفوظين (لم يُعَد التحقق منهما)</string>
@@ -257,7 +257,14 @@
     <string name="announce_bound_unchecked">نتيجة دقيقة باستخدام القيم الملتقطة، دون تحقق مستقل.</string>
     <string name="check_details_bound_limitation">تم التحقق من التعبير الحالي بشكل مستقل بالنسبة إلى قيمه الملتقطة. لم تُثبت الاشتقاقات السابقة؛ ويعتمد المساران على تنفيذ BigInteger في المنصة.</string>
     <string name="check_details_bound_unchecked_limitation">نجح الحساب الدقيق باستخدام القيم الملتقطة، لكن التحقق المستقل لم يكتمل. لم تُثبت الاشتقاقات السابقة.</string>
-    <string name="check_details_scope_bound">التعبير الحالي بالنسبة إلى القيم الملتقطة (%1$d فحصًا)</string>
+    <plurals name="check_details_scope_bound">
+        <item quantity="zero">التعبير الحالي بالنسبة إلى القيم الملتقطة (عدد الفحوص: %1$d)</item>
+        <item quantity="one">التعبير الحالي بالنسبة إلى القيم الملتقطة (فحص واحد: %1$d)</item>
+        <item quantity="two">التعبير الحالي بالنسبة إلى القيم الملتقطة (فحصان: %1$d)</item>
+        <item quantity="few">التعبير الحالي بالنسبة إلى القيم الملتقطة (%1$d فحوص)</item>
+        <item quantity="many">التعبير الحالي بالنسبة إلى القيم الملتقطة (%1$d فحصًا)</item>
+        <item quantity="other">التعبير الحالي بالنسبة إلى القيم الملتقطة (%1$d فحص)</item>
+    </plurals>
     <string name="calc_history_replay">استدعِ لإعادة الحساب</string>
     <string name="rules_ans_heading">إعادة استخدام النتيجة السابقة</string>
     <string name="rules_ans_body">تُراعى حالة الأحرف في Ans. أدرجها كمعامل دقيق، مثل Ans×3. القيم ذات الأسماء خاصة بالجلسة. الذاكرة والمتغيرات الأخرى غير متاحة بعد. يُجرى التحقق بالنسبة إلى القيمة الملتقطة، وليس إثباتًا لاشتقاقها السابق.</string>

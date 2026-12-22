@@ -131,6 +131,45 @@ class ResourceAndThemeContractTest {
     }
 
     @Test
+    fun boundCheckScopeUsesLocalizedQuantitiesWithoutClaimingEarlierDerivation() {
+        val en = "src/main/res/values/strings.xml"
+        val ar = "src/main/res/values-ar/strings.xml"
+        val key = "check_details_scope_bound"
+        assertFalse(key in parseStringResources(en))
+        assertFalse(key in parseStringResources(ar))
+        assertEquals(
+            mapOf(
+                "one" to "Current expression relative to captured values (%1$d check)",
+                "other" to "Current expression relative to captured values (%1$d checks)",
+            ),
+            parsePluralResources(en)[key],
+        )
+        assertEquals(
+            mapOf(
+                "zero" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (عدد الفحوص: %1$d)",
+                "one" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (فحص واحد: %1$d)",
+                "two" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (فحصان: %1$d)",
+                "few" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (%1$d فحوص)",
+                "many" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (%1$d فحصًا)",
+                "other" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (%1$d فحص)",
+            ),
+            parsePluralResources(ar)[key],
+        )
+    }
+
+    @Test
+    fun savedExpressionRecallAndSessionReplayHaveDistinctTruthfulLabels() {
+        val en = parseStringResources("src/main/res/values/strings.xml")
+        val ar = parseStringResources("src/main/res/values-ar/strings.xml")
+        assertEquals("Recall saved expression for fresh calculation", en["calc_history_recall"])
+        assertEquals("Recall for fresh calculation", en["calc_history_replay"])
+        assertEquals("استدعِ التعبير المحفوظ لإعادة الحساب", ar["calc_history_recall"])
+        assertEquals("استدعِ لإعادة الحساب", ar["calc_history_replay"])
+        assertFalse(en["calc_history_recall"] == en["calc_history_replay"])
+        assertFalse(ar["calc_history_recall"] == ar["calc_history_replay"])
+    }
+
+    @Test
     fun manifestResourceReferencesResolve() {
         val manifest = parseXml("src/main/AndroidManifest.xml")
         val application = manifest.getElementsByTagName("application").item(0) as Element

@@ -1715,7 +1715,7 @@ private fun SessionHistoryView(
                             Text(entry.value, style = typography.longResultReader, color = colors.ink)
                         }
                         InstrumentTextAction(
-                            label = stringResource(R.string.calc_history_replay),
+                            label = stringResource(R.string.calc_history_recall),
                             enabled = storage.canRecall,
                             onClick = { onRecallSaved(entry.id, storage) },
                         )
@@ -2013,7 +2013,9 @@ private fun CheckDetailsView(
                 label = stringResource(R.string.check_details_scope_label),
                 value = when {
                     summary.scope == VerificationScope.FULL_EXPRESSION_WITH_BINDINGS ->
-                        stringResource(R.string.check_details_scope_bound, summary.checkCount)
+                        pluralStringResource(
+                            R.plurals.check_details_scope_bound, summary.checkCount, summary.checkCount,
+                        )
                     summary.isChecked -> pluralStringResource(
                         R.plurals.check_details_scope_full, summary.checkCount, summary.checkCount,
                     )
