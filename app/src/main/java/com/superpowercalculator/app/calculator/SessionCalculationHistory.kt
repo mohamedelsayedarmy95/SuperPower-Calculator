@@ -21,6 +21,8 @@ data class CalculationHistoryEntry(
     val verificationRequirement: VerificationRequirement,
     val historicalVerification: VerificationDisposition,
     val versions: ContractVersions,
+    /** Frozen premise from the current accepted result; not a live slot or durable schema field. */
+    val capturedAns: CapturedAns? = null,
 )
 
 /** Main-thread-confined, bounded session history; no IO and no retained engine traces. */
@@ -33,11 +35,12 @@ internal class SessionCalculationHistory {
         calculationId: Long?,
         request: CalculationSnapshot,
         accepted: AcceptedExactResult,
+        capturedAns: CapturedAns? = null,
     ): Long {
         // Called only after the controller accepts the current request.
         require(accepted.identity == request.identity)
         val index = if (calculationId == null) -1 else entries.indexOfFirst { it.id == calculationId }
-        val id = if (index >= 0) entries[index].id else request.identity.requestId
+        val id = calculationId ?: request.identity.requestId
         val entry = CalculationHistoryEntry(
             id = id,
             latestIdentity = accepted.identity,
@@ -48,6 +51,7 @@ internal class SessionCalculationHistory {
             verificationRequirement = request.verificationRequirement,
             historicalVerification = accepted.display.checkSummary.disposition,
             versions = accepted.display.checkSummary.versions,
+            capturedAns = capturedAns.takeIf { accepted.engineResult.metadata.bindingEvidence != null },
         )
         if (index >= 0) entries.removeAt(index)
         entries.add(0, entry)

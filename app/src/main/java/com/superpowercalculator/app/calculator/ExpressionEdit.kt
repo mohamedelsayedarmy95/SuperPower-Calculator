@@ -88,10 +88,12 @@ enum class KeypadKey(
     ZERO("0", "0", isOperator = false, spansTwoColumnsInFourColumnGrid = true),
     DECIMAL(".", ".", isOperator = false),
     PLUS("+", "+", isOperator = true),
+    /** Dedicated action outside the fixed mathematical grid. */
+    ANS("Ans", "Ans", isOperator = false),
     ;
 
     companion object {
-        val ORDERED_KEYS: List<KeypadKey> = entries.toList()
+        val ORDERED_KEYS: List<KeypadKey> = entries.filter { it != ANS }
     }
 }
 
