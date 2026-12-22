@@ -134,6 +134,7 @@ private data class CalculationIntent(
  * Only the session's current accepted worker result may mint the live slot.
  * Text is the worker's precomputed exact representation, never an operand.
  */
+@ConsistentCopyVisibility
 data class CapturedAns internal constructor(
     val binding: ExactBinding,
     val displayText: String,

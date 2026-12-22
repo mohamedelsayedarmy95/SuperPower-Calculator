@@ -74,6 +74,34 @@ class AnsSessionTest {
     }
 
     @Test
+    fun internalCapturedAnsCopyPreservesValueSemanticsAndValidatesEveryNewInstance() {
+        val h = Harness()
+        h.evaluate("1/3")
+        h.edit("Ans")
+        val original = requireNotNull(h.controller.currentState.capturedAns)
+        val equalCopy = original.copy()
+        assertFalse(original === equalCopy)
+        assertEquals(original, equalCopy)
+        assertEquals(original.hashCode(), equalCopy.hashCode())
+        assertEquals(Rational.of(1, 3), equalCopy.binding.value)
+
+        // The module-internal copy still invokes the same validated constructor.
+        // Kotlin visibility is not a JVM authentication boundary.
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            original.copy(binding = original.binding.copy(slot = BindingSlot.MEM))
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            original.copy(displayText = "")
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            original.copy(displayText = "1".repeat(Budget.MAX_RESULT_UNITS + 1))
+        }
+        assertEquals(original, h.controller.currentState.capturedAns)
+        h.calculate()
+        assertEquals(Rational.of(1, 3), h.value())
+    }
+
+    @Test
     fun absentAnsIsNotZeroAndTheInsertionActionIsUnavailable() {
         val h = Harness()
         assertFalse(h.controller.currentState.ansAvailable)
