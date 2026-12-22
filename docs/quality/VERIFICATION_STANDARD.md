@@ -276,6 +276,10 @@ R1: actual compilation and all 44 new test methods established for this tested g
 
 [Batch 04 evidence intake](../reports/CAL-P04-DIRECT-BATCH-04-LOCAL-QUALIFICATION.md). Prior NOT RUN for this compiled/tested graph superseded at this identity only. No new build authority.
 
+**2026-12-22 focused 06B evidence increment:** Director authorized CAL-P04-06B-FOCUSED-EVIDENCE-CLOSURE-01 by "ok kaml ka azka khabeer fe el 3alam" after Batch 04 intake. GPT-6.2 authored only two additive regression methods in existing test files at `3377c6caf73f8a913f869f2ec744a707f1252d18` / `810c7a589b4b2307ce53c1abe5367ead33448e29`, parent `8f8c27e6b64611eb013ca598f2257d964a9fc269`: R4 in BoundExactEngineTest.kt; R5 in ResourceAndThemeContractTest.kt. No production source, mathematical contract, resources, session, history, schema, dependencies, build, manifest, workflow or legacy changes. Original assertions retained. Two authored methods = three expected additional runner cases (one math, two app variants), expected full 1036 (80 contracts,118 parser,598 exact,4+4 DS,116+116 app), expected 66 XML unchanged by adding methods to existing classes. NOT RUN; 1033 prior actual at e56c21b only. D-45 consumed, no build authority.
+
+R4 paired referenced-only/compact/wide controls distinguish unused-input workspace charge and lowered bit cap; R5 verifies all five typed diagnostic mappings and fixed EN/AR XML text. Existing tests retained; no runtime resource/accessibility claim. [Focused report](../reports/CAL-P04-06B-FOCUSED-EVIDENCE-CLOSURE-01-REPORT.md). Independent source review and renewed D-45 required before actual 1036-case gate; R4/R5 remain pending execution and acceptance, not closed by authoring.
+
 ## 6. Required Evidence Per Future Feature
 
 Before marking any Android feature `VERIFIED`, the record must include:
