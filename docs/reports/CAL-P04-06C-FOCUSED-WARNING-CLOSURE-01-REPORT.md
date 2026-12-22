@@ -1,0 +1,25 @@
+# CAL-P04-06C-FOCUSED-WARNING-CLOSURE-01 — source candidate
+
+**Date:** 2026-12-23. **Author:** GPT-6.2. **Status:** CORRECTION SOURCE AUTHORED — independent review and execution pending.
+
+Director approved CAL-P04-06C-FOCUSED-WARNING-CLOSURE-01 by "موافق اشتغل كأذكي خبير فالعالم" after Batch 06 intake. GPT-6.2 authored two linear focused source commits over `ab293b80ee6c3df5d8574452cd294225981686fb`: W01 `5d2ea90cd8a10ce266a68fe2c14da914fb40efb4`, tree `31877e8c73a0a6c5dbf541a60eaa4feb0c4f021e`; W02/W03 frozen `49c4068a7f5b308001f8d313e5ee93fc983ecbfd` / `ffc58aa1ef4d550e0dacf9bc5916a4d78cc2a772`. Complete nontruncated recursive Git tree comparison: six modified app files, zero added/deleted files, no changed modes, no math/core/codec/store/persistence/build/dependency/manifest/workflow/legacy changes. Protected main unchanged, private repository, zero Actions runs. Three new additive methods (six expected runner cases across both variants), 1082 expected total (80/118/598/4/4/139/139), 68 XML expected; NOT RUN. Last actual reported 1076 at f73d7777 only. D-45 expired.
+
+## Root cause and correction
+
+W01: apply Kotlin's @ConsistentCopyVisibility to CapturedAns, preserving the internal constructor, data-class equality/hash and existing constructor validation. This opts in to actual generated copy visibility alignment, not @Suppress or @ExposedCopyVisibility; no module-wide flag or dependency change. Official Kotlin 2.0.20 guidance: https://kotlinlang.org/docs/whatsnew2020.html and https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-consistent-copy-visibility/. This is Kotlin source visibility, not JVM authentication or a new capability. Production minting remains the same current accepted-result path. New same-module test asserts equality/hash and exact rational of a legitimate copy, rejection of wrong slot/empty/overlength presentation, and unchanged live slot. W02: migrate the existing check_details_scope_bound from string to plural type, keeping resource name and relative-to-captured-values wording. English one/other; Arabic zero/one/two/few/many/other, every form has exactly one %1$d. Compose pluralStringResource uses the actual checkCount both for quantity selection and formatting; literal and unchecked branches unchanged. New resource test pins all eight forms and absence of obsolete fixed string. W03: use the existing calc_history_recall in the saved-history action only, with truthful EN/AR label explicitly recalling the saved expression for fresh calculation; retain calc_history_replay for session replay, both actual callbacks unchanged. No resource name or file removed, no dummy reference, no suppression. New test pins both bilingual labels and their distinction.
+
+## Exact scope
+
+- CalculationSession.kt: one annotation insertion.
+- CalculatorScreen.kt: two bounded presentation call-site replacements (quantity and saved recall).
+- app/src/main/res/values/strings.xml and values-ar/strings.xml: existing scope resource type migration and saved recall label.
+- AnsSessionTest.kt: one additive method, internalCapturedAnsCopyPreservesValueSemanticsAndValidatesEveryNewInstance.
+- ResourceAndThemeContractTest.kt: two additive methods, boundCheckScopeUsesLocalizedQuantitiesWithoutClaimingEarlierDerivation and savedExpressionRecallAndSessionReplayHaveDistinctTruthfulLabels.
+
+Original tests retained. No mathematical, logical calculation, capture, history mutation or persistence-admission behavior changed. No file deletion. Resource migration replaces a fixed string definition with a plural definition under the same name; total named resources retained.
+
+## Verification boundaries and next gate
+
+Author inspected all 27 app main Kotlin/XML and 14 app unit-test Kotlin/XML paths for existing CapturedAns and target-resource references; observed sole production CapturedAns construction in session and no prior direct CapturedAns copy usage. Source candidate resource scan shows 210 unique strings and five unique plurals in each language, matching key sets; 215 total named string/plural resources per language unchanged, one name migrated type. No compile/lint or Android runtime execution. W01–W03 correction source authored, closure remains pending independent focused review and separately authorized Batch 07 actual qualification: preserve prior 1076-case multiset, +6 runner cases expected, zero new compiler warnings and only historical OldTargetApi/MissingApplicationIcon lint warnings per variant as target; actual discovery/results control. Prior R2/R3, test-coverage gaps and Android locale/layout/TalkBack/IME/IO/restart/memory/device qualification residuals remain. No 06D, main promotion, APK, device, CI, new dependencies, release or self-acceptance. P04 PARTIAL, release NO-GO.
+
+Next focused review verifies the six paths and actual source identities, including compiler annotation compatibility with pinned Kotlin 2.1.0, test reachability and localized grammar; no repeated full 06C audit. No build authorized by this source correction. Separate Director D-45 renewal required for one guarded Batch 07 invocation. The targets are not results.
