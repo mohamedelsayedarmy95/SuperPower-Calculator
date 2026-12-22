@@ -95,6 +95,8 @@ import com.superpowercalculator.designsystem.InstrumentSurfaceCard
 import com.superpowercalculator.designsystem.InstrumentTextAction
 import com.superpowercalculator.designsystem.InstrumentTheme
 import com.superpowercalculator.math.contracts.ExactRepresentation
+import com.superpowercalculator.math.contracts.ContractVersions
+import com.superpowercalculator.math.contracts.VerificationScope
 
 private enum class WorkspaceLayoutClass {
     COMPACT_PORTRAIT,
@@ -121,6 +123,7 @@ private enum class OverlayOpener {
 internal fun CalculatorRoute(
     state: CalculationUiState,
     onKeypadPress: (KeypadKey) -> Unit,
+    onUseLiveValues: () -> Unit,
     onExternalTextChange: (EditorInput) -> Unit,
     onClear: () -> Unit,
     onUndo: () -> Unit,
@@ -199,6 +202,7 @@ internal fun CalculatorRoute(
                     readerOpenerFocusRequester = readerOpenerFocusRequester,
                     limitDetailsOpenerFocusRequester = limitDetailsOpenerFocusRequester,
                     onKeypadPress = onKeypadPress,
+                    onUseLiveValues = onUseLiveValues,
                     onExternalTextChange = onExternalTextChange,
                     onClear = onClear,
                     onUndo = onUndo,
@@ -242,6 +246,7 @@ internal fun CalculatorRoute(
                     if (exact != null) {
                         CheckDetailsView(
                             summary = exact.display.checkSummary,
+                            capturedAns = state.capturedAns,
                             onRequireCheck = {
                                 onCloseOverlay()
                                 onRequireCheck()
@@ -290,6 +295,8 @@ private fun LiveStatusAnnouncer(state: CalculationUiState, modifier: Modifier) {
     val text = when (announcement.kind) {
         AnnouncementKind.EXACT_CHECKED -> stringResource(R.string.announce_exact_checked)
         AnnouncementKind.EXACT_UNCHECKED -> stringResource(R.string.announce_exact_unchecked)
+        AnnouncementKind.EXACT_CHECKED_WITH_BINDINGS -> stringResource(R.string.announce_bound_checked)
+        AnnouncementKind.EXACT_UNCHECKED_WITH_BINDINGS -> stringResource(R.string.announce_bound_unchecked)
         AnnouncementKind.FAILURE -> announcement.messageKey?.let {
             stringResource(CalculatorUiText.messageRes(it))
         } ?: stringResource(R.string.diag_internal_error)
@@ -329,6 +336,7 @@ private fun CalculatorWorkspace(
     readerOpenerFocusRequester: FocusRequester,
     limitDetailsOpenerFocusRequester: FocusRequester,
     onKeypadPress: (KeypadKey) -> Unit,
+    onUseLiveValues: () -> Unit,
     onExternalTextChange: (EditorInput) -> Unit,
     onClear: () -> Unit,
     onUndo: () -> Unit,
@@ -458,6 +466,7 @@ private fun CalculatorWorkspace(
                                 state = state,
                                 compactShort = isShortLandscape,
                                 onKeypadPress = onKeypadPress,
+                                onUseLiveValues = onUseLiveValues,
                                 onCalculate = onCalculate,
                                 onCancel = onCancel,
                             )
@@ -489,6 +498,7 @@ private fun CalculatorWorkspace(
                         state = state,
                         compactShort = usableHeight < 640.dp,
                         onKeypadPress = onKeypadPress,
+                        onUseLiveValues = onUseLiveValues,
                         onCalculate = onCalculate,
                         onCancel = onCancel,
                     )
@@ -1061,10 +1071,13 @@ private fun ExactResultSection(
                 Spacer(modifier = Modifier.height(InstrumentMetrics.space12))
 
                 // Check disclosure row: separate exactness from verification evidence.
-                val checkLabel = if (checkSummary.isChecked) {
-                    stringResource(R.string.calc_checked_with_details)
-                } else {
-                    stringResource(R.string.calc_not_checked_with_details)
+                val checkLabel = when {
+                    checkSummary.scope == VerificationScope.FULL_EXPRESSION_WITH_BINDINGS ->
+                        stringResource(R.string.calc_bound_checked_details)
+                    checkSummary.isChecked -> stringResource(R.string.calc_checked_with_details)
+                    checkSummary.versions == ContractVersions.BOUND ->
+                        stringResource(R.string.calc_bound_unchecked_details)
+                    else -> stringResource(R.string.calc_not_checked_with_details)
                 }
 
                 if (stackActions) {
@@ -1379,6 +1392,7 @@ private fun KeypadAndActionPane(
     state: CalculationUiState,
     compactShort: Boolean,
     onKeypadPress: (KeypadKey) -> Unit,
+    onUseLiveValues: () -> Unit,
     onCalculate: () -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -1434,6 +1448,36 @@ private fun KeypadAndActionPane(
             }
         }
 
+        // Ans is deliberately outside the fixed mathematical keypad grid.
+        Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4)) {
+            InstrumentTextAction(
+                label = stringResource(R.string.calc_insert_ans),
+                enabled = state.ansAvailable,
+                onClick = { onKeypadPress(KeypadKey.ANS) },
+            )
+            Text(
+                stringResource(if (state.ansAvailable) R.string.calc_ans_session_only else R.string.calc_ans_unavailable),
+                style = InstrumentTheme.typography.helper,
+                color = InstrumentTheme.colors.secondary,
+            )
+            if (state.boundDraft) {
+                Text(stringResource(R.string.calc_bound_session_only),
+                    style = InstrumentTheme.typography.diagnosticProse, color = InstrumentTheme.colors.secondary)
+                state.capturedAns?.let { CapturedAnsDisclosure(it) }
+            }
+            if (state.frozenReplay) {
+                Text(
+                    stringResource(if (state.outcome is CalculationOutcome.Exact)
+                        R.string.calc_replay_completed else R.string.calc_replay_pending),
+                    style = InstrumentTheme.typography.diagnosticProse,
+                    color = InstrumentTheme.colors.secondary,
+                )
+                InstrumentTextAction(
+                    label = stringResource(R.string.calc_use_live_values),
+                    onClick = onUseLiveValues,
+                )
+            }
+        }
         if (state.isRunning) {
             InstrumentPrimaryActionButton(
                 label = stringResource(R.string.calc_cancel),
@@ -1663,7 +1707,7 @@ private fun SessionHistoryView(
                             Text(entry.value, style = typography.longResultReader, color = colors.ink)
                         }
                         InstrumentTextAction(
-                            label = stringResource(R.string.calc_history_recall),
+                            label = stringResource(R.string.calc_history_replay),
                             enabled = storage.canRecall,
                             onClick = { onRecallSaved(entry.id, storage) },
                         )
@@ -1724,8 +1768,9 @@ private fun SessionHistoryView(
                                     color = colors.ink,
                                 )
                             }
+                            entry.capturedAns?.let { CapturedAnsDisclosure(it) }
                             InstrumentTextAction(
-                                label = stringResource(R.string.calc_history_recall),
+                                label = stringResource(R.string.calc_history_replay),
                                 onClick = { onRecall(entry.id) },
                             )
                         }
@@ -1748,6 +1793,7 @@ private fun HistoryStorageControls(
         Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space8)) {
             Text(stringResource(R.string.calc_saved_title), style = typography.sectionLabel, color = colors.ink)
             Text(stringResource(R.string.calc_saved_scope), style = typography.diagnosticProse, color = colors.secondary)
+            Text(stringResource(R.string.calc_bound_session_only), style = typography.diagnosticProse, color = colors.secondary)
             val status = when (storage.work) {
                 HistoryPersistenceWork.LOAD -> R.string.calc_saved_loading
                 HistoryPersistenceWork.ENABLE -> R.string.calc_saved_enabling
@@ -1830,6 +1876,10 @@ private fun InputRulesView(onBack: () -> Unit) {
                 body = stringResource(R.string.rules_numbers_body),
             )
             RuleSectionCard(
+                heading = stringResource(R.string.rules_ans_heading),
+                body = stringResource(R.string.rules_ans_body),
+            )
+            RuleSectionCard(
                 heading = stringResource(R.string.rules_exact_heading),
                 body = stringResource(R.string.rules_exact_body),
             )
@@ -1841,7 +1891,9 @@ private fun InputRulesView(onBack: () -> Unit) {
                 text = CalculatorUiText.isolateLtrForDisplay(
                     "${ExactEngineAdapter.SUPPORTED_VERSIONS.grammar} · " +
                         "${ExactEngineAdapter.SUPPORTED_VERSIONS.engine} · " +
-                        ExactEngineAdapter.SUPPORTED_VERSIONS.contract,
+                        ExactEngineAdapter.SUPPORTED_VERSIONS.contract + "\n" +
+                        ContractVersions.BOUND.grammar + " · " + ContractVersions.BOUND.engine + " · " +
+                        ContractVersions.BOUND.contract,
                 ),
                 style = typography.helper,
                 color = colors.secondary,
@@ -1871,8 +1923,31 @@ private fun RuleSectionCard(heading: String, body: String) {
 }
 
 @Composable
+private fun CapturedAnsDisclosure(capture: CapturedAns) {
+    Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4)) {
+        Text(stringResource(R.string.calc_captured_ans), style = InstrumentTheme.typography.sectionLabel,
+            color = InstrumentTheme.colors.secondary)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Text(capture.displayText, style = InstrumentTheme.typography.longResultReader,
+                color = InstrumentTheme.colors.ink)
+        }
+        Text(
+            stringResource(if (capture.originChecked) R.string.calc_ans_origin_checked else R.string.calc_ans_origin_unchecked),
+            style = InstrumentTheme.typography.diagnosticProse,
+            color = InstrumentTheme.colors.secondary,
+        )
+        Text(
+            CalculatorUiText.isolateLtrForDisplay(capture.binding.origin.versions.contract),
+            style = InstrumentTheme.typography.helper,
+            color = InstrumentTheme.colors.secondary,
+        )
+    }
+}
+
+@Composable
 private fun CheckDetailsView(
     summary: CheckSummary,
+    capturedAns: CapturedAns?,
     onRequireCheck: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -1888,15 +1963,21 @@ private fun CheckDetailsView(
         ) {
             InstrumentStatusCard(
                 tone = if (summary.isChecked) InstrumentStatusTone.Positive else InstrumentStatusTone.Warning,
-                title = if (summary.isChecked) {
-                    stringResource(R.string.check_details_status_checked)
-                } else {
-                    stringResource(R.string.check_details_status_unchecked)
+                title = when {
+                    summary.scope == VerificationScope.FULL_EXPRESSION_WITH_BINDINGS ->
+                        stringResource(R.string.calc_bound_checked_details)
+                    summary.isChecked -> stringResource(R.string.check_details_status_checked)
+                    summary.versions == ContractVersions.BOUND ->
+                        stringResource(R.string.calc_bound_unchecked_details)
+                    else -> stringResource(R.string.check_details_status_unchecked)
                 },
-                body = if (summary.isChecked) {
-                    stringResource(R.string.check_details_limitation_checked)
-                } else {
-                    stringResource(R.string.check_details_limitation_unchecked)
+                body = when {
+                    summary.scope == VerificationScope.FULL_EXPRESSION_WITH_BINDINGS ->
+                        stringResource(R.string.check_details_bound_limitation)
+                    summary.versions == ContractVersions.BOUND ->
+                        stringResource(R.string.check_details_bound_unchecked_limitation)
+                    summary.isChecked -> stringResource(R.string.check_details_limitation_checked)
+                    else -> stringResource(R.string.check_details_limitation_unchecked)
                 },
                 actions = if (!summary.isChecked) {
                     {
@@ -1912,14 +1993,13 @@ private fun CheckDetailsView(
 
             DetailRowCard(
                 label = stringResource(R.string.check_details_scope_label),
-                value = if (summary.isChecked) {
-                    pluralStringResource(
-                        R.plurals.check_details_scope_full,
-                        summary.checkCount,
-                        summary.checkCount,
+                value = when {
+                    summary.scope == VerificationScope.FULL_EXPRESSION_WITH_BINDINGS ->
+                        stringResource(R.string.check_details_scope_bound, summary.checkCount)
+                    summary.isChecked -> pluralStringResource(
+                        R.plurals.check_details_scope_full, summary.checkCount, summary.checkCount,
                     )
-                } else {
-                    stringResource(R.string.check_details_scope_none)
+                    else -> stringResource(R.string.check_details_scope_none)
                 },
             )
             DetailRowCard(
@@ -1930,6 +2010,9 @@ private fun CheckDetailsView(
                     stringResource(R.string.check_details_method_none)
                 },
             )
+            if (summary.versions == ContractVersions.BOUND) {
+                capturedAns?.let { CapturedAnsDisclosure(it) }
+            }
             DetailRowCard(
                 label = stringResource(R.string.check_details_versions_label),
                 value = CalculatorUiText.isolateLtrForDisplay(

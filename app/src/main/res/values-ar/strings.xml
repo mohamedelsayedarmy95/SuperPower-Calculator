@@ -241,4 +241,24 @@
     <string name="diag_sem_binding_reference_required">تتطلب هذه العملية قيمة ذات اسم.</string>
     <string name="diag_trace_binding_unavailable">خطوات الحل للقيم ذات الأسماء غير متاحة بعد.</string>
     <string name="diag_trace_binding_unsupported">خطوات الحل المطلوبة للقيم ذات الأسماء غير مدعومة بعد.</string>
+    <string name="calc_insert_ans">أدرج Ans</string>
+    <string name="calc_ans_session_only">تحتفظ Ans بالنتيجة الدقيقة المقبولة السابقة في هذه الجلسة فقط.</string>
+    <string name="calc_ans_unavailable">لا تتوفر Ans حتى تُقبل نتيجة دقيقة.</string>
+    <string name="calc_bound_session_only">تبقى الحسابات التي تستخدم القيم ذات الأسماء في سجل الجلسة فقط ولا تُحفظ على القرص.</string>
+    <string name="calc_captured_ans">قيمة Ans الملتقطة</string>
+    <string name="calc_ans_origin_checked">خضعت النتيجة الأصلية للتحقق ضمن نطاقها. لا يُعد ذلك إثباتًا لاشتقاقها السابق.</string>
+    <string name="calc_ans_origin_unchecked">لم تخضع النتيجة الأصلية للتحقق المستقل.</string>
+    <string name="calc_replay_pending">تستخدم إعادة حساب السجل القيم الأصلية الملتقطة ولا تستبدل Ans. يؤدي التعديل أو استخدام القيم الحالية إلى إلغاء إعادة الحساب.</string>
+    <string name="calc_replay_completed">اكتملت إعادة حساب السجل دون استبدال Ans. اضغط احسب مجددًا لبدء حساب جديد باستخدام القيم الحالية.</string>
+    <string name="calc_use_live_values">استخدم القيم الحالية</string>
+    <string name="calc_bound_checked_details">تم التحقق باستخدام القيم الملتقطة · التفاصيل</string>
+    <string name="calc_bound_unchecked_details">قيم ملتقطة · لم يتم التحقق · التفاصيل</string>
+    <string name="announce_bound_checked">نتيجة دقيقة تم التحقق منها باستخدام القيم الملتقطة. لم يُثبت الاشتقاق السابق بشكل مستقل.</string>
+    <string name="announce_bound_unchecked">نتيجة دقيقة باستخدام القيم الملتقطة، دون تحقق مستقل.</string>
+    <string name="check_details_bound_limitation">تم التحقق من التعبير الحالي بشكل مستقل بالنسبة إلى قيمه الملتقطة. لم تُثبت الاشتقاقات السابقة؛ ويعتمد المساران على تنفيذ BigInteger في المنصة.</string>
+    <string name="check_details_bound_unchecked_limitation">نجح الحساب الدقيق باستخدام القيم الملتقطة، لكن التحقق المستقل لم يكتمل. لم تُثبت الاشتقاقات السابقة.</string>
+    <string name="check_details_scope_bound">التعبير الحالي بالنسبة إلى القيم الملتقطة (%1$d فحصًا)</string>
+    <string name="calc_history_replay">استدعِ لإعادة الحساب</string>
+    <string name="rules_ans_heading">إعادة استخدام النتيجة السابقة</string>
+    <string name="rules_ans_body">تُراعى حالة الأحرف في Ans. أدرجها كمعامل دقيق، مثل Ans×3. القيم ذات الأسماء خاصة بالجلسة. الذاكرة والمتغيرات الأخرى غير متاحة بعد. يُجرى التحقق بالنسبة إلى القيمة الملتقطة، وليس إثباتًا لاشتقاقها السابق.</string>
 </resources>

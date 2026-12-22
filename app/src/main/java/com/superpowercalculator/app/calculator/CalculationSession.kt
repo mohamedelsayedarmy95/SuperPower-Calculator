@@ -618,6 +618,15 @@ class CalculationSessionController(
         return true
     }
 
+    /** Explicitly abandon frozen replay and retire its current result/worker authority. */
+    fun onUseLiveValues() {
+        if (disposed || (pendingReplay == null && logical?.replay != true)) return
+        restoreEditedDraft(
+            state.draft, state.editorInputEpoch + 1L, null,
+            restoredIntent = intent,
+        )
+    }
+
     /** Clears session history only. A pending result may finish but cannot repopulate it. */
     fun onClearHistory() {
         if (disposed || state.activeOverlay != ContextualView.HISTORY) return

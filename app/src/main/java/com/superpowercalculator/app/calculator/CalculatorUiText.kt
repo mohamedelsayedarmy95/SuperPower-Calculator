@@ -106,6 +106,7 @@ object CalculatorUiText {
         KeypadKey.MINUS -> R.string.key_minus
         KeypadKey.PLUS -> R.string.key_plus
         KeypadKey.DECIMAL -> R.string.key_decimal
+        KeypadKey.ANS -> R.string.calc_insert_ans
         else -> null
     }
 

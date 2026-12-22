@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
                 CalculatorRoute(
                     state = viewModel.uiState.value,
                     onKeypadPress = viewModel::onKeypadPress,
+                    onUseLiveValues = viewModel::onUseLiveValues,
                     onExternalTextChange = viewModel::onExternalTextChange,
                     onClear = viewModel::onClear,
                     onUndo = viewModel::onUndo,

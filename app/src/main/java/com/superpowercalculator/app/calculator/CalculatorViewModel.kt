@@ -41,6 +41,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun onKeypadPress(key: KeypadKey) = controller.onKeypadPress(key)
+    fun onUseLiveValues() = controller.onUseLiveValues()
 
     fun onExternalTextChange(input: EditorInput) =
         controller.onExternalTextChange(
