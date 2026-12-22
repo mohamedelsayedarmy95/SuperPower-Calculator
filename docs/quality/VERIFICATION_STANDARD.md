@@ -304,6 +304,12 @@ Reviewer residual (a) proposed a forged MathResult.Exact with FAILED/INCONCLUSIV
 
 [Review intake](../reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-06C-INDEPENDENT-REVIEW.md).
 
+**2026-12-22 Director clarification:** Director explicitly ratified the proposed fraction-recovery interpretation by replying "انا موافق" to GPT-6.2's recommendation on 2026-12-22 Cairo. Under §10.2, an explicit fraction recovery of a still-current, previously unaccepted deliberate calculation following nonterminating-decimal failure is first acceptance of the original logical intent, not representation refresh of an already accepted result. It uses the original immutable expression/profile/premises and logical ID, with a fresh worker identity. A successful current first acceptance may mint Ans exactly once only for a non-replay deliberate intent and may create its first associated history entry only if admission remains valid. After acceptance, changing representation never mints again and may update only the existing associated entry if still admitted. Frozen replay never mints, including recovery; stale, cancelled or failed completions do not mint; clear-history revocation prevents resurrection; both literal-only durable persistence gates remain binding. No new mathematical operation, grammar, version, schema or source change.
+
+Muse Spark's original verdict ACCEPTED WITH CONDITIONS at frozen source `75d9afc44d07327cbfc0c22c41d80ad8151e7e75` / `74b82d8b13768d7e33854fa0dcbb32528435ff12` remains historical and unaltered; its mandatory Director clarification condition is now satisfied by the documented ratification. This is not a new independent reviewer verdict or runtime acceptance. Remaining condition: separate explicit D-45 renewal for one guarded Batch 06 local JVM/lint invocation, expected 1076 cases (80/118/598/4/4/136/136), 68 fresh XML, exact prior 1036-case multiset plus 40 additional runner cases (20 new methods across both app variants). NOT RUN. Last actual qualification remains Batch 05 at a871edb09ac42fbd79a4426a79edd3c244191e31. Retain all prior review residuals and trust boundaries. No 06D, device/APK/CI, dependency changes, promotion or release; P04 PARTIAL, release NO-GO.
+
+[Director decision record](../reports/CAL-P04-06C-DIRECTOR-CONTRACT-CLARIFICATION.md).
+
 ## 6. Required Evidence Per Future Feature
 
 Before marking any Android feature `VERIFIED`, the record must include:
