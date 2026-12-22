@@ -3,6 +3,10 @@ package com.superpowercalculator.app
 import com.superpowercalculator.app.ManifestContractTest.Companion.ANDROID_NAMESPACE
 import com.superpowercalculator.app.ManifestContractTest.Companion.parseXml
 import com.superpowercalculator.app.ui.theme.FoundationPalette
+import com.superpowercalculator.app.calculator.CalculatorUiText
+import com.superpowercalculator.app.calculator.ExactEngineAdapter
+import com.superpowercalculator.app.calculator.MessageKey
+import com.superpowercalculator.math.contracts.DiagnosticCode
 import com.superpowercalculator.designsystem.InstrumentPalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -67,6 +71,62 @@ class ResourceAndThemeContractTest {
                 )
                 assertFalse("Unexpected bidi override in plural $key/$qty", containsBidiOverride(text))
             }
+        }
+    }
+
+    @Test
+    fun boundDiagnosticMappingsResolveToApprovedEnglishAndArabicResourceText() {
+        data class Expected(
+            val code: DiagnosticCode,
+            val key: MessageKey,
+            val resourceId: Int,
+            val resourceName: String,
+            val english: String,
+            val arabic: String,
+        )
+
+        // Independent, fixed expectations from the approved bound-diagnostic contract.
+        // Do not derive the expected strings from the resources being tested.
+        val expected = listOf(
+            Expected(
+                DiagnosticCode.SEM_UNKNOWN_NAME, MessageKey.SEM_UNKNOWN_NAME,
+                R.string.diag_sem_unknown_name, "diag_sem_unknown_name",
+                "This name is not supported.",
+                "هذا الاسم غير مدعوم.",
+            ),
+            Expected(
+                DiagnosticCode.SEM_MISSING_BINDING, MessageKey.SEM_MISSING_BINDING,
+                R.string.diag_sem_missing_binding, "diag_sem_missing_binding",
+                "This value has not been set.",
+                "لم تُعيَّن قيمة لهذا الاسم.",
+            ),
+            Expected(
+                DiagnosticCode.SEM_BINDING_REFERENCE_REQUIRED, MessageKey.SEM_BINDING_REFERENCE_REQUIRED,
+                R.string.diag_sem_binding_reference_required, "diag_sem_binding_reference_required",
+                "This calculation requires a named value.",
+                "تتطلب هذه العملية قيمة ذات اسم.",
+            ),
+            Expected(
+                DiagnosticCode.TRACE_BINDING_UNAVAILABLE, MessageKey.TRACE_BINDING_UNAVAILABLE,
+                R.string.diag_trace_binding_unavailable, "diag_trace_binding_unavailable",
+                "Solution steps for named values are not available yet.",
+                "خطوات الحل للقيم ذات الأسماء غير متاحة بعد.",
+            ),
+            Expected(
+                DiagnosticCode.TRACE_BINDING_UNSUPPORTED, MessageKey.TRACE_BINDING_UNSUPPORTED,
+                R.string.diag_trace_binding_unsupported, "diag_trace_binding_unsupported",
+                "Required solution steps for named values are not supported yet.",
+                "خطوات الحل المطلوبة للقيم ذات الأسماء غير مدعومة بعد.",
+            ),
+        )
+        val english = parseStringResources("src/main/res/values/strings.xml")
+        val arabic = parseStringResources("src/main/res/values-ar/strings.xml")
+        for (entry in expected) {
+            val key = ExactEngineAdapter.mapDiagnosticCode(entry.code)
+            assertEquals(entry.code.name, entry.key, key)
+            assertEquals(entry.code.name, entry.resourceId, CalculatorUiText.messageRes(key))
+            assertEquals("EN ${entry.resourceName}", entry.english, english[entry.resourceName])
+            assertEquals("AR ${entry.resourceName}", entry.arabic, arabic[entry.resourceName])
         }
     }
 

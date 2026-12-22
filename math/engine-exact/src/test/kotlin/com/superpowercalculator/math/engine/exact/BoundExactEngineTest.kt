@@ -133,6 +133,52 @@ class BoundExactEngineTest {
     }
 
     @Test
+    fun unusedWideSlotsAloneCanExhaustWorkspaceBeforeEvaluation() {
+        // All captures use the same expression, origin, referenced value, and arithmetic cap.
+        // The compact and wide banks also have identical slot membership and record count.
+        val referencedOnly = snapshot(Rational.ONE)
+        val compactBank = ExactBindingSnapshot.of(*BindingSlot.entries.map {
+            binding(it, Rational.ONE)
+        }.toTypedArray())
+        val numerator = BigInteger.ONE.shiftLeft(8000)
+        val wide = Rational.of(numerator, numerator.subtract(BigInteger.ONE))
+        val wideBank = ExactBindingSnapshot.of(*BindingSlot.entries.map {
+            binding(it, if (it == BindingSlot.ANS) Rational.ONE else wide)
+        }.toTypedArray())
+
+        // Bound the verifier's temporary envelope too, so its default 24,578-bit
+        // reservation cannot mask the unused-input workspace charge.
+        val constrained = Budget(maxBitLength = 1, maxVerificationBits = 64, maxWorkspaceUnits = 32_768)
+        val expectedEvidence = ExactBindingSnapshot.of(binding(BindingSlot.ANS, Rational.ONE))
+
+        for (control in listOf(referencedOnly, compactBank)) {
+            val exact = value(run("Ans", control, budget = constrained), Rational.ONE)
+            assertEquals(expectedEvidence, exact.metadata.bindingEvidence)
+            assertEquals(VerificationScope.FULL_EXPRESSION_WITH_BINDINGS, exact.metadata.verification.scope)
+        }
+
+        // 27 unused wide premises exceed 32 Ki logical units in aggregate even by their
+        // component-byte charges alone. A compact bank fits; ignoring unused values would
+        // incorrectly make the wide bank fit as well.
+        val rejected = run("Ans", wideBank, budget = constrained)
+        failure(rejected, ResultState.RESOURCE_LIMIT, DiagnosticCode.LIMIT_MEMORY)
+        val breach = (rejected as MathResult.ResourceLimit).breach
+        assertEquals(LimitKind.MEMORY, breach.kind)
+        assertEquals(Stage.INPUT, breach.stage)
+        assertEquals(Measurement.PREDICTED, breach.measurement)
+        assertEquals(32_768L, breach.limit)
+        assertTrue(breach.observed > breach.limit)
+
+        // Relax only workspace, keeping the 1-bit arithmetic cap. Unused values are not
+        // evaluated or exported as evidence and must not trigger a bit-length rejection.
+        val exact = value(run("Ans", wideBank, budget = constrained.copy(
+            maxWorkspaceUnits = Budget.MAX_WORKSPACE_UNITS,
+        )), Rational.ONE)
+        assertEquals(expectedEvidence, exact.metadata.bindingEvidence)
+        assertEquals(VerificationScope.FULL_EXPRESSION_WITH_BINDINGS, exact.metadata.verification.scope)
+    }
+
+    @Test
     fun requiredAndOptionalVerificationExhaustionHaveHonestOutcomes() {
         val budget = Budget(maxVerificationOperations = 0)
         failure(run("Ans", budget = budget), ResultState.INCONCLUSIVE, DiagnosticCode.VERIFY_UNAVAILABLE)
