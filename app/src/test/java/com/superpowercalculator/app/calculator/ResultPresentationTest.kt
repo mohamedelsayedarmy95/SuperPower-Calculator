@@ -157,6 +157,16 @@ class ResultPresentationTest {
     }
 
     @Test
+    fun speechNamesOnlyTheExactStandaloneAnsTokenWithoutRewritingInvalidNames() {
+        val raw = "Ans×3+Ans2+XAns+ans+_Ans+Ans_+Ans"
+        val tokens = ResultPresentation.tokenizeExpressionForSpeech(raw)
+        assertEquals(raw, tokens.joinToString("") { it.raw })
+        assertEquals(listOf("Ans", "Ans"), tokens.filter {
+            it.kind == ExpressionSpeechTokenKind.ANS
+        }.map { it.raw })
+    }
+
+    @Test
     fun longValueSpeechSegmentationPreservesAllCharactersAndPositions() {
         val text = "-9876543210/123456789"
         val segments = ResultPresentation.segmentLongValueForSpeech(text, segmentLength = 8)

@@ -22,6 +22,7 @@ enum class ExpressionSpeechTokenKind {
     LEFT_PAREN,
     RIGHT_PAREN,
     LITERAL_SYMBOL,
+    ANS,
 }
 
 data class ExpressionSpeechToken(
@@ -125,6 +126,12 @@ object ResultPresentation {
                     while (i < raw.length && raw[i] in '0'..'9') i++
                     tokens.add(ExpressionSpeechToken(ExpressionSpeechTokenKind.NUMBER, raw.substring(start, i)))
                 }
+                ch == 'A' && raw.startsWith("Ans", i) &&
+                    (i == 0 || !isAsciiNamePart(raw[i - 1])) &&
+                    (i + 3 == raw.length || !isAsciiNamePart(raw[i + 3])) -> {
+                    tokens.add(ExpressionSpeechToken(ExpressionSpeechTokenKind.ANS, "Ans"))
+                    i += 3
+                }
                 ch == '.' -> {
                     tokens.add(ExpressionSpeechToken(ExpressionSpeechTokenKind.DECIMAL_POINT, "."))
                     i++
@@ -173,6 +180,9 @@ object ResultPresentation {
         }
         return tokens
     }
+
+    private fun isAsciiNamePart(ch: Char): Boolean =
+        ch in 'A'..'Z' || ch in 'a'..'z' || ch in '0'..'9' || ch == '_'
 
     /**
      * Breaks long canonical results into bounded, numbered spoken segments with explicit

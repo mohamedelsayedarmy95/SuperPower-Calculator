@@ -402,6 +402,20 @@ class AnsSessionTest {
     }
 
     @Test
+    fun wideExactResultIsReusedWithoutReenteringItsOverLimitDisplayText() {
+        val h = Harness()
+        val numerator = java.math.BigInteger.ONE.shiftLeft(8000)
+        val denominator = numerator.subtract(java.math.BigInteger.ONE)
+        h.evaluate("(2^1000)^8/((2^1000)^8-1)")
+        assertEquals(Rational.of(numerator, denominator), h.value())
+        assertTrue(h.exact().display.canonicalText.length > Budget.MAX_INPUT_UNITS)
+        h.evaluate("Ans-1")
+        assertEquals(Rational.of(java.math.BigInteger.ONE, denominator), h.value())
+        assertEquals(1, h.saved.size)
+        assertEquals(1, h.permitCalls)
+    }
+
+    @Test
     fun disposalDropsAnsAndFrozenReplayWithoutPersistingBoundResults() {
         val h = Harness()
         h.evaluate("2")

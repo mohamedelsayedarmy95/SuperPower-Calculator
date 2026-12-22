@@ -735,6 +735,7 @@ private fun ExpressionEditorSection(
             ExpressionSpeechTokenKind.LEFT_PAREN -> stringResource(R.string.key_left_paren)
             ExpressionSpeechTokenKind.RIGHT_PAREN -> stringResource(R.string.key_right_paren)
             ExpressionSpeechTokenKind.LITERAL_SYMBOL -> token.raw
+            ExpressionSpeechTokenKind.ANS -> stringResource(R.string.calc_ans_operand_spoken)
         }
     }
     val spokenExpressionSummary = remember(spokenParts) { spokenParts.joinToString(separator = " ") }

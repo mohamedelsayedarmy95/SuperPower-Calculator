@@ -264,4 +264,5 @@
     <string name="calc_live_ans_preview">معاينة Ans الحالية (تُلتقط عند الحساب)</string>
     <string name="calc_captured_ans_preview">معاينة قيمة Ans الملتقطة</string>
     <string name="calc_replay_discarded">مُسح السجل وأُلغي استدعاء القيم السابق. سيستخدم الحساب القيم الحالية.</string>
+    <string name="calc_ans_operand_spoken">Ans، النتيجة السابقة</string>
 </resources>
