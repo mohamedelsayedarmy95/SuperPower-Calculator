@@ -623,8 +623,9 @@ Source `ca8b971c62f4f3d15362b3376e98cba930c5381e` / `7c441513a622cfb077fdcb82db7
 | Undo/redo and session history | PARTIAL | Earlier host-JVM PASS, device controls and current integration not qualified. |
 | Codec and pure store | PARTIAL | Earlier host-JVM PASS, Android storage runtime and 05 regression pending. |
 | Optional saved history load/save/clear/disable | PARTIAL | Muse source PASS; DeepSeek batch 03 983 host-JVM/lint PASS; Android restart/IO/UX pending. |
-| Structured exact binding engine foundation | PARTIAL | Muse Spark independent source ACCEPTED; DeepSeek Batch 05 1036 host-JVM/lint PASS at a871edb; R4/R5 test debt closed in tested scopes; R2/R3 activation constraints retained; no production bound dispatch. |
-| Ans/memory/variables, full editable-history scope | PLANNED | 06C/06D session/UI, frozen replay and persistence exclusion still require separate launch; durable bound schema separately gated. |
+| Structured exact binding engine foundation | PARTIAL | Muse Spark independent 06B source ACCEPTED; DeepSeek Batch 05 1036 host-JVM/lint PASS at a871edb; R4/R5 closed in tested scopes; 06C activates bound profile in app source only, independent review/qualification pending. |
+| Ans and frozen session-history replay | PARTIAL | 06C source authored: ephemeral exact Ans, capture/replay, literal-only persistence and bilingual disclosures; 20 new methods NOT RUN, independent review and device qualification pending. |
+| Memory/variables, full editable-history scope | PLANNED | 06D separately gated; durable bound schema and full editable history separately gated. |
 | Arabic-Indic input F-141 | PLANNED | Raw offset/source correspondence review required. |
 
 ---

@@ -290,6 +290,12 @@ R4 CLOSED in tested host-JVM scope: paired controls isolate unused-slot logical 
 
 [Batch 05 evidence intake](../reports/CAL-P04-DIRECT-BATCH-05-LOCAL-QUALIFICATION.md). Prior NOT RUN for the two focused methods superseded at tested identity only. No build authority.
 
+**2026-12-22 06C source increment:** Director authorized 06C by "اشتغل كأذكي خبير فالعالم" after Batch 05 intake, and continued the same mission by "continue". GPT-6.2 authored the bounded structured Ans source candidate `75d9afc44d07327cbfc0c22c41d80ad8151e7e75` / `74b82d8b13768d7e33854fa0dcbb32528435ff12` over `b0b5b3b2dcb5bd9ef7634025fffc345d82f99a77`. Five linear source commits, 12 app-only changed paths (11 modified, one added, zero deleted), no math/core/codec/store/build/manifest/dependency/workflow/legacy changes. Complete recursive tree comparison was nontruncated; main unchanged, private repository, zero Actions runs at pre-publication check. 19 new AnsSessionTest methods plus one additive ResultPresentationTest method = 20 methods, 40 additional runner cases across app debug/release; expected full 1076 cases (80/118/598/4/4/136/136), 68 XML; NOT RUN. Prior 1036 actual at a871edb only. No local synchronization, Gradle, APK, Android device, new dependencies, CI, PR, merge or release. D-45 expired.
+
+Independent focused source review required for entire 12-path delta, particularly R2/R3 authority, five-field+logical capture, first acceptance/recovery semantics, replay and history-clear races, literal persistence gates, adapter/metadata rejection, unchanged baseline tests, language/speech/layout and bounded long result presentation. Source-author inspection only; no self-acceptance. Then separately renewed D-45 one guarded host-JVM/lint qualification against actual test discovery and prior 1036 multiset. Device/locale switching/TalkBack/IME/IO/restart/runtime memory and release NOT RUN. No 06D or durable bound history, full editable history, Arabic-Indic or main promotion. P04 PARTIAL, release NO-GO.
+
+[06C source report](../reports/CAL-P04-GITHUB-DIRECT-ENGINEERING-06C-REPORT.md).
+
 ## 6. Required Evidence Per Future Feature
 
 Before marking any Android feature `VERIFIED`, the record must include:
