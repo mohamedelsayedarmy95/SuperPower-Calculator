@@ -1,6 +1,15 @@
 package com.superpowercalculator.app.calculator
 
+import com.superpowercalculator.math.contracts.BindingSlot
 import com.superpowercalculator.math.contracts.Budget
+import com.superpowercalculator.math.contracts.ExactBindingSnapshot
+import com.superpowercalculator.math.contracts.ExactValue
+import com.superpowercalculator.math.contracts.MathResult
+import com.superpowercalculator.math.contracts.ResultMetadata
+import com.superpowercalculator.math.contracts.VerificationDisposition
+import com.superpowercalculator.math.contracts.VerificationRecord
+import com.superpowercalculator.math.contracts.VerificationRequirement
+import java.util.UUID
 import com.superpowercalculator.math.contracts.ContractVersions
 import com.superpowercalculator.math.contracts.ExactRepresentation
 import com.superpowercalculator.math.contracts.Rational
@@ -26,14 +35,14 @@ class AnsSessionTest {
         override fun shutdown() = Unit
     }
 
-    private class Harness {
+    private class Harness(engine: CalculatorEngine = RealExactEngineAdapter()) {
         val dispatcher = ManualDispatcher()
         var budget = Budget()
         var permitCalls = 0
         val saved = mutableListOf<CalculationHistoryEntry>()
         private val permit = Any()
         val controller = CalculationSessionController(
-            engine = RealExactEngineAdapter(),
+            engine = engine,
             dispatcher = dispatcher,
             mainPoster = MainThreadPoster { it.run() },
             budgetProvider = { budget },
@@ -121,16 +130,27 @@ class AnsSessionTest {
     @Test
     fun boundReplayUsesFrozenPremiseAndDoesNotMintAcrossRefreshAndRetry() {
         val h = Harness()
-        h.evaluate("2")
+        h.evaluate("3")
         h.evaluate("Ans/2")
         val entry = h.controller.currentState.historyEntries.first()
         h.evaluate("10")
         h.recall(entry.id)
         assertTrue(h.controller.currentState.frozenReplay)
-        assertEquals(Rational.of(2), h.controller.currentState.capturedAns?.binding?.value)
-        h.calculate()
-        assertEquals(Rational.ONE, h.value())
-        // Replay acceptance did not replace live Ans=10.
+        assertEquals(Rational.of(3), h.controller.currentState.capturedAns?.binding?.value)
+        h.controller.onCalculate()
+        h.controller.onCancel()
+        h.dispatcher.runNext()
+        h.controller.onRetry()
+        h.dispatcher.runNext()
+        assertEquals(Rational.of(3, 2), h.value())
+        val replayId = h.controller.currentState.historyEntries.first().id
+        h.controller.onRequestRepresentation(ExactRepresentation.DECIMAL)
+        h.dispatcher.runNext()
+        assertEquals("1.5", h.controller.currentCopyPayload())
+        assertEquals(replayId, h.controller.currentState.historyEntries.first().id)
+        assertEquals(2, h.permitCalls)
+        assertEquals(2, h.saved.size)
+        // Neither replay, retry nor format refresh replaced live Ans=10.
         h.calculate()
         assertEquals(Rational.of(5), h.value())
         assertFalse(h.controller.currentState.frozenReplay)
@@ -262,6 +282,123 @@ class AnsSessionTest {
         assertEquals(1, h.permitCalls)
         h.evaluate("Ans")
         assertEquals(Rational.of(7), h.value())
+    }
+
+    @Test
+    fun explicitZeroIsPresentAndNegativeAnsRemainsAnAtom() {
+        val h = Harness()
+        h.evaluate("0")
+        assertTrue(h.controller.currentState.ansAvailable)
+        h.evaluate("Ans+1")
+        assertEquals(Rational.ONE, h.value())
+        h.evaluate("-3/2")
+        h.evaluate("Ans^2")
+        assertEquals(Rational.of(9, 4), h.value())
+        h.evaluate("-3/2")
+        h.evaluate("-Ans^2")
+        assertEquals(Rational.of(-9, 4), h.value())
+    }
+
+    @Test
+    fun fractionRecoveryOfUnacceptedDeliberateIntentPublishesExactlyOnce() {
+        val h = Harness()
+        h.evaluate("3/2")
+        h.evaluate("Ans/3")
+        assertEquals(Rational.of(1, 2), h.value())
+        h.controller.onRequestRepresentation(ExactRepresentation.DECIMAL)
+        h.dispatcher.runNext()
+        assertEquals("0.5", h.controller.currentCopyPayload())
+        h.calculate() // new deliberate calculation: (1/2)/3 has no finite decimal
+        val failure = h.controller.currentState.outcome as CalculationOutcome.Failure
+        assertTrue(RecoveryAction.ShowFraction in failure.failure.recoveryActions)
+        h.controller.onRequestRepresentation(ExactRepresentation.FRACTION)
+        h.dispatcher.runNext()
+        assertEquals(Rational.of(1, 6), h.value())
+        h.evaluate("Ans")
+        assertEquals(Rational.of(1, 6), h.value())
+    }
+
+    @Test
+    fun savedHistoryRecallRecalculatesButNeverImportsOrMintsItsValue() {
+        val h = Harness()
+        h.evaluate("10")
+        val stored = StoredHistoryRecord(
+            UUID(1, 2), "2+3", Rational.of(99), ExactRepresentation.FRACTION,
+            VerificationRequirement.REQUIRED, VerificationDisposition.VERIFIED_EXACT,
+            ContractVersions.CURRENT,
+        )
+        h.controller.onOpenOverlay(ContextualView.HISTORY)
+        assertTrue(h.controller.onRecallStoredHistory(stored))
+        h.calculate()
+        assertEquals(Rational.of(5), h.value())
+        assertEquals(Rational.of(5), h.saved.last().value)
+        h.evaluate("Ans")
+        assertEquals(Rational.of(10), h.value())
+    }
+
+    @Test
+    fun forgedBoundEvidenceCannotPublishOrReplaceThePreviouslyAcceptedSlot() {
+        val real = RealExactEngineAdapter()
+        var forge = false
+        val h = Harness(CalculatorEngine { request ->
+            if (!forge) real.evaluate(request)
+            else {
+                val premise = requireNotNull(request.bindings?.get(BindingSlot.ANS))
+                MathResult.Exact(
+                    ExactValue.Fraction(Rational.of(99)),
+                    ResultMetadata(
+                        null, request.budget,
+                        VerificationRecord(VerificationDisposition.NOT_CHECKED,
+                            VerificationScope.NONE, versions = ContractVersions.BOUND),
+                        versions = ContractVersions.BOUND,
+                        bindingEvidence = ExactBindingSnapshot.of(premise.copy(value = Rational.of(8))),
+                    ),
+                )
+            }
+        })
+        h.evaluate("7")
+        forge = true
+        h.evaluate("Ans")
+        val failure = h.controller.currentState.outcome as CalculationOutcome.Failure
+        assertEquals(MessageKey.INTERNAL_ERROR, failure.failure.messageKey)
+        assertEquals(1, h.saved.size)
+        assertEquals(1, h.permitCalls)
+        forge = false
+        h.evaluate("Ans")
+        assertEquals(Rational.of(7), h.value())
+    }
+
+    @Test
+    fun clearPendingReplayDisclosesDiscardAndNextDeliberateCalculateUsesLiveValue() {
+        val h = Harness()
+        h.evaluate("2")
+        h.evaluate("Ans+1")
+        val id = h.controller.currentState.historyEntries.first().id
+        h.evaluate("10")
+        h.recall(id)
+        h.controller.onOpenOverlay(ContextualView.HISTORY)
+        h.controller.onClearHistory()
+        h.controller.onCloseOverlay()
+        assertTrue(h.controller.currentState.replayDiscarded)
+        assertFalse(h.controller.currentState.frozenReplay)
+        h.calculate()
+        assertEquals(Rational.of(11), h.value())
+        assertFalse(h.controller.currentState.replayDiscarded)
+    }
+
+    @Test
+    fun literalRefreshCannotResurrectClearedRecordOrReadmitPersistence() {
+        val h = Harness()
+        h.evaluate("3/2")
+        h.controller.onOpenOverlay(ContextualView.HISTORY)
+        h.controller.onClearHistory()
+        h.controller.onCloseOverlay()
+        h.controller.onRequestRepresentation(ExactRepresentation.DECIMAL)
+        h.dispatcher.runNext()
+        assertEquals("1.5", h.controller.currentCopyPayload())
+        assertTrue(h.controller.currentState.historyEntries.isEmpty())
+        assertEquals(1, h.permitCalls)
+        assertEquals(1, h.saved.size)
     }
 
     @Test

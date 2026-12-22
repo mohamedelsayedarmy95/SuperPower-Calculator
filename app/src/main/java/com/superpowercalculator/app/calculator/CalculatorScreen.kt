@@ -1465,6 +1465,13 @@ private fun KeypadAndActionPane(
                     style = InstrumentTheme.typography.diagnosticProse, color = InstrumentTheme.colors.secondary)
                 state.capturedAns?.let { CapturedAnsDisclosure(it, state.ansIsCaptured, previewOnly = true) }
             }
+            if (state.replayDiscarded) {
+                Text(
+                    stringResource(R.string.calc_replay_discarded),
+                    style = InstrumentTheme.typography.diagnosticProse,
+                    color = InstrumentTheme.colors.secondary,
+                )
+            }
             if (state.frozenReplay) {
                 Text(
                     stringResource(if (state.outcome is CalculationOutcome.Exact)

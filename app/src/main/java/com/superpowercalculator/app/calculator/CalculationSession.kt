@@ -247,6 +247,7 @@ data class CalculationUiState(
     val capturedAns: CapturedAns? = null,
     val ansIsCaptured: Boolean = false,
     val frozenReplay: Boolean = false,
+    val replayDiscarded: Boolean = false,
 ) {
     val boundDraft: Boolean get() = requestProfileFor(draft.text) == ExactRequestProfile.BOUND
     val isRunning: Boolean get() = outcome is CalculationOutcome.Running
@@ -355,6 +356,7 @@ class CalculationSessionController(
             state.copy(
                 revision = nextRevision,
                 draft = ExpressionDraft(),
+                replayDiscarded = false,
                 editorInputEpoch = state.editorInputEpoch + 1L,
                 editorComposition = null,
                 outcome = CalculationOutcome.Empty,
@@ -426,7 +428,9 @@ class CalculationSessionController(
         dispatchEvaluation(
             representation = target,
             verificationRequirement = verification,
-            mayPublishAns = false,
+            // Fraction recovery of a failed deliberate intent can be its first acceptance.
+            // Refresh of an already accepted intent can never mint again.
+            mayPublishAns = state.outcome is CalculationOutcome.Failure,
         )
     }
 
@@ -632,11 +636,12 @@ class CalculationSessionController(
     fun onClearHistory() {
         if (disposed || state.activeOverlay != ContextualView.HISTORY) return
         history.clear()
+        val discarded = pendingReplay != null
         pendingReplay = null
         logical?.historyRevoked = true
         activeHistoryRequest = null
         activePersistencePermit = null
-        publish(state.copy(announcement = null))
+        publish(state.copy(announcement = null, replayDiscarded = state.replayDiscarded || discarded))
     }
 
     /**
@@ -679,6 +684,7 @@ class CalculationSessionController(
             historyEntries = emptyList(), canUndo = false, canRedo = false,
             ansAvailable = false, capturedAns = null, ansIsCaptured = false, frozenReplay = false,
             outcome = CalculationOutcome.Empty, draft = ExpressionDraft(), announcement = null,
+            replayDiscarded = false,
         )
         listeners.clear()
     }
@@ -741,6 +747,7 @@ class CalculationSessionController(
             state.copy(
                 revision = state.revision + 1L,
                 draft = draft,
+                replayDiscarded = false,
                 editorInputEpoch = inputEpoch,
                 editorComposition = composition,
                 outcome = if (draft.isEmpty) CalculationOutcome.Empty else CalculationOutcome.Editing,
@@ -798,6 +805,7 @@ class CalculationSessionController(
             state.copy(
                 editorInputEpoch = state.editorInputEpoch + 1L,
                 editorComposition = null,
+                replayDiscarded = false,
                 announcement = null,
                 outcome = CalculationOutcome.Running(
                     identity = identity,
@@ -810,6 +818,8 @@ class CalculationSessionController(
             ),
         )
 
+        // Publication is synchronous; a listener can retire this request before submission.
+        if (disposed || activeIdentity != identity || logical !== calculation) return
         val admitted = dispatcher.submit {
             val workerOutcome = ExactEngineAdapter.executeOnWorker(engine, snapshot, token)
             mainPoster.post {
@@ -818,12 +828,12 @@ class CalculationSessionController(
         }
 
         if (!admitted) {
-            if (activeIdentity == identity) {
-                activeToken = null
-                activeIdentity = null
-                activeHistoryRequest = null
-                activePersistencePermit = null
-            }
+            // A synchronous observer may already have retired this dispatch.
+            if (activeIdentity != identity || logical !== calculation) return
+            activeToken = null
+            activeIdentity = null
+            activeHistoryRequest = null
+            activePersistencePermit = null
             val eventId = nextEventId++
             publish(
                 state.copy(

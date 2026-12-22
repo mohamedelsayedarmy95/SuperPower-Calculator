@@ -247,4 +247,5 @@
     <string name="rules_ans_body">Ans is case-sensitive. Insert it as an exact operand, for example Ans×3. Named values are session-only. Memory and other variables are not available yet. Checking is relative to the captured value, not a proof of its earlier derivation.</string>
     <string name="calc_live_ans_preview">Current Ans preview (captured when you calculate)</string>
     <string name="calc_captured_ans_preview">Captured Ans preview</string>
+    <string name="calc_replay_discarded">History was cleared and the pending replay was discarded. Calculate will use live values.</string>
 </resources>

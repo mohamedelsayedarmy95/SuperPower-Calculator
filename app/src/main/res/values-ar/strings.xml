@@ -263,4 +263,5 @@
     <string name="rules_ans_body">تُراعى حالة الأحرف في Ans. أدرجها كمعامل دقيق، مثل Ans×3. القيم ذات الأسماء خاصة بالجلسة. الذاكرة والمتغيرات الأخرى غير متاحة بعد. يُجرى التحقق بالنسبة إلى القيمة الملتقطة، وليس إثباتًا لاشتقاقها السابق.</string>
     <string name="calc_live_ans_preview">معاينة Ans الحالية (تُلتقط عند الحساب)</string>
     <string name="calc_captured_ans_preview">معاينة قيمة Ans الملتقطة</string>
+    <string name="calc_replay_discarded">مُسح السجل وأُلغي استدعاء القيم السابق. سيستخدم الحساب القيم الحالية.</string>
 </resources>
