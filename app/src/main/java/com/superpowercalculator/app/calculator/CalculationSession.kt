@@ -245,6 +245,7 @@ data class CalculationUiState(
     val announcement: AccessibilityAnnouncement? = null,
     val ansAvailable: Boolean = false,
     val capturedAns: CapturedAns? = null,
+    val ansIsCaptured: Boolean = false,
     val frozenReplay: Boolean = false,
 ) {
     val boundDraft: Boolean get() = requestProfileFor(draft.text) == ExactRequestProfile.BOUND
@@ -571,7 +572,7 @@ class CalculationSessionController(
     }
 
     /**
-     * Recall only the source and request options, never historical verification or result.
+     * Recall source, request options and any frozen premise, never a historical answer.
      * Even recalling identical text creates a fresh revision requiring explicit Calculate.
      */
     fun onRecallHistory(id: Long): Boolean {
@@ -676,7 +677,7 @@ class CalculationSessionController(
         logical = null
         state = state.copy(
             historyEntries = emptyList(), canUndo = false, canRedo = false,
-            ansAvailable = false, capturedAns = null, frozenReplay = false,
+            ansAvailable = false, capturedAns = null, ansIsCaptured = false, frozenReplay = false,
             outcome = CalculationOutcome.Empty, draft = ExpressionDraft(), announcement = null,
         )
         listeners.clear()
@@ -1024,6 +1025,7 @@ class CalculationSessionController(
             capturedAns = if (requestProfileFor(next.draft.text) == ExactRequestProfile.BOUND) {
                 if (displayInput != null) displayInput.ans else liveAns
             } else null,
+            ansIsCaptured = displayInput != null,
             frozenReplay = logical?.replay == true || pendingReplay != null,
             canUndo = editJournal.canUndo,
             canRedo = editJournal.canRedo,

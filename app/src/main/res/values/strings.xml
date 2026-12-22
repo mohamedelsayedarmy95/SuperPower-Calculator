@@ -226,7 +226,7 @@
     <string name="diag_trace_binding_unavailable">Solution steps for named values are not available yet.</string>
     <string name="diag_trace_binding_unsupported">Required solution steps for named values are not supported yet.</string>
     <string name="calc_insert_ans">Insert Ans</string>
-    <string name="calc_ans_session_only">Ans retains the previous accepted exact result in this session only.</string>
+    <string name="calc_ans_session_only">Ans retains the last deliberately accepted exact result in this session only.</string>
     <string name="calc_ans_unavailable">Ans is unavailable until an exact result is accepted.</string>
     <string name="calc_bound_session_only">Calculations using named values stay in session history only; they are not saved to disk.</string>
     <string name="calc_captured_ans">Captured Ans value</string>
@@ -245,4 +245,6 @@
     <string name="calc_history_replay">Recall for fresh calculation</string>
     <string name="rules_ans_heading">Reuse the previous result</string>
     <string name="rules_ans_body">Ans is case-sensitive. Insert it as an exact operand, for example Ans×3. Named values are session-only. Memory and other variables are not available yet. Checking is relative to the captured value, not a proof of its earlier derivation.</string>
+    <string name="calc_live_ans_preview">Current Ans preview (captured when you calculate)</string>
+    <string name="calc_captured_ans_preview">Captured Ans preview</string>
 </resources>

@@ -1463,7 +1463,7 @@ private fun KeypadAndActionPane(
             if (state.boundDraft) {
                 Text(stringResource(R.string.calc_bound_session_only),
                     style = InstrumentTheme.typography.diagnosticProse, color = InstrumentTheme.colors.secondary)
-                state.capturedAns?.let { CapturedAnsDisclosure(it) }
+                state.capturedAns?.let { CapturedAnsDisclosure(it, state.ansIsCaptured, previewOnly = true) }
             }
             if (state.frozenReplay) {
                 Text(
@@ -1768,7 +1768,7 @@ private fun SessionHistoryView(
                                     color = colors.ink,
                                 )
                             }
-                            entry.capturedAns?.let { CapturedAnsDisclosure(it) }
+                            entry.capturedAns?.let { CapturedAnsDisclosure(it, previewOnly = true) }
                             InstrumentTextAction(
                                 label = stringResource(R.string.calc_history_replay),
                                 onClick = { onRecall(entry.id) },
@@ -1923,12 +1923,22 @@ private fun RuleSectionCard(heading: String, body: String) {
 }
 
 @Composable
-private fun CapturedAnsDisclosure(capture: CapturedAns) {
+private fun CapturedAnsDisclosure(
+    capture: CapturedAns,
+    isCaptured: Boolean = true,
+    previewOnly: Boolean = false,
+) {
+    val text = if (previewOnly) historyPreview(capture.displayText) else capture.displayText
     Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4)) {
-        Text(stringResource(R.string.calc_captured_ans), style = InstrumentTheme.typography.sectionLabel,
+        val label = when {
+            !isCaptured -> R.string.calc_live_ans_preview
+            text != capture.displayText -> R.string.calc_captured_ans_preview
+            else -> R.string.calc_captured_ans
+        }
+        Text(stringResource(label), style = InstrumentTheme.typography.sectionLabel,
             color = InstrumentTheme.colors.secondary)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Text(capture.displayText, style = InstrumentTheme.typography.longResultReader,
+            Text(text, style = InstrumentTheme.typography.longResultReader,
                 color = InstrumentTheme.colors.ink)
         }
         Text(

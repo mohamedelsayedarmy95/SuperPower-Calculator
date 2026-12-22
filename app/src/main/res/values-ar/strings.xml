@@ -242,7 +242,7 @@
     <string name="diag_trace_binding_unavailable">خطوات الحل للقيم ذات الأسماء غير متاحة بعد.</string>
     <string name="diag_trace_binding_unsupported">خطوات الحل المطلوبة للقيم ذات الأسماء غير مدعومة بعد.</string>
     <string name="calc_insert_ans">أدرج Ans</string>
-    <string name="calc_ans_session_only">تحتفظ Ans بالنتيجة الدقيقة المقبولة السابقة في هذه الجلسة فقط.</string>
+    <string name="calc_ans_session_only">تحتفظ Ans بآخر نتيجة دقيقة قُبلت من عملية حسابية مقصودة في هذه الجلسة فقط.</string>
     <string name="calc_ans_unavailable">لا تتوفر Ans حتى تُقبل نتيجة دقيقة.</string>
     <string name="calc_bound_session_only">تبقى الحسابات التي تستخدم القيم ذات الأسماء في سجل الجلسة فقط ولا تُحفظ على القرص.</string>
     <string name="calc_captured_ans">قيمة Ans الملتقطة</string>
@@ -261,4 +261,6 @@
     <string name="calc_history_replay">استدعِ لإعادة الحساب</string>
     <string name="rules_ans_heading">إعادة استخدام النتيجة السابقة</string>
     <string name="rules_ans_body">تُراعى حالة الأحرف في Ans. أدرجها كمعامل دقيق، مثل Ans×3. القيم ذات الأسماء خاصة بالجلسة. الذاكرة والمتغيرات الأخرى غير متاحة بعد. يُجرى التحقق بالنسبة إلى القيمة الملتقطة، وليس إثباتًا لاشتقاقها السابق.</string>
+    <string name="calc_live_ans_preview">معاينة Ans الحالية (تُلتقط عند الحساب)</string>
+    <string name="calc_captured_ans_preview">معاينة قيمة Ans الملتقطة</string>
 </resources>
