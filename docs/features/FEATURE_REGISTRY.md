@@ -558,7 +558,7 @@ All entries below are **PLANNED** roadmap capabilities or **UNSUPPORTED** in eve
 | F-103 | Arbitrary-precision arithmetic & precision controls | PLANNED | P03/P05 | No High-precision library selected/licensed yet |
 | F-104 | Scientific functions complete (inverse/hyperbolic, RAD/GRAD control, domain/branch semantics) | PLANNED | P04–P05 | Legacy partial and inaccurate at special angles |
 | F-105 | Complex numbers | PLANNED | P05 | None exists |
-| F-106 | Variables, reuse, undo/redo, editable history | PARTIAL | P04 | Candidate only: undo/redo and typed session history host-JVM PASS; optional saved-history integration host-JVM/lint PASS (983), device pending. Structured reuse/variables and full editable-history scope remain open; no main promotion. |
+| F-106 | Variables, reuse, undo/redo, editable history | PARTIAL | P04 | Candidate only: undo/redo and typed session history host-JVM PASS; optional saved-history integration host-JVM/lint PASS (983), device pending. Session-only exact memory and variables (06D) are implemented in source, all new tests `NOT RUN`, independent review pending. Full editable-history scope remains open; no main promotion. |
 | F-107 | Equation solving (single/multiple/systems), inequalities | PLANNED | P06 | None exists; failure must return INCONCLUSIVE not NO_SOLUTION |
 | F-108 | Symbolic algebra: simplify, expand, factor, polynomials, manipulation | PLANNED | P06 | None exists; engine/license decision pending |
 | F-109 | Calculus: derivatives, integrals, limits, series, supported ODEs | PLANNED | P06 | None exists; non-elementary handling required |
@@ -625,7 +625,8 @@ Source `ca8b971c62f4f3d15362b3376e98cba930c5381e` / `7c441513a622cfb077fdcb82db7
 | Optional saved history load/save/clear/disable | PARTIAL | Muse source PASS; DeepSeek batch 03 983 host-JVM/lint PASS; Android restart/IO/UX pending. |
 | Structured exact binding engine foundation | PARTIAL | Muse Spark independent 06B source ACCEPTED; DeepSeek Batch 05 1036 host-JVM/lint PASS at a871edb; R4/R5 closed in tested scopes; 06C activates bound profile in app source only, independent review/qualification pending. |
 | Ans and frozen session-history replay | PARTIAL | Director §10.2 satisfied; Batch 07 reported/reconciled 1082 PASS, W01–W03/F01 closed in host-JVM/lint scope, publication independently ACCEPTED at feb62fa under D-46; device NOT RUN. |
-| Memory/variables, full editable-history scope | PLANNED | 06D separately gated; durable bound schema and full editable history separately gated. |
+| Exact memory and variables A to Z (06D), session only | PARTIAL | Source candidate `ee6307b083a43d4a38a7bfea0bafbb0eb300c621` / `870c77e3f4cb021615c227f5ac2af857d24b9c56`; 47 new test methods, compilation, lint and device all `NOT RUN`; independent source review pending. [Report](../reports/CAL-P04-06D-INTEGRATED-IMPLEMENTATION-REPORT.md). |
+| Durable bound schema, full editable-history scope | PLANNED | Each separately gated. |
 | Arabic-Indic input F-141 | PLANNED | Raw offset/source correspondence review required. |
 
 ---
