@@ -228,8 +228,8 @@
     <string name="calc_insert_ans">Insert Ans</string>
     <string name="calc_ans_session_only">Ans retains the last deliberately accepted exact result in this session only.</string>
     <string name="calc_ans_unavailable">Ans is unavailable until an exact result is accepted.</string>
-    <string name="calc_bound_session_only">Calculations using named values stay in session history only; they are not saved to disk.</string>
-    <string name="calc_captured_ans">Captured Ans value</string>
+    <string name="calc_bound_session_only">Memory, variables and calculations that use named values stay in this session only; they are not saved to disk.</string>
+    <string name="calc_captured_value">Captured %1$s value</string>
     <string name="calc_ans_origin_checked">The original result was checked within its own scope. This is not proof of its earlier derivation.</string>
     <string name="calc_ans_origin_unchecked">The original result was not independently checked.</string>
     <string name="calc_replay_pending">History replay uses the original captured values and will not replace Ans. Editing or using live values abandons the replay.</string>
@@ -246,12 +246,13 @@
         <item quantity="other">Current expression relative to captured values (%1$d checks)</item>
     </plurals>
     <string name="calc_history_replay">Recall for fresh calculation</string>
-    <string name="rules_ans_heading">Reuse the previous result</string>
-    <string name="rules_ans_body">Ans is case-sensitive. Insert it as an exact operand, for example Ans×3. Named values are session-only. Memory and other variables are not available yet. Checking is relative to the captured value, not a proof of its earlier derivation.</string>
-    <string name="calc_live_ans_preview">Current Ans preview (captured when you calculate)</string>
-    <string name="calc_captured_ans_preview">Captured Ans preview</string>
-    <string name="calc_replay_discarded">History was cleared and the pending replay was discarded. Calculate will use live values.</string>
+    <string name="rules_ans_heading">Reuse exact results</string>
+    <string name="rules_ans_body">Ans is the last accepted result, Mem is the memory, and A to Z are variables you store yourself. Names are case-sensitive exact operands, for example Ans×3 or Mem+A. A name that has not been set is not zero. You can add the current result to memory or subtract it, starting from 0 when memory is empty. Named values are session-only. Checking is relative to the captured values, not a proof of their earlier derivation.</string>
+    <string name="calc_live_value_preview">Current %1$s preview (captured when you calculate)</string>
+    <string name="calc_captured_value_preview">Captured %1$s preview</string>
+    <string name="calc_replay_discarded">The pending replay was discarded. Calculate will use live values.</string>
     <string name="calc_ans_operand_spoken">Ans, previous result</string>
+
     <!-- Memory and variable action status -->
     <string name="calc_memory_stored">Result stored in memory.</string>
     <string name="calc_memory_updated">Memory updated.</string>
@@ -264,4 +265,25 @@
     <string name="calc_memory_check_incomplete">The required independent check could not finish.</string>
     <string name="calc_memory_check_mismatch">Internal checks disagreed.</string>
     <string name="calc_memory_timed_out">The update timed out.</string>
+
+    <!-- Memory and variable controls -->
+    <string name="calc_memory_recall">Insert Mem</string>
+    <string name="calc_memory_clear">Clear memory</string>
+    <string name="calc_memory_store">Store the result in memory</string>
+    <string name="calc_memory_add">Add the result to memory</string>
+    <string name="calc_memory_subtract">Subtract the result from memory</string>
+    <string name="calc_mem_unavailable">Memory is empty.</string>
+    <string name="calc_memory_needs_result">Memory actions need a current result.</string>
+    <string name="calc_memory_status_title">Memory and variables</string>
+    <string name="calc_memory_action_running">Updating memory…</string>
+    <string name="calc_memory_action_running_body">The result returns when the update ends. You can cancel.</string>
+    <string name="calc_result_actions_ended">Stored values changed. Calculate again to change the format or require a check.</string>
+    <string name="calc_open_variables">Variables A to Z</string>
+    <string name="calc_variable_unavailable">%1$s has not been set.</string>
+    <string name="calc_variable_recall">Recall</string>
+    <string name="calc_variable_store">Store</string>
+    <string name="calc_variable_clear">Clear</string>
+    <string name="calc_variable_recall_named">Insert %1$s</string>
+    <string name="calc_variable_store_named">Store the result in %1$s</string>
+    <string name="calc_variable_clear_named">Clear %1$s</string>
 </resources>

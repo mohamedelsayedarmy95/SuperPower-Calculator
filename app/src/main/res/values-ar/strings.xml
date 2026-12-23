@@ -244,8 +244,8 @@
     <string name="calc_insert_ans">أدرج Ans</string>
     <string name="calc_ans_session_only">تحتفظ Ans بآخر نتيجة دقيقة قُبلت من عملية حسابية مقصودة في هذه الجلسة فقط.</string>
     <string name="calc_ans_unavailable">لا تتوفر Ans حتى تُقبل نتيجة دقيقة.</string>
-    <string name="calc_bound_session_only">تبقى الحسابات التي تستخدم القيم ذات الأسماء في سجل الجلسة فقط ولا تُحفظ على القرص.</string>
-    <string name="calc_captured_ans">قيمة Ans الملتقطة</string>
+    <string name="calc_bound_session_only">تبقى الذاكرة والمتغيرات والحسابات التي تستخدم القيم ذات الأسماء في هذه الجلسة فقط ولا تُحفظ على القرص.</string>
+    <string name="calc_captured_value">قيمة %1$s الملتقطة</string>
     <string name="calc_ans_origin_checked">خضعت النتيجة الأصلية للتحقق ضمن نطاقها. لا يُعد ذلك إثباتًا لاشتقاقها السابق.</string>
     <string name="calc_ans_origin_unchecked">لم تخضع النتيجة الأصلية للتحقق المستقل.</string>
     <string name="calc_replay_pending">تستخدم إعادة حساب السجل القيم الأصلية الملتقطة ولا تستبدل Ans. يؤدي التعديل أو استخدام القيم الحالية إلى إلغاء إعادة الحساب.</string>
@@ -266,12 +266,13 @@
         <item quantity="other">التعبير الحالي بالنسبة إلى القيم الملتقطة (%1$d فحص)</item>
     </plurals>
     <string name="calc_history_replay">استدعِ لإعادة الحساب</string>
-    <string name="rules_ans_heading">إعادة استخدام النتيجة السابقة</string>
-    <string name="rules_ans_body">تُراعى حالة الأحرف في Ans. أدرجها كمعامل دقيق، مثل Ans×3. القيم ذات الأسماء خاصة بالجلسة. الذاكرة والمتغيرات الأخرى غير متاحة بعد. يُجرى التحقق بالنسبة إلى القيمة الملتقطة، وليس إثباتًا لاشتقاقها السابق.</string>
-    <string name="calc_live_ans_preview">معاينة Ans الحالية (تُلتقط عند الحساب)</string>
-    <string name="calc_captured_ans_preview">معاينة قيمة Ans الملتقطة</string>
-    <string name="calc_replay_discarded">مُسح السجل وأُلغي استدعاء القيم السابق. سيستخدم الحساب القيم الحالية.</string>
+    <string name="rules_ans_heading">إعادة استخدام النتائج الدقيقة</string>
+    <string name="rules_ans_body">Ans هي آخر نتيجة مقبولة، وMem هي الذاكرة، والأسماء من A إلى Z متغيرات تخزّن قيمها بنفسك. الأسماء معاملات دقيقة تُراعى فيها حالة الأحرف، مثل Ans×3 أو Mem+A. الاسم الذي لم تُعيَّن له قيمة لا يساوي صفرًا. يمكنك إضافة النتيجة الحالية إلى الذاكرة أو طرحها منها، بدءًا من 0 إذا كانت الذاكرة فارغة. القيم ذات الأسماء خاصة بالجلسة. يُجرى التحقق بالنسبة إلى القيم الملتقطة، وليس إثباتًا لاشتقاقها السابق.</string>
+    <string name="calc_live_value_preview">معاينة قيمة %1$s الحالية (تُلتقط عند الحساب)</string>
+    <string name="calc_captured_value_preview">معاينة قيمة %1$s الملتقطة</string>
+    <string name="calc_replay_discarded">أُلغيت إعادة الحساب المعلّقة. سيستخدم الحساب القيم الحالية.</string>
     <string name="calc_ans_operand_spoken">Ans، النتيجة السابقة</string>
+
     <!-- Memory and variable action status -->
     <string name="calc_memory_stored">خُزّنت النتيجة في الذاكرة.</string>
     <string name="calc_memory_updated">حُدّثت الذاكرة.</string>
@@ -284,4 +285,25 @@
     <string name="calc_memory_check_incomplete">لم يكتمل التحقق المستقل المطلوب.</string>
     <string name="calc_memory_check_mismatch">تعارضت عمليات التحقق الداخلية.</string>
     <string name="calc_memory_timed_out">انتهت مهلة تحديث الذاكرة.</string>
+
+    <!-- Memory and variable controls -->
+    <string name="calc_memory_recall">أدرج Mem</string>
+    <string name="calc_memory_clear">امسح الذاكرة</string>
+    <string name="calc_memory_store">خزّن النتيجة في الذاكرة</string>
+    <string name="calc_memory_add">أضف النتيجة إلى الذاكرة</string>
+    <string name="calc_memory_subtract">اطرح النتيجة من الذاكرة</string>
+    <string name="calc_mem_unavailable">الذاكرة فارغة.</string>
+    <string name="calc_memory_needs_result">تتطلب إجراءات الذاكرة نتيجة حالية.</string>
+    <string name="calc_memory_status_title">الذاكرة والمتغيرات</string>
+    <string name="calc_memory_action_running">جارٍ تحديث الذاكرة…</string>
+    <string name="calc_memory_action_running_body">تعود النتيجة عند انتهاء التحديث. يمكنك الإلغاء.</string>
+    <string name="calc_result_actions_ended">تغيّرت القيم المخزّنة. احسب مجددًا لتغيير الصيغة أو اشتراط التحقق.</string>
+    <string name="calc_open_variables">المتغيرات من A إلى Z</string>
+    <string name="calc_variable_unavailable">لم تُعيَّن قيمة للمتغير %1$s.</string>
+    <string name="calc_variable_recall">استدعِ</string>
+    <string name="calc_variable_store">خزّن</string>
+    <string name="calc_variable_clear">امسح</string>
+    <string name="calc_variable_recall_named">أدرج %1$s</string>
+    <string name="calc_variable_store_named">خزّن النتيجة في %1$s</string>
+    <string name="calc_variable_clear_named">امسح قيمة %1$s</string>
 </resources>

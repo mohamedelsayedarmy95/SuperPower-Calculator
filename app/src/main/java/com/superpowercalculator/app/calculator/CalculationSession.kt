@@ -247,6 +247,7 @@ enum class ContextualView {
     CHECK_DETAILS,
     FULL_RESULT_READER,
     LIMIT_DETAILS,
+    VARIABLES,
 }
 
 enum class AnnouncementKind {
@@ -670,7 +671,7 @@ class CalculationSessionController(
         if (disposed) return
         val allowed = when (overlay) {
             ContextualView.NONE -> true
-            ContextualView.INPUT_RULES, ContextualView.HISTORY -> true
+            ContextualView.INPUT_RULES, ContextualView.HISTORY, ContextualView.VARIABLES -> true
             ContextualView.CHECK_DETAILS,
             ContextualView.FULL_RESULT_READER,
             -> state.outcome is CalculationOutcome.Exact

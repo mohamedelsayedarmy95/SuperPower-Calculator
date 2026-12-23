@@ -761,6 +761,30 @@ class MemorySessionTest {
         assertNull(h.requests.last().bindings!![BindingSlot.B])
     }
 
+    // Variables view
+
+    @Test
+    fun theVariablesViewStaysOpenForStoresAndClearsAndClosesOnRecall() {
+        val h = Harness()
+        h.controller.onOpenOverlay(ContextualView.VARIABLES)
+        assertEquals(ContextualView.VARIABLES, h.state.activeOverlay)
+        assertNull(h.state.visibleResultContext)
+        h.controller.onCloseOverlay()
+        h.evaluate("3/8")
+        h.controller.onOpenOverlay(ContextualView.VARIABLES)
+        h.controller.onVariableStore(BindingSlot.X, h.context)
+        assertEquals(ContextualView.VARIABLES, h.state.activeOverlay)
+        assertEquals(MemoryStatus.VARIABLE_STORED, h.state.memoryNotice?.status)
+        h.controller.onVariableClear(BindingSlot.X)
+        assertEquals(ContextualView.VARIABLES, h.state.activeOverlay)
+        assertEquals(MemoryStatus.VARIABLE_CLEARED, h.state.memoryNotice?.status)
+        h.controller.onVariableStore(BindingSlot.Y, h.context)
+        h.controller.onVariableRecall(BindingSlot.Y)
+        assertEquals(ContextualView.NONE, h.state.activeOverlay)
+        assertEquals("3/8Y", h.state.draft.text)
+        assertNull(h.state.memoryNotice)
+    }
+
     // History
 
     @Test

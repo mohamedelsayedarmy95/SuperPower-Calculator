@@ -132,6 +132,7 @@ object CalculatorUiText {
         KeypadKey.PLUS -> R.string.key_plus
         KeypadKey.DECIMAL -> R.string.key_decimal
         KeypadKey.ANS -> R.string.calc_insert_ans
+        KeypadKey.MEM -> R.string.calc_memory_recall
         else -> null
     }
 

@@ -13,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.ViewModelProvider
 import com.superpowercalculator.app.calculator.CalculatorRoute
 import com.superpowercalculator.app.calculator.CalculatorViewModel
+import com.superpowercalculator.app.calculator.LiveValueActions
 import com.superpowercalculator.app.calculator.RequestIdentity
 import com.superpowercalculator.app.ui.theme.SuperpowerCalculatorTheme
 
@@ -27,11 +28,21 @@ class MainActivity : ComponentActivity() {
         viewModel = ViewModelProvider(this)[CalculatorViewModel::class.java]
 
         val reducedMotion = isReducedMotionEnabled()
+        val liveValueActions = LiveValueActions(
+            onMemoryStore = viewModel::onMemoryStore,
+            onMemoryAdd = viewModel::onMemoryAdd,
+            onMemorySubtract = viewModel::onMemorySubtract,
+            onMemoryClear = viewModel::onMemoryClear,
+            onVariableRecall = viewModel::onVariableRecall,
+            onVariableStore = viewModel::onVariableStore,
+            onVariableClear = viewModel::onVariableClear,
+        )
         setContent {
             SuperpowerCalculatorTheme(reducedMotion = reducedMotion) {
                 CalculatorRoute(
                     state = viewModel.uiState.value,
                     onKeypadPress = viewModel::onKeypadPress,
+                    liveValueActions = liveValueActions,
                     onUseLiveValues = viewModel::onUseLiveValues,
                     onExternalTextChange = viewModel::onExternalTextChange,
                     onClear = viewModel::onClear,

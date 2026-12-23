@@ -1,6 +1,7 @@
 package com.superpowercalculator.app.calculator
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
@@ -94,6 +95,7 @@ import com.superpowercalculator.designsystem.InstrumentStatusTone
 import com.superpowercalculator.designsystem.InstrumentSurfaceCard
 import com.superpowercalculator.designsystem.InstrumentTextAction
 import com.superpowercalculator.designsystem.InstrumentTheme
+import com.superpowercalculator.math.contracts.BindingSlot
 import com.superpowercalculator.math.contracts.ExactRepresentation
 import com.superpowercalculator.math.contracts.ContractVersions
 import com.superpowercalculator.math.contracts.VerificationScope
@@ -112,17 +114,30 @@ private enum class OverlayOpener {
     CHECK_DETAILS,
     FULL_RESULT_READER,
     LIMIT_DETAILS,
+    VARIABLES,
 }
+
+/** The memory and variable callbacks, grouped because every layout passes them on unchanged. */
+internal class LiveValueActions(
+    val onMemoryStore: (VisibleResultContext) -> Unit,
+    val onMemoryAdd: (VisibleResultContext) -> Unit,
+    val onMemorySubtract: (VisibleResultContext) -> Unit,
+    val onMemoryClear: () -> Unit,
+    val onVariableRecall: (BindingSlot) -> Unit,
+    val onVariableStore: (BindingSlot, VisibleResultContext) -> Unit,
+    val onVariableClear: (BindingSlot) -> Unit,
+)
 
 /**
  * Top-level Instrument calculator route hosting the primary calculator workspace
  * and app-local contextual views (Input rules, Check details, Full result reader,
- * Limit details).
+ * Limit details, Variables).
  */
 @Composable
 internal fun CalculatorRoute(
     state: CalculationUiState,
     onKeypadPress: (KeypadKey) -> Unit,
+    liveValueActions: LiveValueActions,
     onUseLiveValues: () -> Unit,
     onExternalTextChange: (EditorInput) -> Unit,
     onClear: () -> Unit,
@@ -151,6 +166,7 @@ internal fun CalculatorRoute(
     val checkDetailsOpenerFocusRequester = remember { FocusRequester() }
     val readerOpenerFocusRequester = remember { FocusRequester() }
     val limitDetailsOpenerFocusRequester = remember { FocusRequester() }
+    val variablesOpenerFocusRequester = remember { FocusRequester() }
     var lastOpener by remember { mutableStateOf(OverlayOpener.EDITOR) }
     var previousOverlay by remember { mutableStateOf(ContextualView.NONE) }
 
@@ -174,6 +190,7 @@ internal fun CalculatorRoute(
                 } else {
                     editorFocusRequester
                 }
+                OverlayOpener.VARIABLES -> variablesOpenerFocusRequester
                 OverlayOpener.EDITOR -> editorFocusRequester
             }
             runCatching { targetRequester.requestFocus() }
@@ -201,7 +218,9 @@ internal fun CalculatorRoute(
                     checkDetailsOpenerFocusRequester = checkDetailsOpenerFocusRequester,
                     readerOpenerFocusRequester = readerOpenerFocusRequester,
                     limitDetailsOpenerFocusRequester = limitDetailsOpenerFocusRequester,
+                    variablesOpenerFocusRequester = variablesOpenerFocusRequester,
                     onKeypadPress = onKeypadPress,
+                    liveValueActions = liveValueActions,
                     onUseLiveValues = onUseLiveValues,
                     onExternalTextChange = onExternalTextChange,
                     onClear = onClear,
@@ -246,7 +265,8 @@ internal fun CalculatorRoute(
                     if (exact != null) {
                         CheckDetailsView(
                             summary = exact.display.checkSummary,
-                            capturedAns = state.capturedAns,
+                            capturedValues = state.capturedValues,
+                            canRequireCheck = state.recoveryAvailable,
                             onRequireCheck = {
                                 onCloseOverlay()
                                 onRequireCheck()
@@ -283,6 +303,17 @@ internal fun CalculatorRoute(
                         LaunchedEffect(Unit) { onCloseOverlay() }
                     }
                 }
+
+                ContextualView.VARIABLES -> VariablesView(
+                    state = state,
+                    actions = liveValueActions,
+                    onRecall = { slot ->
+                        // An accepted recall edits the expression and closes this view.
+                        lastOpener = OverlayOpener.EDITOR
+                        liveValueActions.onVariableRecall(slot)
+                    },
+                    onBack = onCloseOverlay,
+                )
             }
             LiveStatusAnnouncer(state, Modifier.align(Alignment.BottomEnd))
         }
@@ -355,7 +386,9 @@ private fun CalculatorWorkspace(
     checkDetailsOpenerFocusRequester: FocusRequester,
     readerOpenerFocusRequester: FocusRequester,
     limitDetailsOpenerFocusRequester: FocusRequester,
+    variablesOpenerFocusRequester: FocusRequester,
     onKeypadPress: (KeypadKey) -> Unit,
+    liveValueActions: LiveValueActions,
     onUseLiveValues: () -> Unit,
     onExternalTextChange: (EditorInput) -> Unit,
     onClear: () -> Unit,
@@ -485,7 +518,10 @@ private fun CalculatorWorkspace(
                             KeypadAndActionPane(
                                 state = state,
                                 compactShort = isShortLandscape,
+                                variablesOpenerFocusRequester = variablesOpenerFocusRequester,
                                 onKeypadPress = onKeypadPress,
+                                liveValueActions = liveValueActions,
+                                onOpenOverlay = onOpenOverlay,
                                 onUseLiveValues = onUseLiveValues,
                                 onCalculate = onCalculate,
                                 onCancel = onCancel,
@@ -517,7 +553,10 @@ private fun CalculatorWorkspace(
                     KeypadAndActionPane(
                         state = state,
                         compactShort = usableHeight < 640.dp,
+                        variablesOpenerFocusRequester = variablesOpenerFocusRequester,
                         onKeypadPress = onKeypadPress,
+                        liveValueActions = liveValueActions,
+                        onOpenOverlay = onOpenOverlay,
                         onUseLiveValues = onUseLiveValues,
                         onCalculate = onCalculate,
                         onCancel = onCancel,
@@ -617,23 +656,8 @@ private fun ReadoutPane(
         onCalculate = onCalculate,
     )
 
-    state.editorNotice?.let { notice ->
-        val body = when (notice.reason) {
-            EditRejectionReason.EXCEEDS_INPUT_LIMIT ->
-                pluralStringResource(
-                    R.plurals.calc_editor_limit_length,
-                    ExpressionEdit.MAX_INPUT_UTF16_UNITS,
-                    ExpressionEdit.MAX_INPUT_UTF16_UNITS,
-                )
-            EditRejectionReason.DISALLOWED_CONTROL_OR_BIDI ->
-                stringResource(R.string.calc_editor_limit_bidi)
-        }
-        InstrumentStatusCard(
-            tone = InstrumentStatusTone.Warning,
-            title = stringResource(R.string.calc_editor_limit_title),
-            body = body,
-        )
-    }
+    state.editorNotice?.let { EditorNoticeCard(it) }
+    state.memoryNotice?.let { MemoryNoticeCard(it) }
 
     when (val outcome = state.outcome) {
         CalculationOutcome.Empty,
@@ -643,14 +667,23 @@ private fun ReadoutPane(
         is CalculationOutcome.Running -> {
             InstrumentStatusCard(
                 tone = InstrumentStatusTone.Info,
-                title = stringResource(R.string.calc_calculating),
-                body = stringResource(R.string.calc_calculating_body),
+                title = stringResource(
+                    if (state.isMemoryActionRunning) R.string.calc_memory_action_running else R.string.calc_calculating,
+                ),
+                body = stringResource(
+                    if (state.isMemoryActionRunning) {
+                        R.string.calc_memory_action_running_body
+                    } else {
+                        R.string.calc_calculating_body
+                    },
+                ),
             )
         }
 
         is CalculationOutcome.Exact -> {
             ExactResultSection(
                 accepted = outcome.result,
+                recoveryAvailable = state.recoveryAvailable,
                 clipboardFeedback = state.clipboardFeedback,
                 isMediumOrUp = isMediumOrUp,
                 stackActions = stackActions,
@@ -667,6 +700,7 @@ private fun ReadoutPane(
         is CalculationOutcome.Failure -> {
             FailureSection(
                 failure = outcome.failure,
+                recoveryAvailable = state.recoveryAvailable,
                 stackActions = stackActions,
                 limitDetailsOpenerFocusRequester = limitDetailsOpenerFocusRequester,
                 onShowFraction = { onRequestRepresentation(ExactRepresentation.FRACTION) },
@@ -682,12 +716,7 @@ private fun ReadoutPane(
                 tone = InstrumentStatusTone.Info,
                 title = stringResource(R.string.calc_cancelled_title),
                 body = stringResource(R.string.calc_cancelled_body),
-                actions = {
-                    InstrumentTextAction(
-                        label = stringResource(R.string.calc_try_again),
-                        onClick = onRetry,
-                    )
-                },
+                actions = retryAction(state.recoveryAvailable, onRetry),
             )
         }
 
@@ -696,15 +725,62 @@ private fun ReadoutPane(
                 tone = InstrumentStatusTone.Warning,
                 title = stringResource(R.string.calc_busy_title),
                 body = stringResource(R.string.calc_busy_body),
-                actions = {
-                    InstrumentTextAction(
-                        label = stringResource(R.string.calc_try_again),
-                        onClick = onRetry,
-                    )
-                },
+                actions = retryAction(state.recoveryAvailable, onRetry),
             )
         }
     }
+}
+
+/** Retry repeats the original request, so it is offered only while that request may still run. */
+private fun retryAction(available: Boolean, onRetry: () -> Unit): (@Composable () -> Unit)? =
+    if (!available) {
+        null
+    } else {
+        {
+            InstrumentTextAction(
+                label = stringResource(R.string.calc_try_again),
+                onClick = onRetry,
+            )
+        }
+    }
+
+@Composable
+private fun EditorNoticeCard(notice: EditorNotice) {
+    val body = when (notice.reason) {
+        EditRejectionReason.EXCEEDS_INPUT_LIMIT ->
+            pluralStringResource(
+                R.plurals.calc_editor_limit_length,
+                ExpressionEdit.MAX_INPUT_UTF16_UNITS,
+                ExpressionEdit.MAX_INPUT_UTF16_UNITS,
+            )
+        EditRejectionReason.DISALLOWED_CONTROL_OR_BIDI ->
+            stringResource(R.string.calc_editor_limit_bidi)
+    }
+    InstrumentStatusCard(
+        tone = InstrumentStatusTone.Warning,
+        title = stringResource(R.string.calc_editor_limit_title),
+        body = body,
+    )
+}
+
+/** Informational, never the positive tone, so a stored value cannot look like a passed check. */
+@Composable
+private fun MemoryNoticeCard(notice: MemoryNotice) {
+    InstrumentStatusCard(
+        tone = when (notice.status) {
+            MemoryStatus.MEMORY_STORED,
+            MemoryStatus.MEMORY_UPDATED,
+            MemoryStatus.MEMORY_CLEARED,
+            MemoryStatus.VARIABLE_STORED,
+            MemoryStatus.VARIABLE_CLEARED,
+            MemoryStatus.CANCELLED,
+            -> InstrumentStatusTone.Info
+            MemoryStatus.BUSY -> InstrumentStatusTone.Warning
+            MemoryStatus.FAILED -> InstrumentStatusTone.Error
+        },
+        title = stringResource(R.string.calc_memory_status_title),
+        body = memoryNoticeText(notice),
+    )
 }
 
 @Composable
@@ -1017,6 +1093,7 @@ private fun Modifier.sizeZero(): Modifier = this.width(0.dp).height(0.dp)
 @Composable
 private fun ExactResultSection(
     accepted: AcceptedExactResult,
+    recoveryAvailable: Boolean,
     clipboardFeedback: ClipboardFeedback?,
     isMediumOrUp: Boolean,
     stackActions: Boolean,
@@ -1039,6 +1116,8 @@ private fun ExactResultSection(
         else -> typography.exactResultCompact
     }
     val checkSummary = display.checkSummary
+    val canRequireCheck = recoveryAvailable && !checkSummary.isChecked
+    val canSwitchRepresentation = recoveryAvailable && display.canSwitchRepresentation
 
     InstrumentResultWell {
         Text(
@@ -1109,7 +1188,7 @@ private fun ExactResultSection(
                             onDarkWell = true,
                             modifier = Modifier.focusRequester(checkDetailsOpenerFocusRequester),
                         )
-                        if (!checkSummary.isChecked) {
+                        if (canRequireCheck) {
                             InstrumentTextAction(
                                 label = stringResource(R.string.calc_require_check),
                                 onClick = onRequireCheck,
@@ -1129,7 +1208,7 @@ private fun ExactResultSection(
                             onDarkWell = true,
                             modifier = Modifier.focusRequester(checkDetailsOpenerFocusRequester),
                         )
-                        if (!checkSummary.isChecked) {
+                        if (canRequireCheck) {
                             InstrumentTextAction(
                                 label = stringResource(R.string.calc_require_check),
                                 onClick = onRequireCheck,
@@ -1155,7 +1234,7 @@ private fun ExactResultSection(
 
                 if (stackActions) {
                     Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4)) {
-                        if (display.canSwitchRepresentation) {
+                        if (canSwitchRepresentation) {
                             InstrumentTextAction(
                                 label = formatLabel,
                                 onClick = { onRequestRepresentation(display.oppositeRepresentation) },
@@ -1183,7 +1262,7 @@ private fun ExactResultSection(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(InstrumentMetrics.space8)) {
-                            if (display.canSwitchRepresentation) {
+                            if (canSwitchRepresentation) {
                                 InstrumentTextAction(
                                     label = formatLabel,
                                     onClick = { onRequestRepresentation(display.oppositeRepresentation) },
@@ -1205,6 +1284,15 @@ private fun ExactResultSection(
                             onDarkWell = true,
                         )
                     }
+                }
+
+                if (!recoveryAvailable && (!checkSummary.isChecked || display.canSwitchRepresentation)) {
+                    Spacer(modifier = Modifier.height(InstrumentMetrics.space4))
+                    Text(
+                        text = stringResource(R.string.calc_result_actions_ended),
+                        style = typography.helper,
+                        color = colors.wellMuted,
+                    )
                 }
 
                 clipboardFeedback?.let { feedback ->
@@ -1304,6 +1392,7 @@ private fun InlineExactValue(
 @Composable
 private fun FailureSection(
     failure: AcceptedFailure,
+    recoveryAvailable: Boolean,
     stackActions: Boolean,
     limitDetailsOpenerFocusRequester: FocusRequester,
     onShowFraction: () -> Unit,
@@ -1327,18 +1416,22 @@ private fun FailureSection(
         stringResource(R.string.calc_diagnostic_position, span.line, span.column)
     }
     val fullBody = if (positionNote != null) "$message\n$positionNote" else message
+    // Reading the limit details needs no new request; every other action does.
+    val recoveryActions = failure.recoveryActions.filter {
+        recoveryAvailable || it == RecoveryAction.ViewLimitDetails
+    }
 
     InstrumentStatusCard(
         tone = tone,
         title = title,
         body = fullBody,
-        actions = if (failure.recoveryActions.isEmpty()) {
+        actions = if (recoveryActions.isEmpty()) {
             null
         } else {
             {
                 if (stackActions) {
                     Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4)) {
-                        for (action in failure.recoveryActions) {
+                        for (action in recoveryActions) {
                             RecoveryActionButton(
                                 action = action,
                                 limitDetailsOpenerFocusRequester = limitDetailsOpenerFocusRequester,
@@ -1355,7 +1448,7 @@ private fun FailureSection(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(InstrumentMetrics.space8),
                     ) {
-                        for (action in failure.recoveryActions) {
+                        for (action in recoveryActions) {
                             RecoveryActionButton(
                                 action = action,
                                 limitDetailsOpenerFocusRequester = limitDetailsOpenerFocusRequester,
@@ -1412,7 +1505,10 @@ private fun RecoveryActionButton(
 private fun KeypadAndActionPane(
     state: CalculationUiState,
     compactShort: Boolean,
+    variablesOpenerFocusRequester: FocusRequester,
     onKeypadPress: (KeypadKey) -> Unit,
+    liveValueActions: LiveValueActions,
+    onOpenOverlay: (ContextualView, OverlayOpener) -> Unit,
     onUseLiveValues: () -> Unit,
     onCalculate: () -> Unit,
     onCancel: () -> Unit,
@@ -1469,7 +1565,7 @@ private fun KeypadAndActionPane(
             }
         }
 
-        // Ans is deliberately outside the fixed mathematical keypad grid.
+        // Ans, memory and variables are deliberately outside the fixed mathematical keypad grid.
         Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4)) {
             InstrumentTextAction(
                 label = stringResource(R.string.calc_insert_ans),
@@ -1484,7 +1580,13 @@ private fun KeypadAndActionPane(
             if (state.boundDraft) {
                 Text(stringResource(R.string.calc_bound_session_only),
                     style = InstrumentTheme.typography.diagnosticProse, color = InstrumentTheme.colors.secondary)
-                state.capturedAns?.let { CapturedAnsDisclosure(it, state.ansIsCaptured, previewOnly = true) }
+                // Until a result establishes which names it used, only Ans is previewed here.
+                val disclosed = state.capturedValues.ifEmpty {
+                    listOfNotNull(state.capturedAns?.let { CapturedValue(it.binding, it.displayText) })
+                }
+                for (value in disclosed) {
+                    CapturedValueDisclosure(value, state.ansIsCaptured, previewOnly = true)
+                }
             }
             if (state.replayDiscarded) {
                 Text(
@@ -1506,6 +1608,16 @@ private fun KeypadAndActionPane(
                 )
             }
         }
+        MemoryControls(
+            state = state,
+            actions = liveValueActions,
+            onRecall = { onKeypadPress(KeypadKey.MEM) },
+        )
+        InstrumentTextAction(
+            label = stringResource(R.string.calc_open_variables),
+            onClick = { onOpenOverlay(ContextualView.VARIABLES, OverlayOpener.VARIABLES) },
+            modifier = Modifier.focusRequester(variablesOpenerFocusRequester),
+        )
         if (state.isRunning) {
             InstrumentPrimaryActionButton(
                 label = stringResource(R.string.calc_cancel),
@@ -1518,6 +1630,68 @@ private fun KeypadAndActionPane(
                 onClick = onCalculate,
                 enabled = state.canCalculate,
             )
+        }
+    }
+}
+
+private class MemoryKey(
+    val glyph: String,
+    @StringRes val description: Int,
+    val enabled: Boolean,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun MemoryControls(
+    state: CalculationUiState,
+    actions: LiveValueActions,
+    onRecall: () -> Unit,
+) {
+    val memory = state.liveValue(BindingSlot.MEM)
+    // Each action carries the context it was drawn with, so a late tap cannot reach a newer result.
+    val context = state.visibleResultContext
+    val keys = listOf(
+        MemoryKey("MR", R.string.calc_memory_recall, memory != null && !state.isRunning, onRecall),
+        MemoryKey("MC", R.string.calc_memory_clear, memory != null, actions.onMemoryClear),
+        MemoryKey("MS", R.string.calc_memory_store, context != null) { context?.let(actions.onMemoryStore) },
+        MemoryKey("M+", R.string.calc_memory_add, context != null) { context?.let(actions.onMemoryAdd) },
+        MemoryKey("M−", R.string.calc_memory_subtract, context != null) { context?.let(actions.onMemorySubtract) },
+    )
+    val keysPerRow = if (LocalDensity.current.fontScale >= 1.5f) 1 else 3
+
+    Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4)) {
+        for (row in keys.chunked(keysPerRow)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4),
+            ) {
+                for (key in row) {
+                    InstrumentTextAction(
+                        label = CalculatorUiText.isolateLtrForDisplay(key.glyph),
+                        onClick = key.onClick,
+                        modifier = Modifier.weight(1f),
+                        enabled = key.enabled,
+                        contentDescription = stringResource(key.description),
+                    )
+                }
+            }
+        }
+        if (context == null && !state.isRunning) {
+            Text(
+                stringResource(R.string.calc_memory_needs_result),
+                style = InstrumentTheme.typography.helper,
+                color = InstrumentTheme.colors.secondary,
+            )
+        }
+        // An empty memory is stated in words; a stored zero shows its value.
+        if (memory == null) {
+            Text(
+                stringResource(R.string.calc_mem_unavailable),
+                style = InstrumentTheme.typography.helper,
+                color = InstrumentTheme.colors.secondary,
+            )
+        } else {
+            CapturedValueDisclosure(memory, isCaptured = false, previewOnly = true)
         }
     }
 }
@@ -1796,7 +1970,9 @@ private fun SessionHistoryView(
                                     color = colors.ink,
                                 )
                             }
-                            entry.capturedAns?.let { CapturedAnsDisclosure(it, previewOnly = true) }
+                            for (value in entry.capturedValues) {
+                                CapturedValueDisclosure(value, previewOnly = true)
+                            }
                             InstrumentTextAction(
                                 label = stringResource(R.string.calc_history_replay),
                                 onClick = { onRecall(entry.id) },
@@ -1951,19 +2127,20 @@ private fun RuleSectionCard(heading: String, body: String) {
 }
 
 @Composable
-private fun CapturedAnsDisclosure(
-    capture: CapturedAns,
+private fun CapturedValueDisclosure(
+    capture: CapturedValue,
     isCaptured: Boolean = true,
     previewOnly: Boolean = false,
 ) {
     val text = if (previewOnly) historyPreview(capture.displayText) else capture.displayText
     Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4)) {
         val label = when {
-            !isCaptured -> R.string.calc_live_ans_preview
-            text != capture.displayText -> R.string.calc_captured_ans_preview
-            else -> R.string.calc_captured_ans
+            !isCaptured -> R.string.calc_live_value_preview
+            text != capture.displayText -> R.string.calc_captured_value_preview
+            else -> R.string.calc_captured_value
         }
-        Text(stringResource(label), style = InstrumentTheme.typography.sectionLabel,
+        val name = CalculatorUiText.isolateLtrForDisplay(capture.slot.spelling)
+        Text(stringResource(label, name), style = InstrumentTheme.typography.sectionLabel,
             color = InstrumentTheme.colors.secondary)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Text(text, style = InstrumentTheme.typography.longResultReader,
@@ -1982,10 +2159,125 @@ private fun CapturedAnsDisclosure(
     }
 }
 
+private val VARIABLE_SLOTS: List<BindingSlot> =
+    BindingSlot.entries.filter { it != BindingSlot.ANS && it != BindingSlot.MEM }
+
+/** Live state of A to Z. It always shows the current bank, never a captured calculation. */
+@Composable
+private fun VariablesView(
+    state: CalculationUiState,
+    actions: LiveValueActions,
+    onRecall: (BindingSlot) -> Unit,
+    onBack: () -> Unit,
+) {
+    val colors = InstrumentTheme.colors
+    val typography = InstrumentTheme.typography
+    val context = state.visibleResultContext
+    ContextualScreenScaffold(
+        title = stringResource(R.string.calc_open_variables),
+        onBack = onBack,
+    ) {
+        // Kept above the list so the outcome of an action stays visible while scrolled.
+        state.editorNotice?.let { EditorNoticeCard(it) }
+        state.memoryNotice?.let { MemoryNoticeCard(it) }
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.blockGap),
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4)) {
+                    Text(
+                        stringResource(R.string.calc_bound_session_only),
+                        style = typography.diagnosticProse,
+                        color = colors.secondary,
+                    )
+                    if (context == null && !state.isRunning) {
+                        Text(
+                            stringResource(R.string.calc_memory_needs_result),
+                            style = typography.helper,
+                            color = colors.secondary,
+                        )
+                    }
+                }
+            }
+            items(VARIABLE_SLOTS, key = { it.spelling }) { slot ->
+                VariableCard(
+                    slot = slot,
+                    value = state.liveValue(slot),
+                    canRecall = !state.isRunning,
+                    canStore = context != null,
+                    onRecall = { onRecall(slot) },
+                    onStore = { context?.let { actions.onVariableStore(slot, it) } },
+                    onClear = { actions.onVariableClear(slot) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VariableCard(
+    slot: BindingSlot,
+    value: CapturedValue?,
+    canRecall: Boolean,
+    canStore: Boolean,
+    onRecall: () -> Unit,
+    onStore: () -> Unit,
+    onClear: () -> Unit,
+) {
+    val name = CalculatorUiText.isolateLtrForDisplay(slot.spelling)
+    val stackActions = LocalDensity.current.fontScale >= 1.5f
+    InstrumentSurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(InstrumentMetrics.space12),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space8),
+        ) {
+            if (value == null) {
+                Text(
+                    stringResource(R.string.calc_variable_unavailable, name),
+                    style = InstrumentTheme.typography.sectionLabel,
+                    color = InstrumentTheme.colors.secondary,
+                )
+            } else {
+                CapturedValueDisclosure(value, isCaptured = false, previewOnly = true)
+            }
+            val buttons: @Composable () -> Unit = {
+                InstrumentTextAction(
+                    label = stringResource(R.string.calc_variable_recall),
+                    onClick = onRecall,
+                    enabled = value != null && canRecall,
+                    contentDescription = stringResource(R.string.calc_variable_recall_named, name),
+                )
+                InstrumentTextAction(
+                    label = stringResource(R.string.calc_variable_store),
+                    onClick = onStore,
+                    enabled = canStore,
+                    contentDescription = stringResource(R.string.calc_variable_store_named, name),
+                )
+                InstrumentTextAction(
+                    label = stringResource(R.string.calc_variable_clear),
+                    onClick = onClear,
+                    enabled = value != null,
+                    contentDescription = stringResource(R.string.calc_variable_clear_named, name),
+                )
+            }
+            if (stackActions) {
+                Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4)) { buttons() }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4)) { buttons() }
+            }
+        }
+    }
+}
+
 @Composable
 private fun CheckDetailsView(
     summary: CheckSummary,
-    capturedAns: CapturedAns?,
+    capturedValues: List<CapturedValue>,
+    canRequireCheck: Boolean,
     onRequireCheck: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -2017,7 +2309,7 @@ private fun CheckDetailsView(
                     summary.isChecked -> stringResource(R.string.check_details_limitation_checked)
                     else -> stringResource(R.string.check_details_limitation_unchecked)
                 },
-                actions = if (!summary.isChecked) {
+                actions = if (canRequireCheck && !summary.isChecked) {
                     {
                         InstrumentTextAction(
                             label = stringResource(R.string.calc_require_check),
@@ -2051,7 +2343,7 @@ private fun CheckDetailsView(
                 },
             )
             if (summary.versions == ContractVersions.BOUND) {
-                capturedAns?.let { CapturedAnsDisclosure(it) }
+                for (value in capturedValues) CapturedValueDisclosure(value)
             }
             DetailRowCard(
                 label = stringResource(R.string.check_details_versions_label),

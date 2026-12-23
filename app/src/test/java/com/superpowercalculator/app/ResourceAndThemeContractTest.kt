@@ -3,8 +3,10 @@ package com.superpowercalculator.app
 import com.superpowercalculator.app.ManifestContractTest.Companion.ANDROID_NAMESPACE
 import com.superpowercalculator.app.ManifestContractTest.Companion.parseXml
 import com.superpowercalculator.app.ui.theme.FoundationPalette
+import com.superpowercalculator.app.calculator.AnnouncementKind
 import com.superpowercalculator.app.calculator.CalculatorUiText
 import com.superpowercalculator.app.calculator.ExactEngineAdapter
+import com.superpowercalculator.app.calculator.MemoryStatus
 import com.superpowercalculator.app.calculator.MessageKey
 import com.superpowercalculator.math.contracts.DiagnosticCode
 import com.superpowercalculator.designsystem.InstrumentPalette
@@ -128,6 +130,122 @@ class ResourceAndThemeContractTest {
             assertEquals("EN ${entry.resourceName}", entry.english, english[entry.resourceName])
             assertEquals("AR ${entry.resourceName}", entry.arabic, arabic[entry.resourceName])
         }
+    }
+
+    @Test
+    fun everyMemoryStatusHasItsOwnAnnouncementAndApprovedText() {
+        data class Expected(
+            val status: MemoryStatus,
+            val announcement: AnnouncementKind,
+            val resourceId: Int,
+            val resourceName: String,
+            val english: String,
+            val arabic: String,
+        )
+
+        val expected = listOf(
+            Expected(
+                MemoryStatus.MEMORY_STORED, AnnouncementKind.MEMORY_STORED,
+                R.string.calc_memory_stored, "calc_memory_stored",
+                "Result stored in memory.", "خُزّنت النتيجة في الذاكرة.",
+            ),
+            Expected(
+                MemoryStatus.MEMORY_UPDATED, AnnouncementKind.MEMORY_UPDATED,
+                R.string.calc_memory_updated, "calc_memory_updated",
+                "Memory updated.", "حُدّثت الذاكرة.",
+            ),
+            Expected(
+                MemoryStatus.MEMORY_CLEARED, AnnouncementKind.MEMORY_CLEARED,
+                R.string.calc_memory_cleared, "calc_memory_cleared",
+                "Memory cleared.", "مُسحت الذاكرة.",
+            ),
+            Expected(
+                MemoryStatus.VARIABLE_STORED, AnnouncementKind.VARIABLE_STORED,
+                R.string.calc_variable_stored, "calc_variable_stored",
+                "Result stored in %1\$s.", "خُزّنت النتيجة في %1\$s.",
+            ),
+            Expected(
+                MemoryStatus.VARIABLE_CLEARED, AnnouncementKind.VARIABLE_CLEARED,
+                R.string.calc_variable_cleared, "calc_variable_cleared",
+                "%1\$s cleared.", "مُسحت قيمة %1\$s.",
+            ),
+            Expected(
+                MemoryStatus.FAILED, AnnouncementKind.MEMORY_FAILED,
+                R.string.calc_memory_failed, "calc_memory_failed",
+                "%1\$s was not changed.", "لم تتغير قيمة %1\$s.",
+            ),
+            Expected(
+                MemoryStatus.CANCELLED, AnnouncementKind.CANCELLED,
+                R.string.calc_memory_action_cancelled, "calc_memory_action_cancelled",
+                "Memory update cancelled. Memory and the result are unchanged.",
+                "أُلغي تحديث الذاكرة. لم تتغير الذاكرة ولا النتيجة.",
+            ),
+            Expected(
+                MemoryStatus.BUSY, AnnouncementKind.BUSY,
+                R.string.calc_memory_action_busy, "calc_memory_action_busy",
+                "Calculator is busy. Memory was not changed. Try again shortly.",
+                "الحاسبة مشغولة. لم تتغير الذاكرة. حاول مجددًا بعد قليل.",
+            ),
+        )
+        assertEquals(MemoryStatus.entries, expected.map { it.status })
+        val english = parseStringResources("src/main/res/values/strings.xml")
+        val arabic = parseStringResources("src/main/res/values-ar/strings.xml")
+        for (entry in expected) {
+            assertEquals(entry.status.name, entry.announcement, entry.status.announcement)
+            assertEquals(entry.status.name, entry.resourceId, CalculatorUiText.memoryStatusRes(entry.status))
+            assertEquals("EN ${entry.resourceName}", entry.english, english[entry.resourceName])
+            assertEquals("AR ${entry.resourceName}", entry.arabic, arabic[entry.resourceName])
+        }
+    }
+
+    @Test
+    fun memoryFailureReasonsNeverBlameTheExpressionOrDenyTheVisibleResult() {
+        val replaced = mapOf(
+            MessageKey.VERIFY_REQUIRED_INCOMPLETE to R.string.calc_memory_check_incomplete,
+            MessageKey.VERIFY_MISMATCH to R.string.calc_memory_check_mismatch,
+            MessageKey.LIMIT_DEADLINE to R.string.calc_memory_timed_out,
+        )
+        for (key in MessageKey.entries) {
+            assertEquals(key.name, replaced[key] ?: CalculatorUiText.messageRes(key), CalculatorUiText.memoryFailureRes(key))
+        }
+        val english = parseStringResources("src/main/res/values/strings.xml")
+        val arabic = parseStringResources("src/main/res/values-ar/strings.xml")
+        assertEquals("The required independent check could not finish.", english["calc_memory_check_incomplete"])
+        assertEquals("لم يكتمل التحقق المستقل المطلوب.", arabic["calc_memory_check_incomplete"])
+        assertEquals("Internal checks disagreed.", english["calc_memory_check_mismatch"])
+        assertEquals("تعارضت عمليات التحقق الداخلية.", arabic["calc_memory_check_mismatch"])
+        assertEquals("The update timed out.", english["calc_memory_timed_out"])
+        assertEquals("انتهت مهلة تحديث الذاكرة.", arabic["calc_memory_timed_out"])
+    }
+
+    @Test
+    fun memoryAndVariableCopyStatesAvailabilityAndSessionScopeTruthfully() {
+        val english = parseStringResources("src/main/res/values/strings.xml")
+        val arabic = parseStringResources("src/main/res/values-ar/strings.xml")
+        assertEquals("Memory is empty.", english["calc_mem_unavailable"])
+        assertEquals("الذاكرة فارغة.", arabic["calc_mem_unavailable"])
+        assertEquals("%1\$s has not been set.", english["calc_variable_unavailable"])
+        assertEquals("لم تُعيَّن قيمة للمتغير %1\$s.", arabic["calc_variable_unavailable"])
+        assertEquals("Memory actions need a current result.", english["calc_memory_needs_result"])
+        assertEquals("تتطلب إجراءات الذاكرة نتيجة حالية.", arabic["calc_memory_needs_result"])
+        assertEquals("Updating memory…", english["calc_memory_action_running"])
+        assertEquals("جارٍ تحديث الذاكرة…", arabic["calc_memory_action_running"])
+        assertEquals("Variables A to Z", english["calc_open_variables"])
+        assertEquals("المتغيرات من A إلى Z", arabic["calc_open_variables"])
+        assertEquals(
+            "Memory, variables and calculations that use named values stay in this session only; " +
+                "they are not saved to disk.",
+            english["calc_bound_session_only"],
+        )
+        assertEquals(
+            "تبقى الذاكرة والمتغيرات والحسابات التي تستخدم القيم ذات الأسماء في هذه الجلسة فقط ولا تُحفظ على القرص.",
+            arabic["calc_bound_session_only"],
+        )
+        // The earlier rules text said that memory and variables did not exist yet.
+        assertFalse("not available yet" in requireNotNull(english["rules_ans_body"]))
+        assertFalse("غير متاحة بعد" in requireNotNull(arabic["rules_ans_body"]))
+        assertTrue("A name that has not been set is not zero." in requireNotNull(english["rules_ans_body"]))
+        assertTrue("الاسم الذي لم تُعيَّن له قيمة لا يساوي صفرًا." in requireNotNull(arabic["rules_ans_body"]))
     }
 
     @Test
