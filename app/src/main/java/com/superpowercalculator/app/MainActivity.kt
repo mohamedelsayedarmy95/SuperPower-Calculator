@@ -12,8 +12,17 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.ViewModelProvider
 import com.superpowercalculator.app.branding.BrandIntroOverlay
 import com.superpowercalculator.app.branding.IntroHostCoordinator
@@ -47,48 +56,142 @@ class MainActivity : ComponentActivity() {
         introSnapshot.value = coordinator.initialSnapshot
 
         val liveValueActions = LiveValueActions(
-            onMemoryStore = viewModel::onMemoryStore,
-            onMemoryAdd = viewModel::onMemoryAdd,
-            onMemorySubtract = viewModel::onMemorySubtract,
-            onMemoryClear = viewModel::onMemoryClear,
-            onVariableRecall = viewModel::onVariableRecall,
-            onVariableStore = viewModel::onVariableStore,
-            onVariableClear = viewModel::onVariableClear,
+            onMemoryStore = { visible ->
+                coordinator.dispatchCalculatorAction { viewModel.onMemoryStore(visible) }
+            },
+            onMemoryAdd = { visible ->
+                coordinator.dispatchCalculatorAction { viewModel.onMemoryAdd(visible) }
+            },
+            onMemorySubtract = { visible ->
+                coordinator.dispatchCalculatorAction { viewModel.onMemorySubtract(visible) }
+            },
+            onMemoryClear = {
+                coordinator.dispatchCalculatorAction { viewModel.onMemoryClear() }
+            },
+            onVariableRecall = { slot ->
+                coordinator.dispatchCalculatorAction { viewModel.onVariableRecall(slot) }
+            },
+            onVariableStore = { slot, visible ->
+                coordinator.dispatchCalculatorAction { viewModel.onVariableStore(slot, visible) }
+            },
+            onVariableClear = { slot ->
+                coordinator.dispatchCalculatorAction { viewModel.onVariableClear(slot) }
+            },
         )
         setContent {
             SuperpowerCalculatorTheme(reducedMotion = reducedMotion) {
+                val activeIntroSnapshot = introSnapshot.value
+                val blocksCalculatorInteraction = activeIntroSnapshot.blocksCalculatorInteraction
+                val focusManager = LocalFocusManager.current
+                var wasObstructed by remember { mutableStateOf(blocksCalculatorInteraction) }
+                LaunchedEffect(blocksCalculatorInteraction) {
+                    if (wasObstructed && !blocksCalculatorInteraction) {
+                        // Release intro focus cleanly without focusing the text field or opening IME.
+                        focusManager.clearFocus(force = true)
+                    }
+                    wasObstructed = blocksCalculatorInteraction
+                }
+
+                val calculatorIsolationModifier = if (blocksCalculatorInteraction) {
+                    Modifier
+                        .fillMaxSize()
+                        .clearAndSetSemantics {}
+                        .onPreviewKeyEvent { true }
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { change -> change.consume() }
+                                }
+                            }
+                        }
+                } else {
+                    Modifier.fillMaxSize()
+                }
+
                 Box(modifier = Modifier.fillMaxSize()) {
-                    CalculatorRoute(
-                        state = viewModel.uiState.value,
-                        onKeypadPress = viewModel::onKeypadPress,
-                        liveValueActions = liveValueActions,
-                        onUseLiveValues = viewModel::onUseLiveValues,
-                        onExternalTextChange = viewModel::onExternalTextChange,
-                        onClear = viewModel::onClear,
-                        onUndo = viewModel::onUndo,
-                        onRedo = viewModel::onRedo,
-                        onRecallHistory = viewModel::onRecallHistory,
-                        onClearHistory = viewModel::onClearHistory,
-                        historyPersistence = viewModel.historyPersistence.value,
-                        onHistoryPersistenceAction = viewModel::onHistoryPersistenceAction,
-                        onRecallSavedHistory = viewModel::onRecallSavedHistory,
-                        onCalculate = viewModel::onCalculate,
-                        onCancel = viewModel::onCancel,
-                        onRequestRepresentation = viewModel::onRequestRepresentation,
-                        onRequireCheck = viewModel::onRequireCheck,
-                        onCalculateWithOptionalCheck = viewModel::onCalculateWithOptionalCheck,
-                        onRetry = viewModel::onRetry,
-                        onCopyResult = ::copyCanonicalResult,
-                        onOpenOverlay = viewModel::onOpenOverlay,
-                        onCloseOverlay = viewModel::onCloseOverlay,
-                    )
+                    Box(modifier = calculatorIsolationModifier) {
+                        CalculatorRoute(
+                            state = viewModel.uiState.value,
+                            onKeypadPress = { key ->
+                                coordinator.dispatchCalculatorAction { viewModel.onKeypadPress(key) }
+                            },
+                            liveValueActions = liveValueActions,
+                            onUseLiveValues = {
+                                coordinator.dispatchCalculatorAction { viewModel.onUseLiveValues() }
+                            },
+                            onExternalTextChange = { input ->
+                                coordinator.dispatchCalculatorAction {
+                                    viewModel.onExternalTextChange(input)
+                                }
+                            },
+                            onClear = {
+                                coordinator.dispatchCalculatorAction { viewModel.onClear() }
+                            },
+                            onUndo = {
+                                coordinator.dispatchCalculatorAction { viewModel.onUndo() }
+                            },
+                            onRedo = {
+                                coordinator.dispatchCalculatorAction { viewModel.onRedo() }
+                            },
+                            onRecallHistory = { entryId ->
+                                coordinator.dispatchCalculatorAction { viewModel.onRecallHistory(entryId) }
+                            },
+                            onClearHistory = {
+                                coordinator.dispatchCalculatorAction { viewModel.onClearHistory() }
+                            },
+                            historyPersistence = viewModel.historyPersistence.value,
+                            onHistoryPersistenceAction = { action, expected ->
+                                coordinator.dispatchCalculatorAction {
+                                    viewModel.onHistoryPersistenceAction(action, expected)
+                                }
+                            },
+                            onRecallSavedHistory = { id, expected ->
+                                coordinator.dispatchCalculatorActionOrDefault(defaultValue = false) {
+                                    viewModel.onRecallSavedHistory(id, expected)
+                                }
+                            },
+                            onCalculate = {
+                                coordinator.dispatchCalculatorAction { viewModel.onCalculate() }
+                            },
+                            onCancel = {
+                                coordinator.dispatchCalculatorAction { viewModel.onCancel() }
+                            },
+                            onRequestRepresentation = { representation ->
+                                coordinator.dispatchCalculatorAction {
+                                    viewModel.onRequestRepresentation(representation)
+                                }
+                            },
+                            onRequireCheck = {
+                                coordinator.dispatchCalculatorAction { viewModel.onRequireCheck() }
+                            },
+                            onCalculateWithOptionalCheck = {
+                                coordinator.dispatchCalculatorAction {
+                                    viewModel.onCalculateWithOptionalCheck()
+                                }
+                            },
+                            onRetry = {
+                                coordinator.dispatchCalculatorAction { viewModel.onRetry() }
+                            },
+                            onCopyResult = { identity ->
+                                coordinator.dispatchCalculatorAction { copyCanonicalResult(identity) }
+                            },
+                            onOpenOverlay = { overlay ->
+                                coordinator.dispatchCalculatorAction { viewModel.onOpenOverlay(overlay) }
+                            },
+                            onCloseOverlay = {
+                                coordinator.dispatchCalculatorAction { viewModel.onCloseOverlay() }
+                            },
+                        )
+                    }
                     BrandIntroOverlay(
-                        snapshot = introSnapshot.value,
+                        snapshot = activeIntroSnapshot,
                         reducedMotion = motionPreference.introReducedMotion,
                         onAttachTextureView = coordinator::bindTextureView,
                         onSkip = coordinator::onUserSkip,
                         onBack = coordinator::onBackPressed,
                         onConfigurationChanged = coordinator::onConfigurationChanged,
+                        onHandoffCompleted = coordinator::onHandoffCompleted,
                     )
                 }
             }

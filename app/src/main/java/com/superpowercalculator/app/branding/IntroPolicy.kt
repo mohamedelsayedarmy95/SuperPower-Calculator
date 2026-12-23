@@ -5,11 +5,29 @@ import java.util.concurrent.atomic.AtomicBoolean
 const val INTRO_PREPARATION_TIMEOUT_MS: Long = 350L
 const val INTRO_MAX_OVERLAY_LIFETIME_MS: Long = 4_000L
 const val INTRO_HANDOFF_FADE_MS: Int = 180
+const val INTRO_MIN_JUSTIFIED_HANDOFF_MS: Long = 16L
 const val BRAND_SURFACE_COLOR_ARGB: Long = 0xFF040B1AL
 const val PORTRAIT_VIDEO_WIDTH: Int = 1080
 const val PORTRAIT_VIDEO_HEIGHT: Int = 1920
 const val LANDSCAPE_VIDEO_WIDTH: Int = 1920
 const val LANDSCAPE_VIDEO_HEIGHT: Int = 1080
+
+/**
+ * Computes the bounded natural-completion fade duration strictly within the remaining
+ * monotonic overlay budget. Returns 0 (immediate dismissal) when reduced motion is active
+ * or when remaining budget is below one 60 Hz frame ([minJustifiedMs]).
+ */
+fun computeBoundedHandoffDurationMs(
+    requestedFadeMs: Int = INTRO_HANDOFF_FADE_MS,
+    remainingBudgetMs: Long,
+    reducedMotion: Boolean,
+    minJustifiedMs: Long = INTRO_MIN_JUSTIFIED_HANDOFF_MS,
+): Int {
+    if (reducedMotion || requestedFadeMs <= 0 || remainingBudgetMs < minJustifiedMs) {
+        return 0
+    }
+    return minOf(requestedFadeMs.toLong(), remainingBudgetMs).toInt()
+}
 
 enum class IntroOrientation(
     val videoWidth: Int,
@@ -132,6 +150,7 @@ enum class IntroStage {
     IDLE,
     PREPARING,
     PLAYING,
+    HANDING_OFF,
     SETTLED,
 }
 
@@ -153,18 +172,32 @@ enum class IntroSettlementReason {
 data class IntroUiSnapshot(
     val stage: IntroStage,
     val firstFrameRendered: Boolean,
-    val settlementReason: IntroSettlementReason?,
+    val handoffDurationMs: Int = 0,
+    val settlementReason: IntroSettlementReason? = null,
 ) {
+    /** True while the intro visually obstructs the calculator, including any bounded handoff fade. */
+    val blocksCalculatorInteraction: Boolean
+        get() = stage == IntroStage.PREPARING ||
+            stage == IntroStage.PLAYING ||
+            stage == IntroStage.HANDING_OFF
+
+    /** Alias for visual overlay presence; always matches [blocksCalculatorInteraction]. */
     val overlayVisible: Boolean
+        get() = blocksCalculatorInteraction
+
+    /** True while active native video playback surface is mounted. */
+    val mediaSurfaceActive: Boolean
         get() = stage == IntroStage.PREPARING || stage == IntroStage.PLAYING
 
-    val useSmoothHandoffFade: Boolean
-        get() = stage == IntroStage.SETTLED && settlementReason == IntroSettlementReason.COMPLETED
+    /** True while the bounded natural-completion handoff fade is running within the 4,000 ms budget. */
+    val isHandingOff: Boolean
+        get() = stage == IntroStage.HANDING_OFF
 
     companion object {
         val NOT_ADMITTED_SNAPSHOT = IntroUiSnapshot(
             stage = IntroStage.SETTLED,
             firstFrameRendered = false,
+            handoffDurationMs = 0,
             settlementReason = IntroSettlementReason.NOT_ADMITTED,
         )
     }
@@ -183,15 +216,76 @@ fun interface IntroDeadlineScheduler {
 }
 
 /**
+ * Production-connected startup interaction boundary shared between [IntroHostCoordinator] /
+ * `MainActivity` and deterministic unit tests. Refuses obscured calculator actions while the
+ * intro is visually active or handing off, and routes dismissal strictly to the intro state
+ * machine without touching calculator session state.
+ */
+internal class StartupInteractionHost(
+    private val stateMachine: IntroSessionStateMachine?,
+) {
+    val currentSnapshot: IntroUiSnapshot
+        get() = stateMachine?.currentSnapshot() ?: IntroUiSnapshot.NOT_ADMITTED_SNAPSHOT
+
+    val isCalculatorInteractionAllowed: Boolean
+        get() = !currentSnapshot.blocksCalculatorInteraction
+
+    fun dispatchCalculatorAction(action: () -> Unit): Boolean {
+        if (!isCalculatorInteractionAllowed) {
+            return false
+        }
+        action()
+        return true
+    }
+
+    fun <T> dispatchCalculatorActionOrDefault(defaultValue: T, action: () -> T): T {
+        if (!isCalculatorInteractionAllowed) {
+            return defaultValue
+        }
+        return action()
+    }
+
+    fun onUserSkip() {
+        stateMachine?.onUserSkip()
+    }
+
+    fun onBackPressed() {
+        stateMachine?.onBackPressed()
+    }
+
+    fun onConfigurationChanged() {
+        stateMachine?.onConfigurationChanged()
+    }
+
+    fun onHandoffCompleted() {
+        val machine = stateMachine ?: return
+        val token = machine.activeTokenOrNull() ?: return
+        machine.onHandoffCompleted(token)
+    }
+
+    fun onHostStopped() {
+        stateMachine?.onHostStopped()
+    }
+
+    fun onHostDestroyed() {
+        stateMachine?.onHostDestroyed()
+    }
+}
+
+/**
  * Deterministic bounded state machine for a single admitted brand intro presentation.
- * Enforces monotonic preparation and absolute deadlines, ownership tokens, single
- * idempotent settlement, single resource release, and stopped/destroyed host silence.
+ * Enforces one monotonic preparation deadline (350 ms) and one monotonic absolute overlay
+ * deadline (4,000 ms covering preparation, playback, and any natural-completion fade handoff),
+ * ownership tokens, single idempotent settlement, single resource release, and stopped/destroyed
+ * host silence.
  */
 class IntroSessionStateMachine(
     private val monotonicNowMs: () -> Long,
     private val scheduler: IntroDeadlineScheduler,
     private val preparationTimeoutMs: Long = INTRO_PREPARATION_TIMEOUT_MS,
     private val maxOverlayLifetimeMs: Long = INTRO_MAX_OVERLAY_LIFETIME_MS,
+    private val handoffFadeMs: Int = INTRO_HANDOFF_FADE_MS,
+    private val reducedMotion: Boolean = false,
     private val onStateChanged: (IntroUiSnapshot) -> Unit,
 ) {
     init {
@@ -199,10 +293,12 @@ class IntroSessionStateMachine(
         require(maxOverlayLifetimeMs >= preparationTimeoutMs) {
             "maxOverlayLifetimeMs must be >= preparationTimeoutMs"
         }
+        require(handoffFadeMs >= 0) { "handoffFadeMs must be non-negative" }
     }
 
     private var stage: IntroStage = IntroStage.IDLE
     private var firstFrameRendered: Boolean = false
+    private var handoffDurationMs: Int = 0
     private var settlementReason: IntroSettlementReason? = null
     private var generation: Long = 0L
     private var activeToken: Long = 0L
@@ -213,16 +309,18 @@ class IntroSessionStateMachine(
     private var attachedResource: IntroPlaybackResource? = null
     private var resourceReleased: Boolean = false
     private var prepDeadlineHandle: IntroCancellable? = null
+    private var handoffDeadlineHandle: IntroCancellable? = null
     private var absoluteDeadlineHandle: IntroCancellable? = null
 
     fun currentSnapshot(): IntroUiSnapshot = IntroUiSnapshot(
         stage = stage,
         firstFrameRendered = firstFrameRendered,
+        handoffDurationMs = handoffDurationMs,
         settlementReason = settlementReason,
     )
 
     fun activeTokenOrNull(): Long? =
-        if (ownerActive && (stage == IntroStage.PREPARING || stage == IntroStage.PLAYING)) {
+        if (ownerActive && isOverlayActive()) {
             activeToken
         } else {
             null
@@ -241,6 +339,7 @@ class IntroSessionStateMachine(
         activeToken = token
         stage = IntroStage.PREPARING
         firstFrameRendered = false
+        handoffDurationMs = 0
         settlementReason = null
 
         prepDeadlineHandle = scheduler.schedule(preparationTimeoutMs) {
@@ -254,7 +353,7 @@ class IntroSessionStateMachine(
     }
 
     fun attachResource(token: Long, resource: IntroPlaybackResource): Boolean {
-        if (!isActiveToken(token)) {
+        if (!isMediaStageActive(token)) {
             resource.release()
             return false
         }
@@ -268,7 +367,7 @@ class IntroSessionStateMachine(
     }
 
     fun onPrepared(token: Long): Boolean {
-        if (!isActiveToken(token) || stage != IntroStage.PREPARING) {
+        if (!isMediaStageActive(token) || stage != IntroStage.PREPARING) {
             return false
         }
         val now = monotonicNowMs()
@@ -284,7 +383,7 @@ class IntroSessionStateMachine(
     }
 
     fun onFirstFrameRendered(token: Long) {
-        if (!isActiveToken(token) || stage != IntroStage.PREPARING) {
+        if (!isMediaStageActive(token) || stage != IntroStage.PREPARING) {
             return
         }
         val now = monotonicNowMs()
@@ -303,12 +402,45 @@ class IntroSessionStateMachine(
     }
 
     fun onPlaybackCompleted(token: Long) {
-        if (!isActiveToken(token)) return
-        settle(IntroSettlementReason.COMPLETED, notifyOwner = true)
+        if (!isMediaStageActive(token)) return
+        cancelPreparationDeadline()
+        releaseResourceOnce()
+
+        val remainingBudgetMs = absoluteDeadlineMs - monotonicNowMs()
+        if (remainingBudgetMs <= 0L) {
+            settle(IntroSettlementReason.ABSOLUTE_DEADLINE, notifyOwner = true)
+            return
+        }
+        val boundedFadeMs = computeBoundedHandoffDurationMs(
+            requestedFadeMs = handoffFadeMs,
+            remainingBudgetMs = remainingBudgetMs,
+            reducedMotion = reducedMotion,
+        )
+        if (boundedFadeMs <= 0) {
+            settle(IntroSettlementReason.COMPLETED, notifyOwner = true)
+            return
+        }
+
+        stage = IntroStage.HANDING_OFF
+        handoffDurationMs = boundedFadeMs
+        handoffDeadlineHandle = scheduler.schedule(boundedFadeMs.toLong()) {
+            onHandoffCompleted(token)
+        }
+        publishToActiveOwner()
+    }
+
+    fun onHandoffCompleted(token: Long) {
+        if (!isActiveToken(token) || stage != IntroStage.HANDING_OFF) return
+        val reason = if (monotonicNowMs() > absoluteDeadlineMs) {
+            IntroSettlementReason.ABSOLUTE_DEADLINE
+        } else {
+            IntroSettlementReason.COMPLETED
+        }
+        settle(reason, notifyOwner = true)
     }
 
     fun onPlaybackError(token: Long, missingResource: Boolean = false) {
-        if (!isActiveToken(token)) return
+        if (!isMediaStageActive(token)) return
         val reason = if (missingResource) {
             IntroSettlementReason.MISSING_RESOURCE
         } else {
@@ -318,7 +450,7 @@ class IntroSessionStateMachine(
     }
 
     fun onSurfaceDestroyed(token: Long) {
-        if (!isActiveToken(token)) return
+        if (!isMediaStageActive(token)) return
         settle(IntroSettlementReason.SURFACE_DESTROYED, notifyOwner = true)
     }
 
@@ -354,7 +486,7 @@ class IntroSessionStateMachine(
     }
 
     private fun onPreparationDeadlineReached(token: Long) {
-        if (!isActiveToken(token) || stage != IntroStage.PREPARING) return
+        if (!isMediaStageActive(token) || stage != IntroStage.PREPARING) return
         settle(IntroSettlementReason.PREPARATION_TIMEOUT, notifyOwner = true)
     }
 
@@ -364,10 +496,16 @@ class IntroSessionStateMachine(
     }
 
     private fun isOverlayActive(): Boolean =
-        stage == IntroStage.PREPARING || stage == IntroStage.PLAYING
+        stage == IntroStage.PREPARING ||
+            stage == IntroStage.PLAYING ||
+            stage == IntroStage.HANDING_OFF
 
     private fun isActiveToken(token: Long): Boolean =
         ownerActive && token != 0L && token == activeToken && isOverlayActive()
+
+    private fun isMediaStageActive(token: Long): Boolean =
+        ownerActive && token != 0L && token == activeToken &&
+            (stage == IntroStage.PREPARING || stage == IntroStage.PLAYING)
 
     private fun settle(reason: IntroSettlementReason, notifyOwner: Boolean) {
         if (stage == IntroStage.SETTLED) {
@@ -376,6 +514,7 @@ class IntroSessionStateMachine(
             return
         }
         stage = IntroStage.SETTLED
+        handoffDurationMs = 0
         settlementReason = reason
         generation += 1L
         activeToken = 0L
@@ -391,8 +530,14 @@ class IntroSessionStateMachine(
         prepDeadlineHandle = null
     }
 
+    private fun cancelHandoffDeadline() {
+        handoffDeadlineHandle?.cancel()
+        handoffDeadlineHandle = null
+    }
+
     private fun cancelAllDeadlines() {
         cancelPreparationDeadline()
+        cancelHandoffDeadline()
         absoluteDeadlineHandle?.cancel()
         absoluteDeadlineHandle = null
     }

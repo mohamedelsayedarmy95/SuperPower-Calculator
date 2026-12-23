@@ -174,7 +174,7 @@ internal class IntroHostCoordinator(
     reducedMotion: Boolean,
     onSnapshotChanged: (IntroUiSnapshot) -> Unit,
 ) {
-    private val stateMachine: IntroSessionStateMachine?
+    private val interactionHost: StartupInteractionHost
     private val playbackController: NativeIntroPlaybackController?
 
     val initialSnapshot: IntroUiSnapshot
@@ -190,6 +190,7 @@ internal class IntroHostCoordinator(
             val machine = IntroSessionStateMachine(
                 monotonicNowMs = SystemClock::elapsedRealtime,
                 scheduler = MainLooperDeadlineScheduler(),
+                reducedMotion = reducedMotion,
                 onStateChanged = { snapshot ->
                     latest = snapshot
                     if (initialized) {
@@ -200,46 +201,59 @@ internal class IntroHostCoordinator(
             val token = machine.admit()
             initialized = true
             if (token != null) {
-                stateMachine = machine
+                interactionHost = StartupInteractionHost(machine)
                 playbackController = NativeIntroPlaybackController(
                     token = token,
                     stateMachine = machine,
                 )
                 initialSnapshot = latest
             } else {
-                stateMachine = null
+                interactionHost = StartupInteractionHost(null)
                 playbackController = null
                 initialSnapshot = IntroUiSnapshot.NOT_ADMITTED_SNAPSHOT
             }
         } else {
-            stateMachine = null
+            interactionHost = StartupInteractionHost(null)
             playbackController = null
             initialSnapshot = IntroUiSnapshot.NOT_ADMITTED_SNAPSHOT
         }
     }
+
+    val isCalculatorInteractionAllowed: Boolean
+        get() = interactionHost.isCalculatorInteractionAllowed
+
+    fun dispatchCalculatorAction(action: () -> Unit): Boolean =
+        interactionHost.dispatchCalculatorAction(action)
+
+    fun <T> dispatchCalculatorActionOrDefault(defaultValue: T, action: () -> T): T =
+        interactionHost.dispatchCalculatorActionOrDefault(defaultValue, action)
 
     fun bindTextureView(textureView: TextureView) {
         playbackController?.bind(textureView)
     }
 
     fun onUserSkip() {
-        stateMachine?.onUserSkip()
+        interactionHost.onUserSkip()
     }
 
     fun onBackPressed() {
-        stateMachine?.onBackPressed()
+        interactionHost.onBackPressed()
     }
 
     fun onConfigurationChanged() {
-        stateMachine?.onConfigurationChanged()
+        interactionHost.onConfigurationChanged()
+    }
+
+    fun onHandoffCompleted() {
+        interactionHost.onHandoffCompleted()
     }
 
     fun onHostStopped() {
-        stateMachine?.onHostStopped()
+        interactionHost.onHostStopped()
     }
 
     fun onHostDestroyed() {
-        stateMachine?.onHostDestroyed()
+        interactionHost.onHostDestroyed()
     }
 }
 

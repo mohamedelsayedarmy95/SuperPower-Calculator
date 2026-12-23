@@ -50,13 +50,21 @@ class IntroPolicyTest {
 
         clock.advanceBy(3_500L)
         machine.onPlaybackCompleted(token)
+        val handoffSnapshot = machine.currentSnapshot()
+        assertEquals(IntroStage.HANDING_OFF, handoffSnapshot.stage)
+        assertEquals(INTRO_HANDOFF_FADE_MS, handoffSnapshot.handoffDurationMs)
+        assertTrue(handoffSnapshot.blocksCalculatorInteraction)
+        assertFalse(handoffSnapshot.mediaSurfaceActive)
+        assertEquals(1, resource.releaseCount)
+
+        clock.advanceBy(INTRO_HANDOFF_FADE_MS.toLong())
         val finalSnapshot = machine.currentSnapshot()
         assertEquals(IntroStage.SETTLED, finalSnapshot.stage)
         assertEquals(IntroSettlementReason.COMPLETED, finalSnapshot.settlementReason)
-        assertFalse(finalSnapshot.overlayVisible)
-        assertTrue(finalSnapshot.useSmoothHandoffFade)
+        assertFalse(finalSnapshot.blocksCalculatorInteraction)
+        assertEquals(0, finalSnapshot.handoffDurationMs)
         assertEquals(1, resource.releaseCount)
-        assertEquals(3, snapshots.size)
+        assertEquals(4, snapshots.size)
     }
 
     @Test
@@ -136,8 +144,8 @@ class IntroPolicyTest {
         machine.onConfigurationChanged()
         assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
         assertEquals(IntroSettlementReason.CONFIGURATION_CHANGED, machine.currentSnapshot().settlementReason)
-        assertFalse(machine.currentSnapshot().overlayVisible)
-        assertFalse(machine.currentSnapshot().useSmoothHandoffFade)
+        assertFalse(machine.currentSnapshot().blocksCalculatorInteraction)
+        assertEquals(0, machine.currentSnapshot().handoffDurationMs)
         assertEquals(1, resource.releaseCount)
         assertNull(machine.admit())
     }
@@ -162,8 +170,8 @@ class IntroPolicyTest {
 
         assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
         assertEquals(IntroSettlementReason.USER_SKIP, machine.currentSnapshot().settlementReason)
-        assertFalse(machine.currentSnapshot().overlayVisible)
-        assertFalse(machine.currentSnapshot().useSmoothHandoffFade)
+        assertFalse(machine.currentSnapshot().blocksCalculatorInteraction)
+        assertEquals(0, machine.currentSnapshot().handoffDurationMs)
         assertEquals(countAfterSkip, snapshots.size)
         assertEquals(1, resource.releaseCount)
     }
@@ -190,8 +198,8 @@ class IntroPolicyTest {
 
         assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
         assertEquals(IntroSettlementReason.BACK_PRESSED, machine.currentSnapshot().settlementReason)
-        assertFalse(machine.currentSnapshot().overlayVisible)
-        assertFalse(machine.currentSnapshot().useSmoothHandoffFade)
+        assertFalse(machine.currentSnapshot().blocksCalculatorInteraction)
+        assertEquals(0, machine.currentSnapshot().handoffDurationMs)
         assertEquals(settledCount, snapshots.size)
         assertEquals(1, resource.releaseCount)
     }
@@ -332,9 +340,12 @@ class IntroPolicyTest {
         machine.onFirstFrameRendered(token)
 
         machine.onPlaybackCompleted(token)
+        assertEquals(IntroStage.HANDING_OFF, machine.currentSnapshot().stage)
+        machine.onHandoffCompleted(token)
         val countAfterFirstTerminal = snapshots.size
 
         machine.onPlaybackCompleted(token)
+        machine.onHandoffCompleted(token)
         machine.onPlaybackError(token)
         machine.onUserSkip()
         machine.onBackPressed()
@@ -492,6 +503,325 @@ class IntroPolicyTest {
         assertEquals(1f, invalidFit.scaleY, 1e-5f)
         assertEquals(0f, invalidFit.fittedWidth, 1e-5f)
         assertEquals(0f, invalidFit.fittedHeight, 1e-5f)
+    }
+
+    @Test
+    fun bf03_naturalCompletionWithAmpleBudgetUsesApprovedFadeWithinDeadline() {
+        val clock = FakeMonotonicClock()
+        val resource = CountingPlaybackResource()
+        val machine = IntroSessionStateMachine(
+            monotonicNowMs = clock::nowMs,
+            scheduler = clock,
+            onStateChanged = {},
+        )
+        val token = requireNotNull(machine.admit())
+        assertTrue(machine.attachResource(token, resource))
+        clock.advanceBy(150L)
+        assertTrue(machine.onPrepared(token))
+        machine.onFirstFrameRendered(token)
+
+        // Complete at t = 3,500 ms (500 ms remaining >= 180 ms approved fade).
+        clock.advanceBy(3_350L)
+        machine.onPlaybackCompleted(token)
+        assertEquals(IntroStage.HANDING_OFF, machine.currentSnapshot().stage)
+        assertEquals(INTRO_HANDOFF_FADE_MS, machine.currentSnapshot().handoffDurationMs)
+        assertTrue(machine.currentSnapshot().blocksCalculatorInteraction)
+        assertEquals(1, resource.releaseCount)
+
+        clock.advanceBy(INTRO_HANDOFF_FADE_MS - 1L)
+        assertEquals(IntroStage.HANDING_OFF, machine.currentSnapshot().stage)
+
+        clock.advanceBy(1L)
+        assertEquals(3_680L, clock.nowMs())
+        assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
+        assertEquals(IntroSettlementReason.COMPLETED, machine.currentSnapshot().settlementReason)
+        assertFalse(machine.currentSnapshot().blocksCalculatorInteraction)
+    }
+
+    @Test
+    fun bf03_naturalCompletionWithLessThan180MsRemainingClampsFadeToBudget() {
+        val clock = FakeMonotonicClock()
+        val resource = CountingPlaybackResource()
+        val machine = IntroSessionStateMachine(
+            monotonicNowMs = clock::nowMs,
+            scheduler = clock,
+            onStateChanged = {},
+        )
+        val token = requireNotNull(machine.admit())
+        assertTrue(machine.attachResource(token, resource))
+        clock.advanceBy(100L)
+        assertTrue(machine.onPrepared(token))
+        machine.onFirstFrameRendered(token)
+
+        // Complete at t = 3,900 ms -> only 100 ms remain before the 4,000 ms absolute deadline.
+        clock.advanceBy(3_800L)
+        machine.onPlaybackCompleted(token)
+        assertEquals(IntroStage.HANDING_OFF, machine.currentSnapshot().stage)
+        assertEquals(100, machine.currentSnapshot().handoffDurationMs)
+        assertTrue(machine.currentSnapshot().blocksCalculatorInteraction)
+        assertEquals(1, resource.releaseCount)
+
+        // Still bounded at t = 3,999 ms, and must settle by t = 4,000 ms (never 4,080 ms).
+        clock.advanceBy(99L)
+        assertEquals(IntroStage.HANDING_OFF, machine.currentSnapshot().stage)
+        clock.advanceBy(1L)
+        assertEquals(INTRO_MAX_OVERLAY_LIFETIME_MS, clock.nowMs())
+        assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
+        assertFalse(machine.currentSnapshot().blocksCalculatorInteraction)
+    }
+
+    @Test
+    fun bf03_naturalCompletionAt3999MsDismissesImmediatelyWithoutExceedingDeadline() {
+        val clock = FakeMonotonicClock()
+        val resource = CountingPlaybackResource()
+        val machine = IntroSessionStateMachine(
+            monotonicNowMs = clock::nowMs,
+            scheduler = clock,
+            onStateChanged = {},
+        )
+        val token = requireNotNull(machine.admit())
+        assertTrue(machine.attachResource(token, resource))
+        clock.advanceBy(100L)
+        assertTrue(machine.onPrepared(token))
+        machine.onFirstFrameRendered(token)
+
+        // At t = 3,999 ms only 1 ms remains (< 16 ms minimum single-frame fade) -> immediate settle.
+        clock.advanceBy(3_899L)
+        assertEquals(3_999L, clock.nowMs())
+        machine.onPlaybackCompleted(token)
+
+        assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
+        assertEquals(IntroSettlementReason.COMPLETED, machine.currentSnapshot().settlementReason)
+        assertEquals(0, machine.currentSnapshot().handoffDurationMs)
+        assertFalse(machine.currentSnapshot().blocksCalculatorInteraction)
+        assertEquals(1, resource.releaseCount)
+    }
+
+    @Test
+    fun bf03_naturalCompletionAtOrAfter4000MsSettlesImmediatelyAsAbsoluteDeadline() {
+        val clock = FakeMonotonicClock()
+        val resource = CountingPlaybackResource()
+        // Custom scheduler that withholds automatic timer execution so we directly test
+        // late callback arrival at t = 4,000 ms and t = 4,050 ms.
+        for (completionTimeMs in listOf(4_000L, 4_050L)) {
+            var now = 0L
+            val machine = IntroSessionStateMachine(
+                monotonicNowMs = { now },
+                scheduler = IntroDeadlineScheduler { _, _ -> IntroCancellable {} },
+                onStateChanged = {},
+            )
+            val token = requireNotNull(machine.admit())
+            val localResource = CountingPlaybackResource()
+            assertTrue(machine.attachResource(token, localResource))
+            now = 100L
+            assertTrue(machine.onPrepared(token))
+            machine.onFirstFrameRendered(token)
+
+            now = completionTimeMs
+            machine.onPlaybackCompleted(token)
+            assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
+            assertEquals(IntroSettlementReason.ABSOLUTE_DEADLINE, machine.currentSnapshot().settlementReason)
+            assertEquals(0, machine.currentSnapshot().handoffDurationMs)
+            assertFalse(machine.currentSnapshot().blocksCalculatorInteraction)
+            assertEquals(1, localResource.releaseCount)
+        }
+        // Verify helper directly at boundary values as well.
+        assertEquals(0, computeBoundedHandoffDurationMs(remainingBudgetMs = 0L, reducedMotion = false))
+        assertEquals(0, computeBoundedHandoffDurationMs(remainingBudgetMs = -50L, reducedMotion = false))
+        assertEquals(0, computeBoundedHandoffDurationMs(remainingBudgetMs = 1L, reducedMotion = false))
+        assertEquals(16, computeBoundedHandoffDurationMs(remainingBudgetMs = 16L, reducedMotion = false))
+        assertEquals(100, computeBoundedHandoffDurationMs(remainingBudgetMs = 100L, reducedMotion = false))
+        assertEquals(180, computeBoundedHandoffDurationMs(remainingBudgetMs = 500L, reducedMotion = false))
+        assertEquals(0, computeBoundedHandoffDurationMs(remainingBudgetMs = 500L, reducedMotion = true))
+        assertEquals(0, resource.releaseCount)
+        assertEquals(0L, clock.nowMs())
+    }
+
+    @Test
+    fun bf03_absoluteTimeoutDuringHandoffForcesImmediateSettlementAndRejectsLateCallback() {
+        val clock = FakeMonotonicClock()
+        val snapshots = mutableListOf<IntroUiSnapshot>()
+        val machine = IntroSessionStateMachine(
+            monotonicNowMs = clock::nowMs,
+            scheduler = clock,
+            onStateChanged = snapshots::add,
+        )
+        val token = requireNotNull(machine.admit())
+        clock.advanceBy(100L)
+        assertTrue(machine.onPrepared(token))
+        machine.onFirstFrameRendered(token)
+
+        // Complete at 3,900 ms; absolute deadline (scheduled earlier at 4,000 ms) fires first.
+        clock.advanceBy(3_800L)
+        machine.onPlaybackCompleted(token)
+        assertEquals(IntroStage.HANDING_OFF, machine.currentSnapshot().stage)
+
+        clock.advanceBy(100L)
+        assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
+        assertEquals(IntroSettlementReason.ABSOLUTE_DEADLINE, machine.currentSnapshot().settlementReason)
+        val countAtDeadline = snapshots.size
+
+        // Late animation finishedListener callback must be ignored.
+        machine.onHandoffCompleted(token)
+        assertEquals(countAtDeadline, snapshots.size)
+        assertEquals(IntroSettlementReason.ABSOLUTE_DEADLINE, machine.currentSnapshot().settlementReason)
+    }
+
+    @Test
+    fun bf03_skipAndBackDuringHandoffDismissImmediately() {
+        for (useBack in listOf(false, true)) {
+            val clock = FakeMonotonicClock()
+            val snapshots = mutableListOf<IntroUiSnapshot>()
+            val machine = IntroSessionStateMachine(
+                monotonicNowMs = clock::nowMs,
+                scheduler = clock,
+                onStateChanged = snapshots::add,
+            )
+            val token = requireNotNull(machine.admit())
+            clock.advanceBy(100L)
+            assertTrue(machine.onPrepared(token))
+            machine.onFirstFrameRendered(token)
+            clock.advanceBy(3_400L)
+            machine.onPlaybackCompleted(token)
+            assertEquals(IntroStage.HANDING_OFF, machine.currentSnapshot().stage)
+
+            if (useBack) machine.onBackPressed() else machine.onUserSkip()
+            val settledCount = snapshots.size
+            assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
+            assertEquals(
+                if (useBack) IntroSettlementReason.BACK_PRESSED else IntroSettlementReason.USER_SKIP,
+                machine.currentSnapshot().settlementReason,
+            )
+            assertFalse(machine.currentSnapshot().blocksCalculatorInteraction)
+
+            // Advancing past original fade/absolute deadlines and firing late callback changes nothing.
+            clock.advanceBy(1_000L)
+            machine.onHandoffCompleted(token)
+            assertEquals(settledCount, snapshots.size)
+        }
+    }
+
+    @Test
+    fun bf03_hostStopAndDestroyDuringHandoffSettleImmediatelyAndSilenceCallbacks() {
+        val stopClock = FakeMonotonicClock()
+        val stopSnapshots = mutableListOf<IntroUiSnapshot>()
+        val stopMachine = IntroSessionStateMachine(
+            monotonicNowMs = stopClock::nowMs,
+            scheduler = stopClock,
+            onStateChanged = stopSnapshots::add,
+        )
+        val stopToken = requireNotNull(stopMachine.admit())
+        stopClock.advanceBy(100L)
+        assertTrue(stopMachine.onPrepared(stopToken))
+        stopMachine.onFirstFrameRendered(stopToken)
+        stopClock.advanceBy(3_400L)
+        stopMachine.onPlaybackCompleted(stopToken)
+        assertEquals(IntroStage.HANDING_OFF, stopMachine.currentSnapshot().stage)
+
+        stopMachine.onHostStopped()
+        val countAtStop = stopSnapshots.size
+        assertEquals(IntroStage.SETTLED, stopMachine.currentSnapshot().stage)
+        assertEquals(IntroSettlementReason.HOST_STOPPED, stopMachine.currentSnapshot().settlementReason)
+        stopClock.advanceBy(1_000L)
+        stopMachine.onHandoffCompleted(stopToken)
+        assertEquals(countAtStop, stopSnapshots.size)
+
+        val destroyClock = FakeMonotonicClock()
+        val destroySnapshots = mutableListOf<IntroUiSnapshot>()
+        val destroyMachine = IntroSessionStateMachine(
+            monotonicNowMs = destroyClock::nowMs,
+            scheduler = destroyClock,
+            onStateChanged = destroySnapshots::add,
+        )
+        val destroyToken = requireNotNull(destroyMachine.admit())
+        destroyClock.advanceBy(100L)
+        assertTrue(destroyMachine.onPrepared(destroyToken))
+        destroyMachine.onFirstFrameRendered(destroyToken)
+        destroyClock.advanceBy(3_400L)
+        destroyMachine.onPlaybackCompleted(destroyToken)
+        val countBeforeDestroy = destroySnapshots.size
+
+        destroyMachine.onHostDestroyed()
+        destroyClock.advanceBy(1_000L)
+        destroyMachine.onHandoffCompleted(destroyToken)
+        assertEquals(countBeforeDestroy, destroySnapshots.size)
+    }
+
+    @Test
+    fun bf03_duplicatePlaybackCompletedDuringHandoffCannotExtendDeadline() {
+        val clock = FakeMonotonicClock()
+        val snapshots = mutableListOf<IntroUiSnapshot>()
+        val machine = IntroSessionStateMachine(
+            monotonicNowMs = clock::nowMs,
+            scheduler = clock,
+            onStateChanged = snapshots::add,
+        )
+        val token = requireNotNull(machine.admit())
+        clock.advanceBy(100L)
+        assertTrue(machine.onPrepared(token))
+        machine.onFirstFrameRendered(token)
+        clock.advanceBy(3_400L)
+
+        machine.onPlaybackCompleted(token)
+        val countAfterFirstComplete = snapshots.size
+        clock.advanceBy(90L)
+        // Second completion callback mid-handoff must be ignored and must not reschedule fade.
+        machine.onPlaybackCompleted(token)
+        assertEquals(countAfterFirstComplete, snapshots.size)
+
+        clock.advanceBy(90L)
+        assertEquals(3_680L, clock.nowMs())
+        assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
+        assertEquals(IntroSettlementReason.COMPLETED, machine.currentSnapshot().settlementReason)
+    }
+
+    @Test
+    fun bf01_startupInteractionHostBlocksActionsThroughPreparingPlayingAndHandoff() {
+        val clock = FakeMonotonicClock()
+        val machine = IntroSessionStateMachine(
+            monotonicNowMs = clock::nowMs,
+            scheduler = clock,
+            onStateChanged = {},
+        )
+        val token = requireNotNull(machine.admit())
+        val host = StartupInteractionHost(machine)
+        var actionCount = 0
+
+        // PREPARING -> blocked
+        assertFalse(host.isCalculatorInteractionAllowed)
+        assertFalse(host.dispatchCalculatorAction { actionCount += 1 })
+        assertFalse(host.dispatchCalculatorActionOrDefault(defaultValue = false) {
+            actionCount += 1
+            true
+        })
+        assertEquals(0, actionCount)
+
+        // PLAYING -> blocked
+        clock.advanceBy(100L)
+        assertTrue(machine.onPrepared(token))
+        machine.onFirstFrameRendered(token)
+        assertFalse(host.isCalculatorInteractionAllowed)
+        assertFalse(host.dispatchCalculatorAction { actionCount += 1 })
+        assertEquals(0, actionCount)
+
+        // HANDING_OFF -> still blocked while fade visually obstructs calculator
+        clock.advanceBy(3_400L)
+        machine.onPlaybackCompleted(token)
+        assertEquals(IntroStage.HANDING_OFF, host.currentSnapshot.stage)
+        assertFalse(host.isCalculatorInteractionAllowed)
+        assertFalse(host.dispatchCalculatorAction { actionCount += 1 })
+        assertEquals(0, actionCount)
+
+        // SETTLED -> immediately interactive
+        host.onHandoffCompleted()
+        assertEquals(IntroStage.SETTLED, host.currentSnapshot.stage)
+        assertTrue(host.isCalculatorInteractionAllowed)
+        assertTrue(host.dispatchCalculatorAction { actionCount += 1 })
+        assertTrue(host.dispatchCalculatorActionOrDefault(defaultValue = false) {
+            actionCount += 1
+            true
+        })
+        assertEquals(2, actionCount)
     }
 
     private class CountingPlaybackResource : IntroPlaybackResource {
