@@ -158,7 +158,7 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 
 ## 5. Immediate Next Step
 
-P04 direct engineering remains on private `engineering/p04-direct-batch-01`, main unchanged. 06C source reviewed, Director clarification fulfilled; Batch 06 reported 1076 PASS at f73d7777. [Focused warning correction](../reports/CAL-P04-06C-FOCUSED-WARNING-CLOSURE-01-REPORT.md) at `49c4068a7f5b308001f8d313e5ee93fc983ecbfd` authored W01–W03 root-cause changes, three new methods; independent focused review and separate Batch 07 qualification (1082 expected, NOT RUN) next before dependent 06D. Editable history, durable bound schema and Arabic-Indic gated. Device NOT RUN; P13 integrated physical qualification, P14 smoke mandatory. P04 PARTIAL; P05–P16 preserved; release NO-GO.
+P04 direct engineering remains on private `engineering/p04-direct-batch-01`, main unchanged. 06C Batch 06 reported 1076 PASS at f73d7777; Director clarification fulfilled. [Muse Spark focused W01–W03 review ACCEPTED](../reports/CAL-P04-06C-FOCUSED-WARNING-CLOSURE-01-INDEPENDENT-REVIEW.md) at `49c4068a7f5b308001f8d313e5ee93fc983ecbfd`; separate Batch 07 local qualification (1082 expected, NOT RUN) next before dependent 06D. Editable history, durable bound schema and Arabic-Indic gated. Device NOT RUN; P13 integrated physical qualification, P14 smoke mandatory. P04 PARTIAL; P05–P16 preserved; release NO-GO.
 
 ### Director scheduling decision — 2026-12-20
 

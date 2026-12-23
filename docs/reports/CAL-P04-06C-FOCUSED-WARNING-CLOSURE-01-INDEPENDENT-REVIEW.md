@@ -1,0 +1,21 @@
+# CAL-P04-06C-FOCUSED-WARNING-CLOSURE-01 — independent review intake
+
+**Date:** 2026-12-23 Cairo. **Reviewer:** Muse Spark, running as Muse (Director-supplied report). **Intake:** GPT-6.2, implementation author. **Verdict:** ACCEPTED for subsequent guarded local qualification; no blocking source defect. Not runtime or release acceptance.
+
+Director-supplied Muse Spark (running as Muse) independent focused verdict ACCEPTED, no blocking defects, for `49c4068a7f5b308001f8d313e5ee93fc983ecbfd` / `ffc58aa1ef4d550e0dacf9bc5916a4d78cc2a772`, reviewed publication `0cab738d3c7ae4e06ef87f94b7fc375e2376a653` / `072e9f7dd2715e7680ac7c5be6b371d7b0b8ca40`. Reviewer reports read-only access, no delegation/edits/builds/CI/downloads/device operations; compared all 43 app blobs, verified two linear source commits and one documentation commit, six modified files/no additions/deletions, unchanged protected subsystems and final branch head. Supplied tree IDs not independently recomputed by Muse; GPT-6.2 verified remote commit/tree identities, nontruncated recursive blob/mode comparisons (six source paths/seven docs paths, no deletions), private repository, unchanged main and zero Actions runs.
+
+## Findings
+
+W01 source ACCEPTED: @ConsistentCopyVisibility (Kotlin 2.0.20+; pinned KGP 2.1.0), internal copy matches constructor, unchanged validation/equality/hash and sole production mint; not JVM authentication. W02 source ACCEPTED: check_details_scope_bound same name migrated to plural, EN one/other and AR six quantities, each exactly one %1$d; actual checkCount selector/argument, literal/unchecked branches unchanged, no earlier-derivation claim. W03 source ACCEPTED: truthful distinct saved-expression recall and session-replay labels on genuine production call sites, callbacks unchanged, fresh calculation required, no historical Ans authority, no dummy references/suppression/resource removals. All three additive test methods independently read; no prior assertion removed/weakened/reordered. Test friend access and Kotlin/Compose/resource signatures considered compatible in source review; copy visibility is a compiler property, not proved by internal copy test. Reviewer independently counted 210 strings + 5 plurals = 215 named resources per language, exact parity, zero duplicates. Prior authority, §10.2, dual persistence gates and schema-1 remain unchanged.
+
+## Authored tests independently reviewed
+
+- AnsSessionTest.internalCapturedAnsCopyPreservesValueSemanticsAndValidatesEveryNewInstance: real session mints 1/3, valid distinct equal copy/hash/exact value, wrong slot/empty/over-limit rejected, live value unchanged; not proof of external-module invisibility.
+- ResourceAndThemeContractTest.boundCheckScopeUsesLocalizedQuantitiesWithoutClaimingEarlierDerivation: all eight fixed EN/AR forms, absence of prior string, duplicate-detecting XML helpers.
+- ResourceAndThemeContractTest.savedExpressionRecallAndSessionReplayHaveDistinctTruthfulLabels: four literal label expectations and distinction, source-resource evidence not callback execution.
+
+AnsSessionTest 19→20; ResourceAndThemeContractTest 8→10; three new methods, six expected variant cases. No new class. No executed evidence in review. Reviewer reports final head unchanged at 0cab738d3c7ae4e06ef87f94b7fc375e2376a653.
+
+## Qualification gate
+
+Focused independent source gate satisfied. Actual warning disappearance, compilation, lint and new tests NOT RUN. Next: separately authorized D-45 one guarded Batch 07 local offline JVM/lint invocation; preserve exact 1076-case baseline multiset, expect +6 runner cases =1082 total (80/118/598/4/4/139/139), 68 fresh XML, zero compiler warnings and only historical OldTargetApi/MissingApplicationIcon lint warnings per variant, zero errors/failures/skips. Actual results control. Prior Batch 06 reported 1076 PASS at f73d7777; W01–W03 remain pending execution closure, no further broad source review or unchanged Batch 06 rerun. Preserve R2/R3, earlier source-author finding that normal MathResult.Exact construction rejects FAILED/INCONCLUSIVE (no claim of exploit), direct coverage gaps and Android quantity selection/locale/layout/TalkBack/IME/IO/restart/memory/device residuals. No 06D, main promotion, APK, device, CI, dependency changes or release authorized. P04 PARTIAL, release NO-GO.
