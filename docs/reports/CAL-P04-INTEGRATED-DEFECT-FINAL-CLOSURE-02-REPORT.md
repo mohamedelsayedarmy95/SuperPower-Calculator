@@ -1,0 +1,112 @@
+# CAL-P04-INTEGRATED-DEFECT-FINAL-CLOSURE-02 — IMPLEMENTATION REPORT
+
+**Order:** `CAL-P04-INTEGRATED-DEFECT-FINAL-CLOSURE-02` (Version 1.0.0)  
+**Classification:** PRIVATE — INTERNAL ENGINEERING  
+**Date:** 2026-12-24  
+**Primary Implementation Engineer:** Gemini Neon  
+**Architecture and Security Authority:** GPT-6.2  
+**Previous Independent Reviewer:** OpenAI Codex GPT-6 (read-only focused review delivered in chat; exact runtime model ID disclosed unavailable; not attributed to Sol 6.2; no independently authored repository report exists)  
+**Previous Candidate Verdict:** REJECTED FOR LOCAL QUALIFICATION (`122584eab1b4f9aac56a364845227947ce2ccdb4` / published `ce5ea3e73edea6042108b6bfc56cfa220e3e042f`; findings independently confirmed by GPT-6.2)  
+**Current Candidate Status:** `SOURCE_IMPLEMENTED` / `NOT RUN` (awaiting focused independent closure verification and separate guarded local qualification)  
+**P04 Status:** `PARTIAL`  
+**Production Release Verdict:** `NO-GO`
+
+---
+
+## 1. Executor Attestation and Verified Launch Baseline
+
+- **Actual model identity:** Gemini Neon (Antigravity agent; extra-high reasoning).
+- **Runtime model ID:** Not separately exposed by runtime introspection tools; not fabricated.
+- **Provider and execution environment:** Google Antigravity on Windows 11, PowerShell 5.1, sole authorized workspace `D:\Job\calculator`.
+- **Local filesystem access:** Direct read/write within `D:\Job\calculator`; read-only inspection of cached Gradle/Android SDK artifacts (`D:\Development\Caches\Gradle`, `D:\Development\Android\Sdk\platforms\android-35\android.jar`) via `javap`.
+- **Repository access and permissions:** Pre-authenticated GitHub CLI (`mohamedelsayedarmy95`) against private repository `mohamedelsayedarmy95/SuperPower-Calculator` (`isPrivate=true`, default branch `main`, `0` GitHub Actions runs).
+- **Delegation status:** None (zero subagents invoked).
+- **Material limitations:** Under this source-only order, Gradle invocations, Kotlin compilation, Android Lint, JUnit execution, APK/AAB builds, emulator execution, and physical-device operations are strictly prohibited (`D-45` remains consumed and expired). All source fixes and authored tests are statically verified only and explicitly labeled `NOT RUN`. Self-reported completion is not independent acceptance.
+
+### Verified Baseline and Commit Identities
+
+| Reference | Commit SHA | Tree SHA | Disposition |
+|---|---|---|---|
+| Launch `engineering/p04-direct-batch-01` HEAD (rejected candidate doc) | `ce5ea3e73edea6042108b6bfc56cfa220e3e042f` | `5b0d361d90cf9968bff2700c03eb793772e28d57` | Verified exact pre-mutation baseline |
+| Previous frozen correction source (rejected for qualification) | `122584eab1b4f9aac56a364845227947ce2ccdb4` | `59a2357f97b7aef61aa6947a53d511e5a454e5eb` | Preserved in linear ancestry |
+| Frozen original integrated branding source | `25ed42b13171b5ae6be4e03267f6cbde1600c972` | `5957bf6ff2601eea0f26c66ad11f50cf61fbd58c` | Preserved in linear ancestry |
+| Frozen Opus 5.6 06D functional source | `ee6307b083a43d4a38a7bfea0bafbb0eb300c621` | `870c77e3f4cb021615c227f5ac2af857d24b9c56` | Preserved in linear ancestry |
+| Last locally qualified source (`1,082` PASS / `68` XML) | `feb62fa73b383e5462dbe9637f454c0147b11c2d` | `6c70b21680e18909c8a88dc2b8f3ec0367506425` | Preserved in linear ancestry |
+| Protected remote `main` | `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0` | `9732cad41ebc09024fc87b28b205dd4346c8e7fe` | Untouched |
+| Commit 01 (`fix(startup): prevent handoff resurrection and preserve dismissal access`) | `bca19de3b77d83bc576b339e3bb16fbce43d80c0` | `fc1d396bfba91496eb5d249a72cd456b3d8521fa` | FC-01 + FC-02 fixes + 10 tests (`NOT RUN`) |
+| Commit 02 (`fix(p04): preserve recall results and qualify frozen replay setup`) — **Frozen corrected source** | `148322a0138007501df53c7fc3244970615f5eee` | `83e0f2c9947b8e0f15227d20bb554cde5c9c119d` | FC-03 + FC-04 fixes + 2 net new tests (`NOT RUN`) |
+| Commit 03 (`docs(p04): record final bounded defect closure candidate`) | Read from published `engineering/p04-direct-batch-01` ref | Read from published ref | Own future SHA intentionally not self-embedded |
+
+---
+
+## 2. Independent Closure Preservation
+
+The following previously reviewed items were independently closed by OpenAI Codex GPT-6 (or verified sound in production) and remain byte-for-byte untouched in this mission:
+
+- **B-F02 (HIGH — Independently Closed):** `app/src/main/java/com/superpowercalculator/app/branding/IntroPlayback.kt` and `IntroPlaybackAcquisitionTest.kt` were **not modified**. Atomic acquisition (`acquireAndPrepareIntroMedia`), partial cleanup (`releaseMediaResourcesBestEffort`), ownership transfer, recoverable exception handling, fatal `Error` propagation, and idempotent release remain completely preserved.
+- **B-F05 (LOW — Independently Closed):** `IntroOrientation.fromLandscapeFlag`, `computeContainedViewportFit`, `IntroPolicyTest.b16_*`, and `BrandingResourceContractTest.b20_*` (exact portrait/landscape video and fallback sizes, SHA-256 hashes, and `1080×1920` / `1920×1080` PNG dimensions) remain completely preserved.
+- **A-F01 Production Immutability (Independently Accepted):** `app/src/main/java/com/superpowercalculator/app/calculator/SessionCalculationHistory.kt` (`CalculationHistoryEntry` defensive `Collections.unmodifiableList(ArrayList(capturedValues))`, explicit `copy(...)`, `component1()..component11()`, `equals`, `hashCode`, `toString`) and all 7 independently accepted immutability tests in `HistoryEntryImmutabilityTest.kt` remain completely preserved.
+
+---
+
+## 3. Four-Finding Final Closure Matrix (FC-01 through FC-04)
+
+| Closure ID (Finding / Severity) | Original Proven Defect | Actual Bounded Root-Cause Correction | Exact Changed Production Files & Symbols |
+|---|---|---|---|
+| **FC-01** (B-F03 / MEDIUM) | `IntroSessionStateMachine.onPlaybackCompleted` called `releaseResourceOnce()` before retiring media callback authority or transitioning out of `PLAYING`. A reentrant callback inside `release()` (e.g., `onPlaybackError(token)`, duplicate completion, `onUserSkip()`, `onHostStopped()`, `onHostDestroyed()`, or deadline expiration) could settle the state machine, clear `activeToken`, and cancel `absoluteDeadlineHandle`, after which the outer frame resumed and resurrected `HANDING_OFF` with a retired token and no active deadline owner. | Added explicit `mediaAuthorityActive` guard checked by `isMediaStageActive(token)`. In `onPlaybackCompleted(token)`: (1) validate `isMediaStageActive(token)` and cancel preparation deadline; (2) evaluate pre-cleanup remaining budget/fade and settle immediately (retiring authority/token/deadlines before release) if `<= 0`; (3) otherwise set `mediaAuthorityActive = false`, `stage = IntroStage.HANDING_OFF`, and `handoffDurationMs = preCleanupFadeMs` while keeping `activeToken` and `absoluteDeadlineHandle` intact; (4) invoke `releaseResourceOnce()`; (5) revalidate `ownerActive && stage == IntroStage.HANDING_OFF && activeToken == token` so any nested Skip/Back/ConfigChange/Stop/Destroy/Deadline stays terminal; (6) reevaluate post-cleanup remaining monotonic budget against the original `4,000 ms` deadline, settling immediately if expired or `< 16 ms` remain, else scheduling `handoffDeadlineHandle` with a post-schedule revalidation before `publishToActiveOwner()`. Hardened `attachResource` replacement cleanup with the same post-release revalidation. | `app/src/main/java/com/superpowercalculator/app/branding/IntroPolicy.kt`: `IntroSessionStateMachine.mediaAuthorityActive`, `admit`, `attachResource`, `onPlaybackCompleted`, `isMediaStageActive`, `settle` |
+| **FC-02** (B-F01 / MEDIUM) | Three concrete gaps: (A) Compose Foundation `1.7.6` `Clickable_androidKt.isEnter` bytecode accepts only `DPAD_CENTER` (`23`), `ENTER` (`66`), `NUMPAD_ENTER` (`160`) — not `SPACE` (`62`), so delegating Space to `Surface(onClick)` fails; (B) `BrandIntroOverlay.onPreviewKeyEvent` swallowed `Key.DirectionCenter` (and hardware `Key.Back`) in `else -> true`; (C) Skip `Surface` disappeared during `HANDING_OFF` (`if (snapshot.mediaSurfaceActive)`), and `runCatching { skipFocusRequester.requestFocus() }` silently ignored focus failure (furthermore, `Surface(onClick)` uses `FocusableInNonTouchMode` which disables focus in touch mode). | Added shared pure-JVM policy in `IntroPolicy.kt`: `IntroUiSnapshot.skipControlVisible` (`== blocksCalculatorInteraction`, covering `PREPARING`, `PLAYING`, `HANDING_OFF`), `IntroKeyType`, `IntroKeyEdge`, `IntroKeyAction`, `resolveIntroKeyAction`, `IntroFocusAcquisitionDisposition`, `resolveIntroFocusAcquisitionDisposition`, and `StartupInteractionHost.{handleIntroKeyEvent, handleSkipFocusAcquisitionResult}`. In `BrandIntro.kt`: render Skip `Surface` for all `snapshot.skipControlVisible` stages; add `.focusRequester(skipFocusRequester).onFocusChanged { ... }.focusable()` (verified against Compose `1.7.6` `AndroidComposeView` `setFocusableInTouchMode(true)` and synchronous `refreshFocusEventNodes`); replace `runCatching` with bounded `try/catch (RuntimeException)` + `resolveIntroFocusAcquisitionDisposition` dismissing immediately via `onSkip()` if focus is not established (no retry loops, no waiting, no IME popup); handle `Enter`, `NumPadEnter`, `Spacebar`, `DirectionCenter`, `Escape` exclusively on non-cancelled `KeyUp` via `resolveIntroKeyAction` (consuming `KeyDown`/other so child `Surface` never double-activates), passing `Key.Back` to `BackHandler` and `Volume*` to system audio. In `MainActivity.kt`: added bounded `override fun dispatchKeyEvent(event: KeyEvent): Boolean` active strictly while `!coordinator.isCalculatorInteractionAllowed`, sharing `resolveIntroKeyAction` and delegating immediately to `super.dispatchKeyEvent(event)` after settlement. | `app/src/main/java/com/superpowercalculator/app/branding/IntroPolicy.kt`: `IntroUiSnapshot.skipControlVisible`, `IntroKeyType`, `IntroKeyEdge`, `IntroKeyAction`, `resolveIntroKeyAction`, `IntroFocusAcquisitionDisposition`, `resolveIntroFocusAcquisitionDisposition`, `StartupInteractionHost.{handleIntroKeyEvent, handleSkipFocusAcquisitionResult}`; `app/src/main/java/com/superpowercalculator/app/branding/BrandIntro.kt`: `BrandIntroOverlay`, `mapComposeKeyToIntroKeyType`, `mapComposeKeyEventToIntroKeyEdge`; `app/src/main/java/com/superpowercalculator/app/MainActivity.kt`: `dispatchKeyEvent`, `mapAndroidKeyCodeToIntroKeyType`, `mapAndroidKeyEventToIntroKeyEdge` |
+| **FC-03** (B-F01 / B-F04 / LOW) | `MainActivity.kt` wrapped `onRecallHistory` using `coordinator.dispatchCalculatorAction { viewModel.onRecallHistory(entryId) }`, returning admission status (`true` whenever unobstructed) and discarding the actual `Boolean` returned by `viewModel.onRecallHistory(entryId)`, breaking `CalculatorRoute` focus-return behavior on rejected recalls. | Changed `onRecallHistory` in `MainActivity.kt` to `coordinator.dispatchCalculatorActionOrDefault(defaultValue = false) { viewModel.onRecallHistory(entryId) }`, matching `onRecallSavedHistory`. Audited all 25 wrapped callbacks in `MainActivity.kt` against `CalculatorRoute`, `LiveValueActions`, `CalculatorViewModel`, and `CalculationSessionController`: confirmed `onRecallHistory` and `onRecallSavedHistory` are the sole `Boolean`-returning callbacks and all others return `Unit`. | `app/src/main/java/com/superpowercalculator/app/MainActivity.kt`: `onRecallHistory` callback inside `CalculatorRoute(...)` |
+| **FC-04** (A-F01 / MEDIUM) | `HistoryEntryImmutabilityTest.frozenReplayUsesPreservedImmutableHistoricalPremises` called `controller.onRecallHistory(boundEntry.id)` without opening `ContextualView.HISTORY`, so `CalculationSessionController.onRecallHistory` returned `false` and the test could not reach its frozen-replay assertion. | Prepared the real `CalculationSessionController` via its legitimate production path: verified `ContextualView.NONE`, called `controller.onOpenOverlay(ContextualView.HISTORY)`, asserted `ContextualView.HISTORY`, explicitly asserted `assertTrue(controller.onRecallHistory(boundEntry.id))`, asserted `ContextualView.NONE`, `Editing` outcome, `frozenReplay == true`, and captured `A = 6`, explicitly called `controller.onCalculate()` and ran the single queued task, and asserted exact `10` (not `104`), preserved captured `A = 6`, unchanged live `A = 100`, unchanged live `Ans = 100`, and identical `liveValues` (proving replay does not mint live authority). | `app/src/test/java/com/superpowercalculator/app/calculator/HistoryEntryImmutabilityTest.kt`: `frozenReplayUsesPreservedImmutableHistoricalPremises` (production code unchanged) |
+
+---
+
+## 4. Source-Level Anti-Regression Audit & Conceptual Negative Falsifiers (§13)
+
+All tests below remain **`NOT RUN`** under this source-only order.
+
+| Closure ID | Authored / Repaired Test Methods | Production Symbol Exercised | Original Defect Detected | Deliberate Negative Mutation That Fails It | Remaining Runtime-Only Uncertainty |
+|---|---|---|---|---|---|
+| **FC-01** | `IntroPolicyTest`: `fc01_synchronousMediaErrorDuringReleaseCannotResurrectOrOrphanHandoff`, `fc01_synchronousDuplicatePlaybackCompletedDuringReleaseCannotDuplicateHandoff`, `fc01_synchronousSkipBackAndConfigChangeDuringReleaseRemainTerminalWithoutResurrection`, `fc01_hostStopAndDestroyDuringReleaseRemainTerminalAndSilent`, `fc01_absoluteDeadlineOrBudgetShrinkageDuringCleanupIsEnforcedWithoutExtension`, `fc01_lateCallbacksAfterNestedSettlementDuringReleaseCannotReviveIntro` (6 methods) | `IntroSessionStateMachine.onPlaybackCompleted`, `settle`, `isMediaStageActive`, `StartupInteractionHost.isCalculatorInteractionAllowed` | Reentrant callback during `releaseResourceOnce()` resurrecting `HANDING_OFF` with retired token / cancelled deadline, leaking duplicate timers, overwriting nested settlement reason, or exceeding `4,000 ms` budget after slow release. | Moving `releaseResourceOnce()` before retiring `mediaAuthorityActive`/`stage`, omitting post-cleanup ownership/stage/token revalidation, or omitting post-cleanup monotonic budget reevaluation. | Real Android `MediaPlayer.release()` threading/blocking latency and main-looper scheduling jitter on physical hardware (`NOT RUN`). |
+| **FC-02** | `IntroPolicyTest`: `fc02_skipControlRemainsAvailableAcrossAllObstructiveStagesAndHiddenWhenSettled`, `fc02_keyPolicyDismissesOnKeyUpForAllIntendedKeysPassesBackAndBlocksOtherKeys`, `fc02_startupHostKeyDispatchSettlesOnceWithoutDuplicateSideEffectsAcrossObstructiveStages`, `fc02_focusAcquisitionFailureImmediatelyDismissesIntroWithoutTrappingAccess` (4 methods); `BrandingResourceContractTest.bf01_bf04_mainActivityAndOverlayWireExclusiveIsolationWithoutMutatingCalculator` (strengthened) | `IntroUiSnapshot.skipControlVisible`, `resolveIntroKeyAction`, `resolveIntroFocusAcquisitionDisposition`, `StartupInteractionHost.{handleIntroKeyEvent, handleSkipFocusAcquisitionResult}`, `BrandIntro.kt`, `MainActivity.kt` | Missing Space/D-pad Center activation, Back swallowing, Skip disappearing during `HANDING_OFF`, double-activation on `KeyDown`+`KeyUp`, silent focus failure, or post-settlement key interception. | Changing `skipControlVisible` back to `mediaSurfaceActive`, removing `SPACE`/`DPAD_CENTER` from `DISMISS_SKIP`, dismissing on `KEY_DOWN`, returning `RETAIN_INTRO` on focus failure, or removing `dispatchKeyEvent` / `.focusable()` / `onFocusChanged`. | Real Android Compose focus traversal, `Window` focus timing on cold start, TalkBack announcement/actions, physical Bluetooth/USB keyboard and D-pad hardware delivery, and IME non-popup on device (`NOT RUN`). |
+| **FC-03** | `IntroPolicyTest.fc03_sessionHistoryRecallPreservesActualBooleanAcrossObstructedRejectedAndAcceptedPaths` (1 method); `BrandingResourceContractTest.fc03_mainActivityRecallCallbacksPreserveReturnedBooleanContract` (1 method) | `StartupInteractionHost.dispatchCalculatorActionOrDefault`, real `CalculationSessionController.onRecallHistory`, actual `MainActivity.kt` `onRecallHistory` & `onRecallSavedHistory` lambda blocks, `CalculatorScreen.kt` `CalculatorRoute` signature | `MainActivity.kt` returning admission `true` when unobstructed `viewModel.onRecallHistory` returned `false`, or invoking recall while obstructed. | Reverting `MainActivity.kt` `onRecallHistory` back to `coordinator.dispatchCalculatorAction { ... }`, or returning `true` unconditionally in unobstructed rejected recall. | Real Android `ComponentActivity` + `CalculatorRoute` Compose `lastOpener` focus restoration after rejected vs accepted recall on device (`NOT RUN`). Pure-JVM + source-block checks do not prove full Activity runtime behavior. |
+| **FC-04** | `HistoryEntryImmutabilityTest.frozenReplayUsesPreservedImmutableHistoricalPremises` (repaired in place) | Real `CalculationSessionController` (`onOpenOverlay`, `onRecallHistory`, `onCalculate`, `onVariableStore`), `RealExactEngineAdapter`, `CalculationHistoryEntry` | Calling `onRecallHistory` without `ContextualView.HISTORY` (always returning `false`) or mutating live `A`/`Ans` or captured premises during frozen replay. | Removing `controller.onOpenOverlay(ContextualView.HISTORY)`, mutating `boundEntry.capturedValues`, letting frozen replay read live `A = 100` (yielding `104`), or minting live `Ans = 10` during replay. | Host-JVM execution (`NOT RUN`; pure JVM contract with no Android dependency). |
+
+---
+
+## 5. Test Inventory Reconciliation (All Post-`feb62fa7...` Tests `NOT RUN`)
+
+| Test File | Prior `@Test` Count | Final `@Test` Count | Added | Repaired / Replaced | Removed | Expected Debug + Release Runner Effect |
+|---|---:|---:|---:|---:|---:|---:|
+| `app/src/test/java/com/superpowercalculator/app/branding/IntroPolicyTest.kt` | 25 | 36 | +11 | 0 | 0 | +22 occurrences (+0 XML) |
+| `app/src/test/java/com/superpowercalculator/app/branding/BrandingResourceContractTest.kt` | 5 | 6 | +1 | 0 (`bf01_bf04_*` strengthened) | 0 | +2 occurrences (+0 XML) |
+| `app/src/test/java/com/superpowercalculator/app/calculator/HistoryEntryImmutabilityTest.kt` | 8 | 8 | 0 | 1 (`frozenReplayUsesPreservedImmutableHistoricalPremises`) | 0 | +0 occurrences (+0 XML) |
+| **Mission Total (`:app`, 2 variants)** | **38** | **50** | **+12** | **1** | **0** | **+24 occurrences (+0 XML)** |
+
+- **Last locally qualified host-JVM baseline (`feb62fa7...`):** `1,082` passing runner occurrences / `68` XML reports.
+- **Previous candidate prediction (`ce5ea3e7...` / `122584ea...`):** `1,264` runner occurrences / `78` XML reports (`93` net newly authored methods above `feb62fa7...`, `NOT RUN`).
+- **Revised final candidate prediction (`148322a0...`):** **`1,288` expected runner occurrences** (`1,264 + 24`), **`78` expected XML reports** (`78 + 0`), **`105` net newly authored `@Test` methods** above `feb62fa7...`. **Execution status: `NOT RUN`.**
+
+---
+
+## 6. Static Verification, Cached Library API Inspection & Preservation
+
+- **Cached Compose `1.7.6` / Material3 `1.3.1` / Activity `1.9.3` / Core `1.13.1` / Android SDK `35` `javap` checks:**
+  - Verified `Clickable_androidKt.isEnter` bytecode switches only on `23` (`DPAD_CENTER`), `66` (`ENTER`), `160` (`NUMPAD_ENTER`) — confirming `SPACE` (`62`) is excluded.
+  - Verified `FocusRequester.requestFocus()` returns `Unit` (not `Boolean`), `FocusableInNonTouchMode` disables `canFocus` in touch mode, `AndroidComposeView` sets `setFocusable(true)` and `setFocusableInTouchMode(true)`, and `FocusTransactionsKt.performRequestFocus` synchronously invokes `refreshFocusEventNodes` -> `FocusChangedNode.onFocusEvent`.
+  - Verified `Key.Companion` exposes `Enter`, `NumPadEnter`, `Spacebar`, `DirectionCenter`, `Escape`, `Back`, `VolumeUp`, `VolumeDown`, `VolumeMute`; `androidx.compose.ui.input.key.KeyEvent` exposes `getNativeKeyEvent()`; `androidx.core.app.ComponentActivity.dispatchKeyEvent(event: KeyEvent)` takes non-null `android.view.KeyEvent`; `android.view.KeyEvent` exposes `ACTION_DOWN`, `ACTION_UP`, `isCanceled()`, `KEYCODE_ENTER`, `KEYCODE_NUMPAD_ENTER`, `KEYCODE_SPACE`, `KEYCODE_DPAD_CENTER`, `KEYCODE_ESCAPE`, `KEYCODE_BACK`, `KEYCODE_VOLUME_UP/DOWN/MUTE`.
+- **Static syntax and isolation audit:** All 6 modified Kotlin files balanced; `IntroPolicy.kt` has zero Android/AndroidX imports; zero `Thread.sleep`/`WebView`/`ExoPlayer`/`Media3`/mocking frameworks; `git diff --check` clean.
+- **Strict preservation verified byte-for-byte:**
+  - All `:math:*` and `:core:designsystem` modules, `IntroPlayback.kt`, `SessionCalculationHistory.kt`, `CalculationSession.kt`, `CalculatorViewModel.kt`, `CalculatorScreen.kt`, `CalculatorUiText.kt`, `LiveValueBank.kt`, `ExactEngineAdapter.kt`, `ExpressionEdit.kt`, `HistoryCodec.kt`, `AndroidManifest.xml`, Gradle config/wrapper, 6 lockfiles, and 598 verification pins unchanged.
+  - All 4 legacy files (`app.js`, `index.html`, `styles.css`, `Untitled-1.py`) verified byte-for-byte identical.
+  - Approved branding assets (`superpower_intro.mp4` portrait/landscape, `superpower_intro_final.png` portrait/landscape) verified byte-for-byte identical.
+  - Historical APK (`D:\Job\calculator\app\build\outputs\apk\debug\app-debug.apk`, `9,111,682` B, SHA-256 `924F3087F31D34F036B1D4EF2121C10296E4E91D7CEC60C8F68DFB267617F654`) untouched; not a build of this candidate.
+  - Storage measured preflight: `C:` `90.62 GB` free, `D:` `59.67 GB` free. Zero downloads, zero shared-cache edits, zero CI runs.
+
+---
+
+## 7. Next Gate and Remaining Obligations
+
+- **Immediate next gate:** Bounded independent closure verification of the 6-path delta (`ce5ea3e7...` → `148322a0...`) confirming closure of FC-01..FC-04 and preservation of B-F02, B-F05, and A-F01 production code.
+- **Subsequent host-JVM/lint qualification (`NOT RUN`, requires separate `D-45` renewal):** Verify compilation, Android Lint (`OldTargetApi` and expected clearance of `MissingApplicationIcon`), exact preservation of prior `1,082` cases, and `1,288` expected runner occurrences across `78` XML reports.
+- **Physical-device obligations (`NOT RUN`):** Real `MediaPlayer` hardware decode/release behavior, monotonic handoff frame timing under Android scheduling, hardware keyboard (`Enter`/`NumPadEnter`/`Space`/`D-pad Center`/`Escape`/`Back`/`Volume*`), Compose focus traversal and cold-start focus acquisition, TalkBack traversal/actions, IME non-popup, pointer interception, rejected vs accepted history recall focus restoration, launcher/adaptive/monochrome icons, and RTL/cutout/multi-window rendering.
+- **P04 remains `PARTIAL`; production release remains `NO-GO`.**
