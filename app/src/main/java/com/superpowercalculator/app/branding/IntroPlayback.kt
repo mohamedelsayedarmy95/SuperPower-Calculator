@@ -1,5 +1,6 @@
 package com.superpowercalculator.app.branding
 
+import android.content.res.AssetFileDescriptor
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Matrix
@@ -22,6 +23,144 @@ internal class MainLooperDeadlineScheduler(
         handler.postDelayed(task, clampedDelay)
         return IntroCancellable {
             handler.removeCallbacks(task)
+        }
+    }
+}
+
+internal interface CloseableDescriptor {
+    fun close()
+}
+
+internal interface ManagedSurface {
+    fun release()
+}
+
+internal interface ManagedMediaPlayer<D : CloseableDescriptor, S : ManagedSurface> {
+    fun setDataSource(descriptor: D)
+    fun setSurface(surface: S?)
+    fun setVolume(left: Float, right: Float)
+    fun setLooping(looping: Boolean)
+    fun registerListeners(
+        onVideoSizeChanged: (Int, Int) -> Unit,
+        onRenderingStart: () -> Unit,
+        onCompletion: () -> Unit,
+        onError: () -> Unit,
+        onPrepared: () -> Unit,
+    )
+    fun prepareAsync()
+    fun start()
+    fun clearListeners()
+    fun stopIfPlaying()
+    fun reset()
+    fun release()
+}
+
+internal fun runBestEffortMediaCleanup(action: () -> Unit) {
+    try {
+        action()
+    } catch (_: IOException) {
+        // Best-effort cleanup; never block release of remaining resources.
+    } catch (_: RuntimeException) {
+        // Best-effort cleanup; never block release of remaining resources.
+    }
+}
+
+internal fun <D : CloseableDescriptor, S : ManagedSurface> releaseMediaResourcesBestEffort(
+    player: ManagedMediaPlayer<D, S>?,
+    surface: S?,
+) {
+    if (player != null) {
+        runBestEffortMediaCleanup { player.clearListeners() }
+        runBestEffortMediaCleanup { player.setSurface(null) }
+        runBestEffortMediaCleanup { player.stopIfPlaying() }
+        runBestEffortMediaCleanup { player.reset() }
+        runBestEffortMediaCleanup { player.release() }
+    }
+    if (surface != null) {
+        runBestEffortMediaCleanup { surface.release() }
+    }
+}
+
+/**
+ * Single production-owned atomic acquisition and preparation path for native intro playback.
+ * Guarantees that any recoverable failure (IOException or RuntimeException) at any step
+ * closes the descriptor, releases partially constructed player/surface resources, and settles
+ * the intro without leaking handles or crashing startup. Fatal JVM Errors propagate normally.
+ */
+internal fun <D : CloseableDescriptor, S : ManagedSurface> acquireAndPrepareIntroMedia(
+    openDescriptor: () -> D?,
+    createPlayer: () -> ManagedMediaPlayer<D, S>,
+    createSurface: () -> S,
+    transferOwnership: (ManagedMediaPlayer<D, S>, S) -> Boolean,
+    releaseTransferred: () -> Unit,
+    onVideoSizeChanged: (Int, Int) -> Unit,
+    onRenderingStart: () -> Unit,
+    onCompletion: () -> Unit,
+    onError: () -> Unit,
+    onPrepared: () -> Unit,
+    onMissingResource: () -> Unit,
+    onRecoverableFailure: () -> Unit,
+): Boolean {
+    var descriptor: D? = null
+    var player: ManagedMediaPlayer<D, S>? = null
+    var surface: S? = null
+    var ownershipTransferred = false
+
+    try {
+        descriptor = openDescriptor()
+        if (descriptor == null) {
+            onMissingResource()
+            return false
+        }
+
+        val createdPlayer = createPlayer()
+        player = createdPlayer
+
+        val createdSurface = createSurface()
+        surface = createdSurface
+
+        createdPlayer.setDataSource(descriptor)
+        val openedDescriptor = descriptor
+        descriptor = null
+        runBestEffortMediaCleanup { openedDescriptor.close() }
+
+        createdPlayer.setSurface(createdSurface)
+        createdPlayer.setVolume(0f, 0f)
+        createdPlayer.setLooping(false)
+        createdPlayer.registerListeners(
+            onVideoSizeChanged = onVideoSizeChanged,
+            onRenderingStart = onRenderingStart,
+            onCompletion = onCompletion,
+            onError = onError,
+            onPrepared = onPrepared,
+        )
+
+        if (!transferOwnership(createdPlayer, createdSurface)) {
+            return false
+        }
+        ownershipTransferred = true
+
+        createdPlayer.prepareAsync()
+        return true
+    } catch (_: IOException) {
+        if (ownershipTransferred) {
+            releaseTransferred()
+        }
+        onRecoverableFailure()
+        return false
+    } catch (_: RuntimeException) {
+        if (ownershipTransferred) {
+            releaseTransferred()
+        }
+        onRecoverableFailure()
+        return false
+    } finally {
+        val remainingDescriptor = descriptor
+        if (remainingDescriptor != null) {
+            runBestEffortMediaCleanup { remainingDescriptor.close() }
+        }
+        if (!ownershipTransferred) {
+            releaseMediaResourcesBestEffort(player = player, surface = surface)
         }
     }
 }
@@ -127,6 +266,100 @@ private class NativeIntroPlaybackController(
     }
 }
 
+private class AndroidDescriptorAdapter(
+    val afd: AssetFileDescriptor,
+) : CloseableDescriptor {
+    override fun close() {
+        afd.close()
+    }
+}
+
+private class AndroidSurfaceAdapter(
+    val nativeSurface: Surface,
+) : ManagedSurface {
+    override fun release() {
+        nativeSurface.release()
+    }
+}
+
+private class AndroidMediaPlayerAdapter(
+    private val nativePlayer: MediaPlayer,
+) : ManagedMediaPlayer<AndroidDescriptorAdapter, AndroidSurfaceAdapter> {
+    override fun setDataSource(descriptor: AndroidDescriptorAdapter) {
+        nativePlayer.setDataSource(
+            descriptor.afd.fileDescriptor,
+            descriptor.afd.startOffset,
+            descriptor.afd.declaredLength,
+        )
+    }
+
+    override fun setSurface(surface: AndroidSurfaceAdapter?) {
+        nativePlayer.setSurface(surface?.nativeSurface)
+    }
+
+    override fun setVolume(left: Float, right: Float) {
+        nativePlayer.setVolume(left, right)
+    }
+
+    override fun setLooping(looping: Boolean) {
+        nativePlayer.isLooping = looping
+    }
+
+    override fun registerListeners(
+        onVideoSizeChanged: (Int, Int) -> Unit,
+        onRenderingStart: () -> Unit,
+        onCompletion: () -> Unit,
+        onError: () -> Unit,
+        onPrepared: () -> Unit,
+    ) {
+        nativePlayer.setOnVideoSizeChangedListener { _, width, height ->
+            onVideoSizeChanged(width, height)
+        }
+        nativePlayer.setOnInfoListener { _, what, _ ->
+            if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
+                onRenderingStart()
+            }
+            false
+        }
+        nativePlayer.setOnCompletionListener { onCompletion() }
+        nativePlayer.setOnErrorListener { _, _, _ ->
+            onError()
+            true
+        }
+        nativePlayer.setOnPreparedListener { onPrepared() }
+    }
+
+    override fun prepareAsync() {
+        nativePlayer.prepareAsync()
+    }
+
+    override fun start() {
+        nativePlayer.start()
+    }
+
+    override fun clearListeners() {
+        nativePlayer.setOnPreparedListener(null)
+        nativePlayer.setOnCompletionListener(null)
+        nativePlayer.setOnErrorListener(null)
+        nativePlayer.setOnInfoListener(null)
+        nativePlayer.setOnVideoSizeChangedListener(null)
+    }
+
+    override fun stopIfPlaying() {
+        if (nativePlayer.isPlaying) {
+            nativePlayer.stop()
+        }
+    }
+
+    override fun reset() {
+        nativePlayer.reset()
+    }
+
+    override fun release() {
+        nativePlayer.release()
+    }
+}
+
 private class NativeIntroPlayer(
     textureView: TextureView,
     private val token: Long,
@@ -136,8 +369,8 @@ private class NativeIntroPlayer(
     private val released = AtomicBoolean(false)
 
     private var textureViewRef: TextureView? = textureView
-    private var surface: Surface? = null
-    private var mediaPlayer: MediaPlayer? = null
+    private var ownedSurface: AndroidSurfaceAdapter? = null
+    private var ownedPlayer: AndroidMediaPlayerAdapter? = null
     private var prepareStarted: Boolean = false
     private var playbackStarted: Boolean = false
     private var firstFrameNotified: Boolean = false
@@ -202,39 +435,27 @@ private class NativeIntroPlayer(
         videoHeight = orientation.videoHeight
         applyAspectTransform(viewWidth, viewHeight)
 
-        val afd = try {
-            view.resources.openRawResourceFd(R.raw.superpower_intro)
-        } catch (_: Resources.NotFoundException) {
-            null
-        }
-        if (afd == null) {
-            stateMachine.onPlaybackError(token, missingResource = true)
-            return
-        }
-
-        val player = MediaPlayer()
-        val newSurface = Surface(surfaceTexture)
-        mediaPlayer = player
-        surface = newSurface
-
-        try {
-            try {
-                player.setDataSource(
-                    afd.fileDescriptor,
-                    afd.startOffset,
-                    afd.declaredLength,
-                )
-            } finally {
+        acquireAndPrepareIntroMedia(
+            openDescriptor = {
                 try {
-                    afd.close()
-                } catch (_: IOException) {
-                    // Best-effort descriptor close after MediaPlayer duped the fd.
+                    view.resources.openRawResourceFd(R.raw.superpower_intro)?.let(::AndroidDescriptorAdapter)
+                } catch (_: Resources.NotFoundException) {
+                    null
                 }
-            }
-            player.setSurface(newSurface)
-            player.setVolume(0f, 0f)
-            player.isLooping = false
-            player.setOnVideoSizeChangedListener { _, width, height ->
+            },
+            createPlayer = { AndroidMediaPlayerAdapter(MediaPlayer()) },
+            createSurface = { AndroidSurfaceAdapter(Surface(surfaceTexture)) },
+            transferOwnership = { player, surface ->
+                if (released.get()) {
+                    false
+                } else {
+                    ownedPlayer = player as AndroidMediaPlayerAdapter
+                    ownedSurface = surface as AndroidSurfaceAdapter
+                    true
+                }
+            },
+            releaseTransferred = ::release,
+            onVideoSizeChanged = { width, height ->
                 runOnMainIfActive {
                     if (width > 0 && height > 0) {
                         videoWidth = width
@@ -245,55 +466,49 @@ private class NativeIntroPlayer(
                         }
                     }
                 }
-            }
-            player.setOnInfoListener { _, what, _ ->
-                if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
-                    runOnMainIfActive {
-                        if (!firstFrameNotified) {
-                            firstFrameNotified = true
-                            stateMachine.onFirstFrameRendered(token)
-                        }
+            },
+            onRenderingStart = {
+                runOnMainIfActive {
+                    if (!firstFrameNotified) {
+                        firstFrameNotified = true
+                        stateMachine.onFirstFrameRendered(token)
                     }
                 }
-                false
-            }
-            player.setOnCompletionListener {
+            },
+            onCompletion = {
                 runOnMainIfActive {
                     stateMachine.onPlaybackCompleted(token)
                 }
-            }
-            player.setOnErrorListener { _, _, _ ->
+            },
+            onError = {
                 runOnMainIfActive {
                     stateMachine.onPlaybackError(token, missingResource = false)
                 }
-                true
-            }
-            player.setOnPreparedListener { preparedPlayer ->
+            },
+            onPrepared = {
                 runOnMainIfActive {
+                    val activePlayer = ownedPlayer ?: return@runOnMainIfActive
                     if (stateMachine.onPrepared(token)) {
                         val currentView = textureViewRef
                         if (currentView != null) {
                             applyAspectTransform(currentView.width, currentView.height)
                         }
                         try {
-                            preparedPlayer.start()
+                            activePlayer.start()
                             playbackStarted = true
-                        } catch (_: IllegalStateException) {
+                        } catch (_: RuntimeException) {
                             stateMachine.onPlaybackError(token, missingResource = false)
                         }
                     }
                 }
-            }
-            player.prepareAsync()
-        } catch (_: IOException) {
-            stateMachine.onPlaybackError(token, missingResource = false)
-        } catch (_: IllegalArgumentException) {
-            stateMachine.onPlaybackError(token, missingResource = false)
-        } catch (_: IllegalStateException) {
-            stateMachine.onPlaybackError(token, missingResource = false)
-        } catch (_: SecurityException) {
-            stateMachine.onPlaybackError(token, missingResource = false)
-        }
+            },
+            onMissingResource = {
+                stateMachine.onPlaybackError(token, missingResource = true)
+            },
+            onRecoverableFailure = {
+                stateMachine.onPlaybackError(token, missingResource = false)
+            },
+        )
     }
 
     private fun applyAspectTransform(viewWidth: Int, viewHeight: Int) {
@@ -332,50 +547,10 @@ private class NativeIntroPlayer(
             view.surfaceTextureListener = null
         }
 
-        val player = mediaPlayer
-        mediaPlayer = null
-        if (player != null) {
-            try {
-                player.setOnPreparedListener(null)
-                player.setOnCompletionListener(null)
-                player.setOnErrorListener(null)
-                player.setOnInfoListener(null)
-                player.setOnVideoSizeChangedListener(null)
-            } catch (_: RuntimeException) {
-                // Ignore listener cleanup errors on an already-failed native player.
-            }
-            try {
-                player.setSurface(null)
-            } catch (_: RuntimeException) {
-                // Ignore surface detach failure during teardown.
-            }
-            try {
-                if (player.isPlaying) {
-                    player.stop()
-                }
-            } catch (_: IllegalStateException) {
-                // Player was not in a stoppable state.
-            }
-            try {
-                player.reset()
-            } catch (_: RuntimeException) {
-                // Ignore reset error during teardown.
-            }
-            try {
-                player.release()
-            } catch (_: RuntimeException) {
-                // Ignore release error during teardown.
-            }
-        }
-
-        val surf = surface
-        surface = null
-        if (surf != null) {
-            try {
-                surf.release()
-            } catch (_: RuntimeException) {
-                // Ignore surface release failure during teardown.
-            }
-        }
+        val player = ownedPlayer
+        ownedPlayer = null
+        val surface = ownedSurface
+        ownedSurface = null
+        releaseMediaResourcesBestEffort(player = player, surface = surface)
     }
 }
