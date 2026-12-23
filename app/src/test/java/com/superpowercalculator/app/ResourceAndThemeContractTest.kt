@@ -139,19 +139,19 @@ class ResourceAndThemeContractTest {
         assertFalse(key in parseStringResources(ar))
         assertEquals(
             mapOf(
-                "one" to "Current expression relative to captured values (%1$d check)",
-                "other" to "Current expression relative to captured values (%1$d checks)",
+                "one" to "Current expression relative to captured values (%1\$d check)",
+                "other" to "Current expression relative to captured values (%1\$d checks)",
             ),
             parsePluralResources(en)[key],
         )
         assertEquals(
             mapOf(
-                "zero" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (عدد الفحوص: %1$d)",
-                "one" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (فحص واحد: %1$d)",
-                "two" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (فحصان: %1$d)",
-                "few" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (%1$d فحوص)",
-                "many" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (%1$d فحصًا)",
-                "other" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (%1$d فحص)",
+                "zero" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (عدد الفحوص: %1\$d)",
+                "one" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (فحص واحد: %1\$d)",
+                "two" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (فحصان: %1\$d)",
+                "few" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (%1\$d فحوص)",
+                "many" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (%1\$d فحصًا)",
+                "other" to "التعبير الحالي بالنسبة إلى القيم الملتقطة (%1\$d فحص)",
             ),
             parsePluralResources(ar)[key],
         )
