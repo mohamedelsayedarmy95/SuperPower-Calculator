@@ -22,6 +22,11 @@ class BoundContractTest {
         assertThrows(IllegalArgumentException::class.java) { block() }
     }
 
+    private fun zeroBaseline() = BindingOrigin(
+        BindingOriginKind.EMPTY_MEMORY_ZERO_BASELINE, "memory-action-1", ContractVersions.BOUND,
+        VerificationDisposition.NOT_CHECKED, VerificationScope.NONE,
+    )
+
     private fun unchecked() = VerificationRecord(
         VerificationDisposition.NOT_CHECKED, VerificationScope.NONE, versions = ContractVersions.BOUND,
     )
@@ -119,7 +124,10 @@ class BoundContractTest {
                     else VerificationScope.FULL_EXPRESSION_WITH_BINDINGS
                 for (disposition in VerificationDisposition.entries) {
                     for (scope in VerificationScope.entries) {
-                        val valid = (disposition == VerificationDisposition.VERIFIED_EXACT && scope == expected) ||
+                        val valid = if (kind == BindingOriginKind.EMPTY_MEMORY_ZERO_BASELINE) {
+                            versions == ContractVersions.BOUND &&
+                                disposition == VerificationDisposition.NOT_CHECKED && scope == VerificationScope.NONE
+                        } else (disposition == VerificationDisposition.VERIFIED_EXACT && scope == expected) ||
                             (disposition == VerificationDisposition.NOT_CHECKED && scope == VerificationScope.NONE)
                         if (valid) {
                             assertEquals(scope, BindingOrigin(kind, "id_1", versions, disposition, scope).scope)
@@ -132,6 +140,50 @@ class BoundContractTest {
         }
         rejects { origin.copy(versions = ContractVersions("unknown", "unknown", "unknown")) }
         rejects { origin.copy(versions = ContractVersions.CURRENT.copy(grammar = ContractVersions.BOUND.grammar)) }
+    }
+
+    @Test
+    fun zeroBaselineOriginIsConstructibleOnlyAsBoundUnchecked() {
+        assertEquals(
+            listOf("ACCEPTED_RESULT", "EXPLICIT_STORE_ACTION", "EMPTY_MEMORY_ZERO_BASELINE"),
+            BindingOriginKind.entries.map { it.name },
+        )
+        val zero = zeroBaseline()
+        assertEquals(ContractVersions.BOUND, zero.versions)
+        assertEquals(VerificationDisposition.NOT_CHECKED, zero.disposition)
+        assertEquals(VerificationScope.NONE, zero.scope)
+        rejects { zero.copy(versions = ContractVersions.CURRENT) }
+        rejects {
+            zero.copy(
+                disposition = VerificationDisposition.VERIFIED_EXACT,
+                scope = VerificationScope.FULL_EXPRESSION_WITH_BINDINGS,
+            )
+        }
+        // An ordinary origin cannot be relabelled into a baseline that hides its literal profile.
+        rejects { origin.copy(kind = BindingOriginKind.EMPTY_MEMORY_ZERO_BASELINE) }
+        rejects { zero.copy(sourceId = "") }
+        rejects { zero.copy(sourceId = "x".repeat(65)) }
+    }
+
+    @Test
+    fun zeroBaselinePremiseIsCanonicalZeroInMemoryOnly() {
+        val premise = ExactBinding(BindingSlot.MEM, Rational.ZERO, zeroBaseline())
+        assertEquals(premise, ExactBindingSnapshot.of(ans, premise)[BindingSlot.MEM])
+        // Every spelling of zero is canonicalized by Rational before this boundary sees it.
+        assertEquals(premise, ExactBinding(BindingSlot.MEM, Rational.of(0, -7), zeroBaseline()))
+        rejects { ExactBinding(BindingSlot.MEM, Rational.of(1, 3), zeroBaseline()) }
+        for (slot in BindingSlot.entries.filter { it != BindingSlot.MEM }) {
+            rejects { ExactBinding(slot, Rational.ZERO, zeroBaseline()) }
+            rejects { premise.copy(slot = slot) }
+        }
+        rejects { premise.copy(value = Rational.ONE) }
+        // The new restriction applies to the baseline kind only: a stored zero stays ordinary.
+        for (kind in listOf(BindingOriginKind.ACCEPTED_RESULT, BindingOriginKind.EXPLICIT_STORE_ACTION)) {
+            for (slot in BindingSlot.entries) {
+                assertEquals(Rational.ZERO, ExactBinding(slot, Rational.ZERO, origin.copy(kind = kind)).value)
+            }
+        }
+        assertNotEquals(premise, mem)
     }
 
     @Test

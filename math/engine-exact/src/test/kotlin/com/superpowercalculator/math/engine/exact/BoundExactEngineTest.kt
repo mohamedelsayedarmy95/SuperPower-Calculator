@@ -96,6 +96,42 @@ class BoundExactEngineTest {
     }
 
     @Test
+    fun emptyMemoryBaselineIsAnOrdinaryCheckedPremiseOnlyWhenSupplied() {
+        val zero = ExactBinding(BindingSlot.MEM, Rational.ZERO, BindingOrigin(
+            BindingOriginKind.EMPTY_MEMORY_ZERO_BASELINE, "memory-1", ContractVersions.BOUND,
+            VerificationDisposition.NOT_CHECKED, VerificationScope.NONE,
+        ))
+        val visible = binding(BindingSlot.A, Rational.of(5))
+        val bindings = ExactBindingSnapshot.of(zero, visible)
+        for ((expression, expected) in listOf("Mem+A" to Rational.of(5), "Mem-A" to Rational.of(-5))) {
+            val exact = value(run(expression, bindings), expected)
+            val verification = exact.metadata.verification
+            assertEquals(VerificationDisposition.VERIFIED_EXACT, verification.disposition)
+            assertEquals(VerificationScope.FULL_EXPRESSION_WITH_BINDINGS, verification.scope)
+            assertEquals(2, verification.checks.count { it.operation == Operation.BOUND_OPERAND })
+            assertEquals(listOf(zero, visible), exact.metadata.bindingEvidence!!.entries)
+        }
+        // The engine never invents the baseline: absent memory in a request stays missing.
+        for (expression in listOf("Mem+A", "Mem-A")) {
+            failure(run(expression, ExactBindingSnapshot.of(visible)),
+                ResultState.ERROR, DiagnosticCode.SEM_MISSING_BINDING)
+        }
+    }
+
+    @Test
+    fun memoryOperandsKeepExactFractionsAndCancelToCanonicalZero() {
+        val bindings = ExactBindingSnapshot.of(
+            binding(BindingSlot.MEM, Rational.of(1, 3)), binding(BindingSlot.A, Rational.of(1, 6)),
+        )
+        value(run("Mem+A", bindings), Rational.of(1, 2))
+        value(run("Mem-A", bindings), Rational.of(1, 6))
+        val equal = ExactBindingSnapshot.of(
+            binding(BindingSlot.MEM, Rational.of(-7, 9)), binding(BindingSlot.A, Rational.of(-7, 9)),
+        )
+        value(run("Mem-A", equal), Rational.ZERO)
+    }
+
+    @Test
     fun missingLaterReferenceIsRejectedBeforeAnyArithmeticAndHasItsOwnSpan() {
         val result = run("1/0+Mem+Z", snapshot())
         failure(result, ResultState.ERROR, DiagnosticCode.SEM_MISSING_BINDING)

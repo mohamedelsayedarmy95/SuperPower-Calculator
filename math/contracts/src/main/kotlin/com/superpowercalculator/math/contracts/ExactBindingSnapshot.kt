@@ -13,7 +13,12 @@ enum class BindingSlot(val spelling: String) {
     }
 }
 
-enum class BindingOriginKind { ACCEPTED_RESULT, EXPLICIT_STORE_ACTION }
+/**
+ * How a premise came to exist. [EMPTY_MEMORY_ZERO_BASELINE] marks the request-local zero that an
+ * explicit memory addition or subtraction starts from when memory is empty. It records that no
+ * earlier result exists, so it can never be verified and can never be a stored value.
+ */
+enum class BindingOriginKind { ACCEPTED_RESULT, EXPLICIT_STORE_ACTION, EMPTY_MEMORY_ZERO_BASELINE }
 
 /**
  * Immediate descriptive origin of an exact premise. It is not an authentication token or proof
@@ -39,6 +44,13 @@ data class BindingOrigin(
             (disposition == VerificationDisposition.VERIFIED_EXACT && scope == checkedScope) ||
                 (disposition == VerificationDisposition.NOT_CHECKED && scope == VerificationScope.NONE)
         ) { "invalid exact premise origin disposition and scope" }
+        if (kind == BindingOriginKind.EMPTY_MEMORY_ZERO_BASELINE) {
+            require(
+                versions == ContractVersions.BOUND &&
+                    disposition == VerificationDisposition.NOT_CHECKED &&
+                    scope == VerificationScope.NONE
+            ) { "zero-baseline origin is bound/unchecked only" }
+        }
     }
 }
 
@@ -47,7 +59,15 @@ data class ExactBinding(
     val slot: BindingSlot,
     val value: Rational,
     val origin: BindingOrigin,
-)
+) {
+    init {
+        if (origin.kind == BindingOriginKind.EMPTY_MEMORY_ZERO_BASELINE) {
+            require(slot == BindingSlot.MEM && value == Rational.ZERO) {
+                "zero-baseline premise is canonical 0/1 in Mem only"
+            }
+        }
+    }
+}
 
 /**
  * Bounded immutable capture. Fixed slot lookup, distinct absence from explicit zero, canonical
