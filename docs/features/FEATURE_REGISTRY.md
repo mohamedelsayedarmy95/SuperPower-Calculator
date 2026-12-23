@@ -69,6 +69,17 @@ Source commit `092d56e25ba26b04d04cc4e98cd110e899802044` (`8c6c0fa26252af7d1a552
 | C-007 | Bounded 2-worker zero-queue scheduler (`SynchronousQueue` + `AbortPolicy`), 5-field latest-wins reducer, rotation/background retirement, in-memory-only `CalculatorViewModel` | `PARTIAL` | `CalculationSessionTest` (real executor latch concurrency + stale race suite); Android process-death runtime `NOT RUN` |
 | C-008 | Exhaustive typed EN/AR diagnostics (11 `ResultState`, 16 `LimitKind`, all `DiagnosticCode`), 6-form Arabic plurals, `Input rules`, and `Limit details` | `PARTIAL` | `ExactEngineAdapterContractTest`, `ResourceAndThemeContractTest` (exact EN/AR string & plural parity), `lintDebug`/`lintRelease`; fluent Arabic & TalkBack review `NOT RUN` |
 
+### 2.5 P04 Brand Identity and Bounded Native Startup Intro (`CAL-SOVEREIGN-BRAND-IDENTITY-INTEGRATION-01`, 2026-12-23)
+
+Source candidate `25ed42b13171b5ae6be4e03267f6cbde1600c972` / `5957bf6ff2601eea0f26c66ad11f50cf61fbd58c` (Commit 01 `0d8e8008...` + Commit 02 `25ed42b1...`). Static asset/XML/EN-AR/source checks completed; Gradle compilation, Android Lint, 20 new JVM unit tests (`B-01..B-20`), APK build, and physical-device playback/launcher rendering remain **`NOT RUN`**. Full record: [brand identity report](../reports/CAL-SOVEREIGN-BRAND-IDENTITY-INTEGRATION-01-REPORT.md).
+
+| ID | Capability | Status | Primary evidence & explicit limitations |
+|---|---|---|---|
+| B-001 | Approved visual identity, 5-density legacy icons, API 26 adaptive icon, API 33 monochrome vector silhouette, and API 31+ `#040B1A` splash themes | `SOURCE_IMPLEMENTED` | Static XML/PNG/SHA-256 verification and local static mask/size previews; `MissingApplicationIcon` lint clearance and physical launcher rendering `NOT RUN` |
+| B-002 | Native bounded cold-launch cinematic intro (`MediaPlayer` + `TextureView`, portrait/landscape MP4s, `350 ms` prep / `4,000 ms` absolute monotonic deadlines, fail-open teardown) | `SOURCE_IMPLEMENTED` | Static source & desktop `ffprobe`/`ffmpeg` decode checks, authored `IntroPolicyTest` (`b01`..`b16`); Android compilation, JVM test run, and hardware decoder runtime `NOT RUN` |
+| B-003 | Immediate Skip / Back dismissal, reduced-motion non-animated startup, LTR artwork lock in RTL locales, and EN/AR copy parity | `SOURCE_IMPLEMENTED` | Static EN/AR parity check (`243` strings, `5` plurals) and authored `BrandingResourceContractTest` (`b17`..`b20`); Android RTL, keyboard, and TalkBack qualification `NOT RUN` |
+| B-004 | Non-packaged master brand artwork (`1254×1254`) and `512×512` Google Play store icon derivative under `docs/design/assets/branding/` | `SOURCE_IMPLEMENTED` | Byte-identical master relocation (`CBF0F915...`) and verified `512×512` PNG derivative; Google Play store review/submission not claimed |
+
 Mission 04 recorded corrected-APK smoke as blocked during that mission. Mission 05 closed that specific check. The legacy and planned entries retain their recorded dispositions.
 
 ### 2.2 Legacy Web Prototype + Python Script Features (Unchanged from P00/P01)

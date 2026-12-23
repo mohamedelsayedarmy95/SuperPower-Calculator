@@ -270,6 +270,20 @@ This register records foundation, governance, and P02 Android foundation decisio
 
 ---
 
+## ADR-0024 — Sovereign Brand Identity Assets and Bounded Native Startup Intro (P04)
+
+- **Status:** IMPLEMENTED IN SOURCE / `NOT RUN` under `CAL-SOVEREIGN-BRAND-IDENTITY-INTEGRATION-01` (2026-12-23, commits `0d8e8008e1768275c6ae55fe2c98e6f09914a827` and `25ed42b13171b5ae6be4e03267f6cbde1600c972`); independent source review and Android/device qualification pending.
+- **Context:** Integrate the Director-approved visual identity, adaptive/monochrome/legacy launcher icons, and VeloraFrame Studio portrait/landscape motion intro MP4s into the existing single-`MainActivity` Jetpack Compose application with zero new Gradle dependencies, zero new permissions, preserved Instrument light/dark palette contracts, and zero mutation of frozen Opus 06D mathematical/controller authority.
+- **Decision:**
+  1. Relocate the approved master logo (`docs/design/assets/branding/superpower-calculator-logo-master.png`) and derived `512×512` Play store icon outside packaged Android resources; package only the approved portrait/landscape MP4s (`res/raw/`, `res/raw-land/`), matching static final frames (`res/drawable-nodpi/`, `res/drawable-land-nodpi/`), 5-density legacy/foreground mipmaps, API 26 adaptive icon XMLs, API 33 monochrome vector silhouette, `#040B1A` `brand_surface`, and API 31+ splash themes (`values-v31/themes.xml`, `values-night-v31/themes.xml`), keeping total runtime branding payload at `3,233,684` B (`3.084 MiB`).
+  2. Preserve the existing single-`MainActivity` architecture (no separate splash Activity, no AndroidX SplashScreen dependency, no Media3/ExoPlayer, no WebView). Layer `BrandIntroOverlay` over the already-initialized `CalculatorRoute` without owning or recreating `CalculatorViewModel` state.
+  3. Gate cold-launch video admission through a narrowly scoped process-lifetime `AtomicBoolean` (`ProcessIntroAdmission`) that admits only fresh launches without saved state or reduced motion, never replaying on warm returns, recreation, rotation, or configuration changes.
+  4. Playback uses native platform `MediaPlayer` + `TextureView` + `AssetFileDescriptor` (`prepareAsync()`, centered aspect-preserving `Matrix` fit, `#040B1A` backdrop, LTR artwork lock in RTL locales), governed by pure-JVM `IntroSessionStateMachine` with monotonic `350 ms` preparation and `4,000 ms` absolute deadlines, generation-token callback filtering, immediate Skip/Back dismissal, and single idempotent resource release.
+- **Alternatives rejected:** separate splash Activity, timer-blocked splash screen, Media3/ExoPlayer dependency, WebView/Remotion runtime porting, durable SharedPreferences intro suppression, re-encoding approved MP4s, mutating Instrument `window_background` light/dark canvas tokens.
+- **Consequences:** Zero new dependencies, zero new permissions, preserved Opus 06D functional source and `onStop()` retirement contract, and deterministic pure-JVM regression coverage (`B-01..B-20`). Compilation, lint (`MissingApplicationIcon` clearance), native hardware decoding, launcher icon rendering, RTL/TalkBack, and APK delta remain `NOT RUN` until separate qualification. See [brand identity report](../reports/CAL-SOVEREIGN-BRAND-IDENTITY-INTEGRATION-01-REPORT.md).
+
+---
+
 ## Open Architectural Questions (Unresolved)
 
 1. **Exact value architecture:** RESOLVED for exact rationals in P03 (ADR-0020: a small `Rational` over JDK `BigInteger`). Approximate/big-decimal numerics and any library for them remain open; target-device performance is still unmeasured.
