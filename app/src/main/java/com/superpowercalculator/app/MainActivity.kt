@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -26,7 +27,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.ViewModelProvider
 import com.superpowercalculator.app.branding.BrandIntroOverlay
 import com.superpowercalculator.app.branding.IntroHostCoordinator
+import com.superpowercalculator.app.branding.IntroKeyAction
+import com.superpowercalculator.app.branding.IntroKeyEdge
+import com.superpowercalculator.app.branding.IntroKeyType
 import com.superpowercalculator.app.branding.IntroUiSnapshot
+import com.superpowercalculator.app.branding.resolveIntroKeyAction
 import com.superpowercalculator.app.calculator.CalculatorRoute
 import com.superpowercalculator.app.calculator.CalculatorViewModel
 import com.superpowercalculator.app.calculator.LiveValueActions
@@ -198,6 +203,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val coordinator = introCoordinator
+        if (coordinator != null && !coordinator.isCalculatorInteractionAllowed) {
+            when (
+                resolveIntroKeyAction(
+                    blocksCalculatorInteraction = true,
+                    key = mapAndroidKeyCodeToIntroKeyType(event.keyCode),
+                    edge = mapAndroidKeyEventToIntroKeyEdge(event),
+                )
+            ) {
+                IntroKeyAction.DISMISS_SKIP -> {
+                    coordinator.onUserSkip()
+                    return true
+                }
+                IntroKeyAction.CONSUME_ONLY -> return true
+                IntroKeyAction.PASS_THROUGH -> Unit
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onStop() {
         // Retire any active brand intro overlay before stopping so warm returns open the calculator.
         introCoordinator?.onHostStopped()
@@ -250,6 +276,26 @@ class MainActivity : ComponentActivity() {
             themeReducedMotion = false,
             introReducedMotion = true,
         )
+    }
+
+    private fun mapAndroidKeyCodeToIntroKeyType(keyCode: Int): IntroKeyType = when (keyCode) {
+        KeyEvent.KEYCODE_ENTER -> IntroKeyType.ENTER
+        KeyEvent.KEYCODE_NUMPAD_ENTER -> IntroKeyType.NUMPAD_ENTER
+        KeyEvent.KEYCODE_SPACE -> IntroKeyType.SPACE
+        KeyEvent.KEYCODE_DPAD_CENTER -> IntroKeyType.DPAD_CENTER
+        KeyEvent.KEYCODE_ESCAPE -> IntroKeyType.ESCAPE
+        KeyEvent.KEYCODE_BACK -> IntroKeyType.BACK
+        KeyEvent.KEYCODE_VOLUME_UP,
+        KeyEvent.KEYCODE_VOLUME_DOWN,
+        KeyEvent.KEYCODE_VOLUME_MUTE,
+        -> IntroKeyType.SYSTEM_VOLUME
+        else -> IntroKeyType.OTHER
+    }
+
+    private fun mapAndroidKeyEventToIntroKeyEdge(event: KeyEvent): IntroKeyEdge = when (event.action) {
+        KeyEvent.ACTION_DOWN -> IntroKeyEdge.KEY_DOWN
+        KeyEvent.ACTION_UP -> if (event.isCanceled) IntroKeyEdge.OTHER else IntroKeyEdge.KEY_UP
+        else -> IntroKeyEdge.OTHER
     }
 
     private data class MotionPreference(

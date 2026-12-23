@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
@@ -26,9 +27,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -80,9 +83,24 @@ internal fun BrandIntroOverlay(
 
     val focusManager = LocalFocusManager.current
     val skipFocusRequester = remember { FocusRequester() }
+    val skipFocusedRef = remember { BooleanArray(1) }
     LaunchedEffect(Unit) {
         focusManager.clearFocus(force = true)
-        runCatching { skipFocusRequester.requestFocus() }
+        val focusRequestSucceeded = try {
+            skipFocusRequester.requestFocus()
+            true
+        } catch (_: RuntimeException) {
+            false
+        }
+        if (
+            resolveIntroFocusAcquisitionDisposition(
+                blocksCalculatorInteraction = snapshot.blocksCalculatorInteraction,
+                focusRequestSucceeded = focusRequestSucceeded,
+                skipControlFocused = skipFocusedRef[0],
+            ) == IntroFocusAcquisitionDisposition.DISMISS_IMMEDIATELY
+        ) {
+            onSkip()
+        }
     }
 
     BackHandler(enabled = true, onBack = onBack)
@@ -121,27 +139,19 @@ internal fun BrandIntroOverlay(
             .graphicsLayer { alpha = overlayAlpha }
             .background(BrandBackdropColor)
             .onPreviewKeyEvent { keyEvent ->
-                when (keyEvent.key) {
-                    Key.Escape -> {
-                        if (keyEvent.type == KeyEventType.KeyUp) {
-                            onSkip()
-                        }
+                when (
+                    resolveIntroKeyAction(
+                        blocksCalculatorInteraction = snapshot.blocksCalculatorInteraction,
+                        key = mapComposeKeyToIntroKeyType(keyEvent.key),
+                        edge = mapComposeKeyEventToIntroKeyEdge(keyEvent),
+                    )
+                ) {
+                    IntroKeyAction.DISMISS_SKIP -> {
+                        onSkip()
                         true
                     }
-                    Key.Enter, Key.NumPadEnter, Key.Spacebar -> {
-                        if (snapshot.isHandingOff) {
-                            if (keyEvent.type == KeyEventType.KeyUp) {
-                                onSkip()
-                            }
-                            true
-                        } else {
-                            // Permit focused Skip control activation; calculator wrapper blocks leaks.
-                            false
-                        }
-                    }
-                    // Consume Tab, D-pad navigation, and all calculator keys so focus and typing
-                    // remain strictly contained while the intro obstructs the viewport.
-                    else -> true
+                    IntroKeyAction.CONSUME_ONLY -> true
+                    IntroKeyAction.PASS_THROUGH -> false
                 }
             }
             .pointerInput(Unit) {
@@ -191,7 +201,7 @@ internal fun BrandIntroOverlay(
             }
         }
 
-        if (snapshot.mediaSurfaceActive) {
+        if (snapshot.skipControlVisible) {
             Surface(
                 onClick = onSkip,
                 shape = RoundedCornerShape(999.dp),
@@ -204,6 +214,10 @@ internal fun BrandIntroOverlay(
                     .padding(horizontal = 16.dp, vertical = 12.dp)
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .focusRequester(skipFocusRequester)
+                    .onFocusChanged { focusState ->
+                        skipFocusedRef[0] = focusState.isFocused || focusState.hasFocus
+                    }
+                    .focusable()
                     .semantics {
                         role = Role.Button
                         contentDescription = skipDescription
@@ -223,4 +237,25 @@ internal fun BrandIntroOverlay(
             }
         }
     }
+}
+
+private fun mapComposeKeyToIntroKeyType(key: Key): IntroKeyType = when (key) {
+    Key.Enter -> IntroKeyType.ENTER
+    Key.NumPadEnter -> IntroKeyType.NUMPAD_ENTER
+    Key.Spacebar -> IntroKeyType.SPACE
+    Key.DirectionCenter -> IntroKeyType.DPAD_CENTER
+    Key.Escape -> IntroKeyType.ESCAPE
+    Key.Back -> IntroKeyType.BACK
+    Key.VolumeUp, Key.VolumeDown, Key.VolumeMute -> IntroKeyType.SYSTEM_VOLUME
+    else -> IntroKeyType.OTHER
+}
+
+private fun mapComposeKeyEventToIntroKeyEdge(keyEvent: KeyEvent): IntroKeyEdge = when (keyEvent.type) {
+    KeyEventType.KeyDown -> IntroKeyEdge.KEY_DOWN
+    KeyEventType.KeyUp -> if (keyEvent.nativeKeyEvent.isCanceled) {
+        IntroKeyEdge.OTHER
+    } else {
+        IntroKeyEdge.KEY_UP
+    }
+    else -> IntroKeyEdge.OTHER
 }

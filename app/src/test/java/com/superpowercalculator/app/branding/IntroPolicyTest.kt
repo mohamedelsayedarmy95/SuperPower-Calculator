@@ -911,6 +911,733 @@ class IntroPolicyTest {
         assertEquals(2, actionCount)
     }
 
+    @Test
+    fun fc01_synchronousMediaErrorDuringReleaseCannotResurrectOrOrphanHandoff() {
+        // Case 1: Playback completes with ample handoff budget while release() synchronously fires
+        // onPlaybackError(token). Media callback authority is already retired before release(), so
+        // the teardown error is ignored, the active token and original 4,000 ms deadline owner remain
+        // valid during HANDING_OFF, and handoff settles cleanly as COMPLETED.
+        val clock = FakeMonotonicClock()
+        val snapshots = mutableListOf<IntroUiSnapshot>()
+        lateinit var machine: IntroSessionStateMachine
+        var token = 0L
+        var releaseCount = 0
+        machine = IntroSessionStateMachine(
+            monotonicNowMs = clock::nowMs,
+            scheduler = clock,
+            onStateChanged = snapshots::add,
+        )
+        token = requireNotNull(machine.admit())
+        val host = StartupInteractionHost(machine)
+        assertTrue(
+            machine.attachResource(
+                token,
+                IntroPlaybackResource {
+                    releaseCount += 1
+                    machine.onPlaybackError(token)
+                },
+            ),
+        )
+        clock.advanceBy(100L)
+        assertTrue(machine.onPrepared(token))
+        machine.onFirstFrameRendered(token)
+
+        clock.advanceBy(3_400L)
+        machine.onPlaybackCompleted(token)
+
+        val duringHandoff = machine.currentSnapshot()
+        assertEquals(IntroStage.HANDING_OFF, duringHandoff.stage)
+        assertEquals(token, machine.activeTokenOrNull())
+        assertNull(duringHandoff.settlementReason)
+        assertTrue(duringHandoff.overlayVisible)
+        assertFalse(host.isCalculatorInteractionAllowed)
+        assertEquals(1, releaseCount)
+        assertEquals(2, clock.pendingTaskCount())
+
+        clock.advanceBy(INTRO_HANDOFF_FADE_MS.toLong())
+        val settled = machine.currentSnapshot()
+        assertEquals(IntroStage.SETTLED, settled.stage)
+        assertNull(machine.activeTokenOrNull())
+        assertEquals(IntroSettlementReason.COMPLETED, settled.settlementReason)
+        assertFalse(settled.overlayVisible)
+        assertTrue(host.isCalculatorInteractionAllowed)
+        assertEquals(1, releaseCount)
+        assertEquals(0, clock.pendingTaskCount())
+
+        // Case 2: Zero-fade immediate completion at 3,999 ms with reentrant onPlaybackError during
+        // release() must remain terminal with COMPLETED and zero pending deadlines.
+        val zeroFadeClock = FakeMonotonicClock()
+        lateinit var zeroFadeMachine: IntroSessionStateMachine
+        var zeroFadeToken = 0L
+        var zeroFadeReleases = 0
+        zeroFadeMachine = IntroSessionStateMachine(
+            monotonicNowMs = zeroFadeClock::nowMs,
+            scheduler = zeroFadeClock,
+            onStateChanged = {},
+        )
+        zeroFadeToken = requireNotNull(zeroFadeMachine.admit())
+        val zeroFadeHost = StartupInteractionHost(zeroFadeMachine)
+        assertTrue(
+            zeroFadeMachine.attachResource(
+                zeroFadeToken,
+                IntroPlaybackResource {
+                    zeroFadeReleases += 1
+                    zeroFadeMachine.onPlaybackError(zeroFadeToken)
+                },
+            ),
+        )
+        zeroFadeClock.advanceBy(100L)
+        assertTrue(zeroFadeMachine.onPrepared(zeroFadeToken))
+        zeroFadeMachine.onFirstFrameRendered(zeroFadeToken)
+        zeroFadeClock.advanceBy(3_899L)
+        zeroFadeMachine.onPlaybackCompleted(zeroFadeToken)
+
+        assertEquals(IntroStage.SETTLED, zeroFadeMachine.currentSnapshot().stage)
+        assertNull(zeroFadeMachine.activeTokenOrNull())
+        assertEquals(IntroSettlementReason.COMPLETED, zeroFadeMachine.currentSnapshot().settlementReason)
+        assertFalse(zeroFadeMachine.currentSnapshot().overlayVisible)
+        assertTrue(zeroFadeHost.isCalculatorInteractionAllowed)
+        assertEquals(1, zeroFadeReleases)
+        assertEquals(0, zeroFadeClock.pendingTaskCount())
+    }
+
+    @Test
+    fun fc01_synchronousDuplicatePlaybackCompletedDuringReleaseCannotDuplicateHandoff() {
+        val clock = FakeMonotonicClock()
+        val snapshots = mutableListOf<IntroUiSnapshot>()
+        lateinit var machine: IntroSessionStateMachine
+        var token = 0L
+        var releaseCount = 0
+        machine = IntroSessionStateMachine(
+            monotonicNowMs = clock::nowMs,
+            scheduler = clock,
+            onStateChanged = snapshots::add,
+        )
+        token = requireNotNull(machine.admit())
+        val host = StartupInteractionHost(machine)
+        assertTrue(
+            machine.attachResource(
+                token,
+                IntroPlaybackResource {
+                    releaseCount += 1
+                    machine.onPlaybackCompleted(token)
+                },
+            ),
+        )
+        clock.advanceBy(100L)
+        assertTrue(machine.onPrepared(token))
+        machine.onFirstFrameRendered(token)
+        val snapshotsBeforeCompletion = snapshots.size
+
+        clock.advanceBy(3_400L)
+        machine.onPlaybackCompleted(token)
+
+        assertEquals(snapshotsBeforeCompletion + 1, snapshots.size)
+        assertEquals(IntroStage.HANDING_OFF, machine.currentSnapshot().stage)
+        assertEquals(token, machine.activeTokenOrNull())
+        assertNull(machine.currentSnapshot().settlementReason)
+        assertTrue(machine.currentSnapshot().overlayVisible)
+        assertFalse(host.isCalculatorInteractionAllowed)
+        assertEquals(1, releaseCount)
+        assertEquals(2, clock.pendingTaskCount())
+
+        clock.advanceBy(INTRO_HANDOFF_FADE_MS.toLong())
+        assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
+        assertNull(machine.activeTokenOrNull())
+        assertEquals(IntroSettlementReason.COMPLETED, machine.currentSnapshot().settlementReason)
+        assertFalse(machine.currentSnapshot().overlayVisible)
+        assertTrue(host.isCalculatorInteractionAllowed)
+        assertEquals(1, releaseCount)
+        assertEquals(0, clock.pendingTaskCount())
+    }
+
+    @Test
+    fun fc01_synchronousSkipBackAndConfigChangeDuringReleaseRemainTerminalWithoutResurrection() {
+        val cases = listOf(
+            IntroSettlementReason.USER_SKIP to { m: IntroSessionStateMachine -> m.onUserSkip() },
+            IntroSettlementReason.BACK_PRESSED to { m: IntroSessionStateMachine -> m.onBackPressed() },
+            IntroSettlementReason.CONFIGURATION_CHANGED to { m: IntroSessionStateMachine ->
+                m.onConfigurationChanged()
+            },
+        )
+
+        for ((expectedReason, reentrantAction) in cases) {
+            val clock = FakeMonotonicClock()
+            val snapshots = mutableListOf<IntroUiSnapshot>()
+            lateinit var machine: IntroSessionStateMachine
+            var releaseCount = 0
+            machine = IntroSessionStateMachine(
+                monotonicNowMs = clock::nowMs,
+                scheduler = clock,
+                onStateChanged = snapshots::add,
+            )
+            val token = requireNotNull(machine.admit())
+            val host = StartupInteractionHost(machine)
+            assertTrue(
+                machine.attachResource(
+                    token,
+                    IntroPlaybackResource {
+                        releaseCount += 1
+                        reentrantAction(machine)
+                    },
+                ),
+            )
+            clock.advanceBy(100L)
+            assertTrue(machine.onPrepared(token))
+            machine.onFirstFrameRendered(token)
+            clock.advanceBy(3_400L)
+
+            machine.onPlaybackCompleted(token)
+
+            val snapshot = machine.currentSnapshot()
+            assertEquals("$expectedReason: terminal stage", IntroStage.SETTLED, snapshot.stage)
+            assertNull("$expectedReason: token retired", machine.activeTokenOrNull())
+            assertEquals("$expectedReason: reason preserved", expectedReason, snapshot.settlementReason)
+            assertFalse("$expectedReason: overlay hidden", snapshot.overlayVisible)
+            assertTrue("$expectedReason: calculator interactive", host.isCalculatorInteractionAllowed)
+            assertEquals("$expectedReason: single release", 1, releaseCount)
+            assertEquals("$expectedReason: no pending deadlines", 0, clock.pendingTaskCount())
+            assertEquals("$expectedReason: final snapshot settled", IntroStage.SETTLED, snapshots.last().stage)
+
+            // Advancing well past original handoff and absolute deadlines changes nothing.
+            val countAfterSettle = snapshots.size
+            clock.advanceBy(10_000L)
+            assertEquals(countAfterSettle, snapshots.size)
+            assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
+            assertEquals(expectedReason, machine.currentSnapshot().settlementReason)
+        }
+    }
+
+    @Test
+    fun fc01_hostStopAndDestroyDuringReleaseRemainTerminalAndSilent() {
+        // Host stop during release emits terminal HOST_STOPPED once and never resurrects HANDING_OFF.
+        val stopClock = FakeMonotonicClock()
+        val stopSnapshots = mutableListOf<IntroUiSnapshot>()
+        lateinit var stopMachine: IntroSessionStateMachine
+        var stopReleases = 0
+        stopMachine = IntroSessionStateMachine(
+            monotonicNowMs = stopClock::nowMs,
+            scheduler = stopClock,
+            onStateChanged = stopSnapshots::add,
+        )
+        val stopToken = requireNotNull(stopMachine.admit())
+        val stopHost = StartupInteractionHost(stopMachine)
+        assertTrue(
+            stopMachine.attachResource(
+                stopToken,
+                IntroPlaybackResource {
+                    stopReleases += 1
+                    stopMachine.onHostStopped()
+                },
+            ),
+        )
+        stopClock.advanceBy(100L)
+        assertTrue(stopMachine.onPrepared(stopToken))
+        stopMachine.onFirstFrameRendered(stopToken)
+        stopClock.advanceBy(3_400L)
+
+        stopMachine.onPlaybackCompleted(stopToken)
+
+        assertEquals(IntroStage.SETTLED, stopMachine.currentSnapshot().stage)
+        assertNull(stopMachine.activeTokenOrNull())
+        assertEquals(IntroSettlementReason.HOST_STOPPED, stopMachine.currentSnapshot().settlementReason)
+        assertFalse(stopMachine.currentSnapshot().overlayVisible)
+        assertTrue(stopHost.isCalculatorInteractionAllowed)
+        assertEquals(1, stopReleases)
+        assertEquals(0, stopClock.pendingTaskCount())
+        assertEquals(IntroStage.SETTLED, stopSnapshots.last().stage)
+        val countAtStop = stopSnapshots.size
+        stopClock.advanceBy(10_000L)
+        assertEquals(countAtStop, stopSnapshots.size)
+
+        // Host destroy during release settles silently without publishing HANDING_OFF or SETTLED.
+        val destroyClock = FakeMonotonicClock()
+        val destroySnapshots = mutableListOf<IntroUiSnapshot>()
+        lateinit var destroyMachine: IntroSessionStateMachine
+        var destroyReleases = 0
+        destroyMachine = IntroSessionStateMachine(
+            monotonicNowMs = destroyClock::nowMs,
+            scheduler = destroyClock,
+            onStateChanged = destroySnapshots::add,
+        )
+        val destroyToken = requireNotNull(destroyMachine.admit())
+        val destroyHost = StartupInteractionHost(destroyMachine)
+        assertTrue(
+            destroyMachine.attachResource(
+                destroyToken,
+                IntroPlaybackResource {
+                    destroyReleases += 1
+                    destroyMachine.onHostDestroyed()
+                },
+            ),
+        )
+        destroyClock.advanceBy(100L)
+        assertTrue(destroyMachine.onPrepared(destroyToken))
+        destroyMachine.onFirstFrameRendered(destroyToken)
+        destroyClock.advanceBy(3_400L)
+        val countBeforeDestroy = destroySnapshots.size
+
+        destroyMachine.onPlaybackCompleted(destroyToken)
+
+        assertEquals(IntroStage.SETTLED, destroyMachine.currentSnapshot().stage)
+        assertNull(destroyMachine.activeTokenOrNull())
+        assertEquals(IntroSettlementReason.HOST_DESTROYED, destroyMachine.currentSnapshot().settlementReason)
+        assertFalse(destroyMachine.currentSnapshot().overlayVisible)
+        assertTrue(destroyHost.isCalculatorInteractionAllowed)
+        assertEquals(1, destroyReleases)
+        assertEquals(0, destroyClock.pendingTaskCount())
+        assertEquals(countBeforeDestroy, destroySnapshots.size)
+        destroyClock.advanceBy(10_000L)
+        assertEquals(countBeforeDestroy, destroySnapshots.size)
+    }
+
+    @Test
+    fun fc01_absoluteDeadlineOrBudgetShrinkageDuringCleanupIsEnforcedWithoutExtension() {
+        // Case 1: Slow blocking release() crosses the 4,000 ms monotonic budget before returning
+        // without the scheduled timer firing yet -> post-cleanup reevaluation settles ABSOLUTE_DEADLINE.
+        val stallClock = FakeMonotonicClock()
+        val stallSnapshots = mutableListOf<IntroUiSnapshot>()
+        var stallReleases = 0
+        val stallMachine = IntroSessionStateMachine(
+            monotonicNowMs = stallClock::nowMs,
+            scheduler = stallClock,
+            onStateChanged = stallSnapshots::add,
+        )
+        val stallToken = requireNotNull(stallMachine.admit())
+        val stallHost = StartupInteractionHost(stallMachine)
+        assertTrue(
+            stallMachine.attachResource(
+                stallToken,
+                IntroPlaybackResource {
+                    stallReleases += 1
+                    stallClock.jumpWithoutDispatch(500L) // 3,500 -> 4,000 ms during cleanup
+                },
+            ),
+        )
+        stallClock.advanceBy(100L)
+        assertTrue(stallMachine.onPrepared(stallToken))
+        stallMachine.onFirstFrameRendered(stallToken)
+        stallClock.advanceBy(3_400L)
+
+        stallMachine.onPlaybackCompleted(stallToken)
+
+        assertEquals(IntroStage.SETTLED, stallMachine.currentSnapshot().stage)
+        assertNull(stallMachine.activeTokenOrNull())
+        assertEquals(IntroSettlementReason.ABSOLUTE_DEADLINE, stallMachine.currentSnapshot().settlementReason)
+        assertFalse(stallMachine.currentSnapshot().overlayVisible)
+        assertTrue(stallHost.isCalculatorInteractionAllowed)
+        assertEquals(1, stallReleases)
+        assertEquals(0, stallClock.pendingTaskCount())
+        assertFalse(stallSnapshots.any { it.stage == IntroStage.HANDING_OFF })
+
+        // Case 2: Scheduled absolute deadline fires synchronously during release() -> stays terminal.
+        val firedClock = FakeMonotonicClock()
+        val firedSnapshots = mutableListOf<IntroUiSnapshot>()
+        var firedReleases = 0
+        val firedMachine = IntroSessionStateMachine(
+            monotonicNowMs = firedClock::nowMs,
+            scheduler = firedClock,
+            onStateChanged = firedSnapshots::add,
+        )
+        val firedToken = requireNotNull(firedMachine.admit())
+        val firedHost = StartupInteractionHost(firedMachine)
+        assertTrue(
+            firedMachine.attachResource(
+                firedToken,
+                IntroPlaybackResource {
+                    firedReleases += 1
+                    firedClock.advanceBy(500L) // dispatches 4,000 ms absolute deadline synchronously
+                },
+            ),
+        )
+        firedClock.advanceBy(100L)
+        assertTrue(firedMachine.onPrepared(firedToken))
+        firedMachine.onFirstFrameRendered(firedToken)
+        firedClock.advanceBy(3_400L)
+
+        firedMachine.onPlaybackCompleted(firedToken)
+
+        assertEquals(IntroStage.SETTLED, firedMachine.currentSnapshot().stage)
+        assertNull(firedMachine.activeTokenOrNull())
+        assertEquals(IntroSettlementReason.ABSOLUTE_DEADLINE, firedMachine.currentSnapshot().settlementReason)
+        assertFalse(firedMachine.currentSnapshot().overlayVisible)
+        assertTrue(firedHost.isCalculatorInteractionAllowed)
+        assertEquals(1, firedReleases)
+        assertEquals(0, firedClock.pendingTaskCount())
+        assertEquals(IntroStage.SETTLED, firedSnapshots.last().stage)
+
+        // Case 3: Cleanup consumes 420 ms (3,500 -> 3,920 ms) -> remaining 80 ms clamps handoff fade
+        // so settlement still happens strictly at 4,000 ms (never 4,100 ms).
+        val clampClock = FakeMonotonicClock()
+        var clampReleases = 0
+        val clampMachine = IntroSessionStateMachine(
+            monotonicNowMs = clampClock::nowMs,
+            scheduler = clampClock,
+            onStateChanged = {},
+        )
+        val clampToken = requireNotNull(clampMachine.admit())
+        assertTrue(
+            clampMachine.attachResource(
+                clampToken,
+                IntroPlaybackResource {
+                    clampReleases += 1
+                    clampClock.jumpWithoutDispatch(420L)
+                },
+            ),
+        )
+        clampClock.advanceBy(100L)
+        assertTrue(clampMachine.onPrepared(clampToken))
+        clampMachine.onFirstFrameRendered(clampToken)
+        clampClock.advanceBy(3_400L)
+
+        clampMachine.onPlaybackCompleted(clampToken)
+
+        assertEquals(IntroStage.HANDING_OFF, clampMachine.currentSnapshot().stage)
+        assertEquals(80, clampMachine.currentSnapshot().handoffDurationMs)
+        assertEquals(clampToken, clampMachine.activeTokenOrNull())
+        assertEquals(1, clampReleases)
+        assertEquals(2, clampClock.pendingTaskCount())
+
+        clampClock.advanceBy(80L)
+        assertEquals(INTRO_MAX_OVERLAY_LIFETIME_MS, clampClock.nowMs())
+        assertEquals(IntroStage.SETTLED, clampMachine.currentSnapshot().stage)
+        assertEquals(IntroSettlementReason.ABSOLUTE_DEADLINE, clampMachine.currentSnapshot().settlementReason)
+        assertNull(clampMachine.activeTokenOrNull())
+        assertEquals(0, clampClock.pendingTaskCount())
+
+        // Case 4: Cleanup leaves 10 ms (< 16 ms minimum fade) -> settles immediately as COMPLETED.
+        val subFrameClock = FakeMonotonicClock()
+        val subFrameSnapshots = mutableListOf<IntroUiSnapshot>()
+        var subFrameReleases = 0
+        val subFrameMachine = IntroSessionStateMachine(
+            monotonicNowMs = subFrameClock::nowMs,
+            scheduler = subFrameClock,
+            onStateChanged = subFrameSnapshots::add,
+        )
+        val subFrameToken = requireNotNull(subFrameMachine.admit())
+        val subFrameHost = StartupInteractionHost(subFrameMachine)
+        assertTrue(
+            subFrameMachine.attachResource(
+                subFrameToken,
+                IntroPlaybackResource {
+                    subFrameReleases += 1
+                    subFrameClock.jumpWithoutDispatch(490L) // 3,500 -> 3,990 ms (10 ms left)
+                },
+            ),
+        )
+        subFrameClock.advanceBy(100L)
+        assertTrue(subFrameMachine.onPrepared(subFrameToken))
+        subFrameMachine.onFirstFrameRendered(subFrameToken)
+        subFrameClock.advanceBy(3_400L)
+
+        subFrameMachine.onPlaybackCompleted(subFrameToken)
+
+        assertEquals(IntroStage.SETTLED, subFrameMachine.currentSnapshot().stage)
+        assertEquals(IntroSettlementReason.COMPLETED, subFrameMachine.currentSnapshot().settlementReason)
+        assertEquals(0, subFrameMachine.currentSnapshot().handoffDurationMs)
+        assertNull(subFrameMachine.activeTokenOrNull())
+        assertFalse(subFrameMachine.currentSnapshot().overlayVisible)
+        assertTrue(subFrameHost.isCalculatorInteractionAllowed)
+        assertEquals(1, subFrameReleases)
+        assertEquals(0, subFrameClock.pendingTaskCount())
+        assertFalse(subFrameSnapshots.any { it.stage == IntroStage.HANDING_OFF })
+    }
+
+    @Test
+    fun fc01_lateCallbacksAfterNestedSettlementDuringReleaseCannotReviveIntro() {
+        val clock = FakeMonotonicClock()
+        val snapshots = mutableListOf<IntroUiSnapshot>()
+        lateinit var machine: IntroSessionStateMachine
+        var releaseCount = 0
+        machine = IntroSessionStateMachine(
+            monotonicNowMs = clock::nowMs,
+            scheduler = clock,
+            onStateChanged = snapshots::add,
+        )
+        val token = requireNotNull(machine.admit())
+        val host = StartupInteractionHost(machine)
+        assertTrue(
+            machine.attachResource(
+                token,
+                IntroPlaybackResource {
+                    releaseCount += 1
+                    machine.onUserSkip()
+                },
+            ),
+        )
+        clock.advanceBy(100L)
+        assertTrue(machine.onPrepared(token))
+        machine.onFirstFrameRendered(token)
+        clock.advanceBy(3_400L)
+
+        machine.onPlaybackCompleted(token)
+        val settledCount = snapshots.size
+
+        // Every possible late callback after nested settlement must be rejected harmlessly.
+        val lateResource = CountingPlaybackResource()
+        assertFalse(machine.attachResource(token, lateResource))
+        assertEquals(1, lateResource.releaseCount)
+        assertFalse(machine.onPrepared(token))
+        machine.onFirstFrameRendered(token)
+        machine.onPlaybackCompleted(token)
+        machine.onPlaybackError(token)
+        machine.onSurfaceDestroyed(token)
+        machine.onHandoffCompleted(token)
+        machine.onUserSkip()
+        machine.onBackPressed()
+        machine.onConfigurationChanged()
+        assertNull(machine.admit())
+        clock.advanceBy(10_000L)
+
+        assertEquals(settledCount, snapshots.size)
+        assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
+        assertNull(machine.activeTokenOrNull())
+        assertEquals(IntroSettlementReason.USER_SKIP, machine.currentSnapshot().settlementReason)
+        assertFalse(machine.currentSnapshot().overlayVisible)
+        assertTrue(host.isCalculatorInteractionAllowed)
+        assertEquals(1, releaseCount)
+        assertEquals(0, clock.pendingTaskCount())
+    }
+
+    @Test
+    fun fc02_skipControlRemainsAvailableAcrossAllObstructiveStagesAndHiddenWhenSettled() {
+        val clock = FakeMonotonicClock()
+        val machine = IntroSessionStateMachine(
+            monotonicNowMs = clock::nowMs,
+            scheduler = clock,
+            onStateChanged = {},
+        )
+
+        // IDLE -> not obstructive, Skip hidden
+        assertEquals(IntroStage.IDLE, machine.currentSnapshot().stage)
+        assertFalse(machine.currentSnapshot().skipControlVisible)
+        assertFalse(machine.currentSnapshot().blocksCalculatorInteraction)
+
+        // PREPARING -> obstructive, Skip visible
+        val token = requireNotNull(machine.admit())
+        assertEquals(IntroStage.PREPARING, machine.currentSnapshot().stage)
+        assertTrue(machine.currentSnapshot().skipControlVisible)
+        assertTrue(machine.currentSnapshot().mediaSurfaceActive)
+
+        // PLAYING -> obstructive, Skip visible
+        clock.advanceBy(100L)
+        assertTrue(machine.onPrepared(token))
+        machine.onFirstFrameRendered(token)
+        assertEquals(IntroStage.PLAYING, machine.currentSnapshot().stage)
+        assertTrue(machine.currentSnapshot().skipControlVisible)
+        assertTrue(machine.currentSnapshot().mediaSurfaceActive)
+
+        // HANDING_OFF -> media surface retired, yet overlay still obstructive so Skip MUST stay visible
+        clock.advanceBy(3_400L)
+        machine.onPlaybackCompleted(token)
+        assertEquals(IntroStage.HANDING_OFF, machine.currentSnapshot().stage)
+        assertFalse(machine.currentSnapshot().mediaSurfaceActive)
+        assertTrue(machine.currentSnapshot().blocksCalculatorInteraction)
+        assertTrue(machine.currentSnapshot().skipControlVisible)
+
+        // SETTLED -> calculator interactive, Skip hidden
+        machine.onUserSkip()
+        assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
+        assertFalse(machine.currentSnapshot().blocksCalculatorInteraction)
+        assertFalse(machine.currentSnapshot().skipControlVisible)
+    }
+
+    @Test
+    fun fc02_keyPolicyDismissesOnKeyUpForAllIntendedKeysPassesBackAndBlocksOtherKeys() {
+        val dismissalKeys = listOf(
+            IntroKeyType.ENTER,
+            IntroKeyType.NUMPAD_ENTER,
+            IntroKeyType.SPACE,
+            IntroKeyType.DPAD_CENTER,
+            IntroKeyType.ESCAPE,
+        )
+
+        for (key in dismissalKeys) {
+            assertEquals(
+                "$key KeyDown must be consumed without dismissing",
+                IntroKeyAction.CONSUME_ONLY,
+                resolveIntroKeyAction(blocksCalculatorInteraction = true, key = key, edge = IntroKeyEdge.KEY_DOWN),
+            )
+            assertEquals(
+                "$key KeyUp must dismiss via Skip and consume",
+                IntroKeyAction.DISMISS_SKIP,
+                resolveIntroKeyAction(blocksCalculatorInteraction = true, key = key, edge = IntroKeyEdge.KEY_UP),
+            )
+            assertEquals(
+                "$key Other/cancelled edge must be consumed without dismissing",
+                IntroKeyAction.CONSUME_ONLY,
+                resolveIntroKeyAction(blocksCalculatorInteraction = true, key = key, edge = IntroKeyEdge.OTHER),
+            )
+        }
+
+        // Back and system volume pass through while obstructive.
+        for (passKey in listOf(IntroKeyType.BACK, IntroKeyType.SYSTEM_VOLUME)) {
+            for (edge in IntroKeyEdge.entries) {
+                assertEquals(
+                    "$passKey $edge passes through",
+                    IntroKeyAction.PASS_THROUGH,
+                    resolveIntroKeyAction(blocksCalculatorInteraction = true, key = passKey, edge = edge),
+                )
+            }
+        }
+
+        // Unrecognized/navigation/calculator keys are consumed while obstructive.
+        for (edge in IntroKeyEdge.entries) {
+            assertEquals(
+                IntroKeyAction.CONSUME_ONLY,
+                resolveIntroKeyAction(blocksCalculatorInteraction = true, key = IntroKeyType.OTHER, edge = edge),
+            )
+        }
+
+        // Once settled (blocksCalculatorInteraction == false), every key passes through cleanly.
+        for (key in IntroKeyType.entries) {
+            for (edge in IntroKeyEdge.entries) {
+                assertEquals(
+                    "Post-settlement $key $edge must pass through",
+                    IntroKeyAction.PASS_THROUGH,
+                    resolveIntroKeyAction(blocksCalculatorInteraction = false, key = key, edge = edge),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun fc02_startupHostKeyDispatchSettlesOnceWithoutDuplicateSideEffectsAcrossObstructiveStages() {
+        val dismissalKeys = listOf(
+            IntroKeyType.ENTER,
+            IntroKeyType.NUMPAD_ENTER,
+            IntroKeyType.SPACE,
+            IntroKeyType.DPAD_CENTER,
+            IntroKeyType.ESCAPE,
+        )
+        val obstructiveStages = listOf(IntroStage.PREPARING, IntroStage.PLAYING, IntroStage.HANDING_OFF)
+
+        for (targetStage in obstructiveStages) {
+            for (key in dismissalKeys) {
+                val clock = FakeMonotonicClock()
+                val snapshots = mutableListOf<IntroUiSnapshot>()
+                val resource = CountingPlaybackResource()
+                val machine = IntroSessionStateMachine(
+                    monotonicNowMs = clock::nowMs,
+                    scheduler = clock,
+                    onStateChanged = snapshots::add,
+                )
+                val token = requireNotNull(machine.admit())
+                assertTrue(machine.attachResource(token, resource))
+                if (targetStage == IntroStage.PLAYING || targetStage == IntroStage.HANDING_OFF) {
+                    clock.advanceBy(100L)
+                    assertTrue(machine.onPrepared(token))
+                    machine.onFirstFrameRendered(token)
+                }
+                if (targetStage == IntroStage.HANDING_OFF) {
+                    clock.advanceBy(3_400L)
+                    machine.onPlaybackCompleted(token)
+                }
+                assertEquals(targetStage, machine.currentSnapshot().stage)
+                val host = StartupInteractionHost(machine)
+
+                // KeyDown is consumed without dismissing; calculator stays blocked.
+                assertTrue(host.handleIntroKeyEvent(key, IntroKeyEdge.KEY_DOWN))
+                assertEquals(targetStage, host.currentSnapshot.stage)
+                assertFalse(host.isCalculatorInteractionAllowed)
+
+                // KeyUp settles immediately with USER_SKIP and consumes the event.
+                assertTrue(host.handleIntroKeyEvent(key, IntroKeyEdge.KEY_UP))
+                val settledCount = snapshots.size
+                assertEquals(IntroStage.SETTLED, host.currentSnapshot.stage)
+                assertEquals(IntroSettlementReason.USER_SKIP, host.currentSnapshot.settlementReason)
+                assertTrue(host.isCalculatorInteractionAllowed)
+                assertEquals(1, resource.releaseCount)
+                assertEquals(0, clock.pendingTaskCount())
+
+                // Subsequent keys after settlement pass through (false) and emit zero duplicate events.
+                assertFalse(host.handleIntroKeyEvent(key, IntroKeyEdge.KEY_DOWN))
+                assertFalse(host.handleIntroKeyEvent(key, IntroKeyEdge.KEY_UP))
+                assertFalse(host.handleIntroKeyEvent(IntroKeyType.OTHER, IntroKeyEdge.KEY_DOWN))
+                assertEquals(settledCount, snapshots.size)
+            }
+        }
+    }
+
+    @Test
+    fun fc02_focusAcquisitionFailureImmediatelyDismissesIntroWithoutTrappingAccess() {
+        // Policy matrix verification.
+        assertEquals(
+            IntroFocusAcquisitionDisposition.RETAIN_INTRO,
+            resolveIntroFocusAcquisitionDisposition(
+                blocksCalculatorInteraction = true,
+                focusRequestSucceeded = true,
+                skipControlFocused = true,
+            ),
+        )
+        assertEquals(
+            IntroFocusAcquisitionDisposition.DISMISS_IMMEDIATELY,
+            resolveIntroFocusAcquisitionDisposition(
+                blocksCalculatorInteraction = true,
+                focusRequestSucceeded = false,
+                skipControlFocused = false,
+            ),
+        )
+        assertEquals(
+            IntroFocusAcquisitionDisposition.DISMISS_IMMEDIATELY,
+            resolveIntroFocusAcquisitionDisposition(
+                blocksCalculatorInteraction = true,
+                focusRequestSucceeded = true,
+                skipControlFocused = false,
+            ),
+        )
+        assertEquals(
+            IntroFocusAcquisitionDisposition.RETAIN_INTRO,
+            resolveIntroFocusAcquisitionDisposition(
+                blocksCalculatorInteraction = false,
+                focusRequestSucceeded = false,
+                skipControlFocused = false,
+            ),
+        )
+
+        // End-to-end host focus-failure disposition settles immediately and frees calculator access.
+        val failureCases = listOf(
+            false to false, // requestFocus threw
+            true to false,  // requestFocus returned without granting focus to Skip
+        )
+        for ((requestSucceeded, controlFocused) in failureCases) {
+            val clock = FakeMonotonicClock()
+            val snapshots = mutableListOf<IntroUiSnapshot>()
+            val resource = CountingPlaybackResource()
+            val machine = IntroSessionStateMachine(
+                monotonicNowMs = clock::nowMs,
+                scheduler = clock,
+                onStateChanged = snapshots::add,
+            )
+            val token = requireNotNull(machine.admit())
+            assertTrue(machine.attachResource(token, resource))
+            val host = StartupInteractionHost(machine)
+
+            val disposition = host.handleSkipFocusAcquisitionResult(
+                focusRequestSucceeded = requestSucceeded,
+                skipControlFocused = controlFocused,
+            )
+            assertEquals(IntroFocusAcquisitionDisposition.DISMISS_IMMEDIATELY, disposition)
+            assertEquals(IntroStage.SETTLED, host.currentSnapshot.stage)
+            assertEquals(IntroSettlementReason.USER_SKIP, host.currentSnapshot.settlementReason)
+            assertFalse(host.currentSnapshot.overlayVisible)
+            assertTrue(host.isCalculatorInteractionAllowed)
+            assertEquals(1, resource.releaseCount)
+            assertEquals(0, clock.pendingTaskCount())
+
+            // Re-evaluating after settlement is a no-op with zero duplicate side effects.
+            val settledCount = snapshots.size
+            assertEquals(
+                IntroFocusAcquisitionDisposition.RETAIN_INTRO,
+                host.handleSkipFocusAcquisitionResult(
+                    focusRequestSucceeded = false,
+                    skipControlFocused = false,
+                ),
+            )
+            assertEquals(settledCount, snapshots.size)
+        }
+    }
+
     private class CountingPlaybackResource : IntroPlaybackResource {
         var releaseCount: Int = 0
             private set
@@ -926,6 +1653,13 @@ class IntroPolicyTest {
         private val scheduled = mutableListOf<ScheduledTask>()
 
         fun nowMs(): Long = currentMs
+
+        fun pendingTaskCount(): Int = scheduled.count { !it.cancelled && !it.executed }
+
+        fun jumpWithoutDispatch(deltaMs: Long) {
+            require(deltaMs >= 0L)
+            currentMs += deltaMs
+        }
 
         override fun schedule(delayMs: Long, task: Runnable): IntroCancellable {
             val entry = ScheduledTask(

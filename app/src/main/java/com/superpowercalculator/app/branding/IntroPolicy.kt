@@ -146,6 +146,97 @@ object ProcessIntroAdmission {
     )
 }
 
+enum class IntroKeyType {
+    ENTER,
+    NUMPAD_ENTER,
+    SPACE,
+    DPAD_CENTER,
+    ESCAPE,
+    BACK,
+    SYSTEM_VOLUME,
+    OTHER,
+}
+
+enum class IntroKeyEdge {
+    KEY_DOWN,
+    KEY_UP,
+    OTHER,
+}
+
+enum class IntroKeyAction {
+    /** Dismiss the obstructive intro via Skip and consume the key event. */
+    DISMISS_SKIP,
+
+    /** Consume the key event without dismissing so obscured controls cannot receive it. */
+    CONSUME_ONLY,
+
+    /** Do not intercept; allow normal Android / BackHandler dispatch to proceed. */
+    PASS_THROUGH,
+}
+
+/**
+ * Shared production key-handling policy for the cold-launch intro overlay.
+ *
+ * - Inactive/settled intro never intercepts any key ([IntroKeyAction.PASS_THROUGH]).
+ * - While obstructive (PREPARING, PLAYING, or HANDING_OFF), Enter, Numpad Enter, Space,
+ *   D-pad Center, and Escape consume press/other edges and trigger Skip exclusively on KEY_UP
+ *   so child controls cannot double-activate and no key reaches obscured calculator controls.
+ * - Android Back and system volume keys pass through so BackHandler settles with BACK_PRESSED
+ *   and system audio controls remain responsive.
+ * - All other keys are consumed without side effects while the overlay is obstructive.
+ */
+fun resolveIntroKeyAction(
+    blocksCalculatorInteraction: Boolean,
+    key: IntroKeyType,
+    edge: IntroKeyEdge,
+): IntroKeyAction {
+    if (!blocksCalculatorInteraction) {
+        return IntroKeyAction.PASS_THROUGH
+    }
+    return when (key) {
+        IntroKeyType.BACK, IntroKeyType.SYSTEM_VOLUME -> IntroKeyAction.PASS_THROUGH
+        IntroKeyType.ENTER,
+        IntroKeyType.NUMPAD_ENTER,
+        IntroKeyType.SPACE,
+        IntroKeyType.DPAD_CENTER,
+        IntroKeyType.ESCAPE,
+        -> if (edge == IntroKeyEdge.KEY_UP) {
+            IntroKeyAction.DISMISS_SKIP
+        } else {
+            IntroKeyAction.CONSUME_ONLY
+        }
+        IntroKeyType.OTHER -> IntroKeyAction.CONSUME_ONLY
+    }
+}
+
+enum class IntroFocusAcquisitionDisposition {
+    /** Focus is established on Skip (or intro is no longer obstructive); retain current state. */
+    RETAIN_INTRO,
+
+    /** Initial Skip focus could not be established safely; dismiss immediately to guarantee access. */
+    DISMISS_IMMEDIATELY,
+}
+
+/**
+ * Shared production focus-failure disposition for the obstructive intro overlay.
+ * Never retries or stalls: if the overlay is obstructive and Skip did not safely acquire focus,
+ * dismisses immediately so keyboard/accessibility users cannot be trapped behind the overlay.
+ */
+fun resolveIntroFocusAcquisitionDisposition(
+    blocksCalculatorInteraction: Boolean,
+    focusRequestSucceeded: Boolean,
+    skipControlFocused: Boolean,
+): IntroFocusAcquisitionDisposition {
+    if (!blocksCalculatorInteraction) {
+        return IntroFocusAcquisitionDisposition.RETAIN_INTRO
+    }
+    return if (focusRequestSucceeded && skipControlFocused) {
+        IntroFocusAcquisitionDisposition.RETAIN_INTRO
+    } else {
+        IntroFocusAcquisitionDisposition.DISMISS_IMMEDIATELY
+    }
+}
+
 enum class IntroStage {
     IDLE,
     PREPARING,
@@ -183,6 +274,10 @@ data class IntroUiSnapshot(
 
     /** Alias for visual overlay presence; always matches [blocksCalculatorInteraction]. */
     val overlayVisible: Boolean
+        get() = blocksCalculatorInteraction
+
+    /** True while the Skip dismissal control must remain rendered and actionable. */
+    val skipControlVisible: Boolean
         get() = blocksCalculatorInteraction
 
     /** True while active native video playback surface is mounted. */
@@ -249,6 +344,31 @@ internal class StartupInteractionHost(
         stateMachine?.onUserSkip()
     }
 
+    fun handleIntroKeyEvent(key: IntroKeyType, edge: IntroKeyEdge): Boolean =
+        when (resolveIntroKeyAction(currentSnapshot.blocksCalculatorInteraction, key, edge)) {
+            IntroKeyAction.DISMISS_SKIP -> {
+                onUserSkip()
+                true
+            }
+            IntroKeyAction.CONSUME_ONLY -> true
+            IntroKeyAction.PASS_THROUGH -> false
+        }
+
+    fun handleSkipFocusAcquisitionResult(
+        focusRequestSucceeded: Boolean,
+        skipControlFocused: Boolean,
+    ): IntroFocusAcquisitionDisposition {
+        val disposition = resolveIntroFocusAcquisitionDisposition(
+            blocksCalculatorInteraction = currentSnapshot.blocksCalculatorInteraction,
+            focusRequestSucceeded = focusRequestSucceeded,
+            skipControlFocused = skipControlFocused,
+        )
+        if (disposition == IntroFocusAcquisitionDisposition.DISMISS_IMMEDIATELY) {
+            onUserSkip()
+        }
+        return disposition
+    }
+
     fun onBackPressed() {
         stateMachine?.onBackPressed()
     }
@@ -302,6 +422,7 @@ class IntroSessionStateMachine(
     private var settlementReason: IntroSettlementReason? = null
     private var generation: Long = 0L
     private var activeToken: Long = 0L
+    private var mediaAuthorityActive: Boolean = false
     private var ownerActive: Boolean = true
     private var admittedAtMs: Long = -1L
     private var preparationDeadlineMs: Long = -1L
@@ -337,6 +458,7 @@ class IntroSessionStateMachine(
         generation += 1L
         val token = generation
         activeToken = token
+        mediaAuthorityActive = true
         stage = IntroStage.PREPARING
         firstFrameRendered = false
         handoffDurationMs = 0
@@ -359,7 +481,12 @@ class IntroSessionStateMachine(
         }
         val existing = attachedResource
         if (existing != null && existing !== resource) {
+            attachedResource = null
             existing.release()
+            if (!isMediaStageActive(token)) {
+                resource.release()
+                return false
+            }
         }
         attachedResource = resource
         resourceReleased = false
@@ -404,28 +531,60 @@ class IntroSessionStateMachine(
     fun onPlaybackCompleted(token: Long) {
         if (!isMediaStageActive(token)) return
         cancelPreparationDeadline()
-        releaseResourceOnce()
 
-        val remainingBudgetMs = absoluteDeadlineMs - monotonicNowMs()
-        if (remainingBudgetMs <= 0L) {
+        val preCleanupRemainingMs = absoluteDeadlineMs - monotonicNowMs()
+        if (preCleanupRemainingMs <= 0L) {
             settle(IntroSettlementReason.ABSOLUTE_DEADLINE, notifyOwner = true)
             return
         }
-        val boundedFadeMs = computeBoundedHandoffDurationMs(
+        val preCleanupFadeMs = computeBoundedHandoffDurationMs(
             requestedFadeMs = handoffFadeMs,
-            remainingBudgetMs = remainingBudgetMs,
+            remainingBudgetMs = preCleanupRemainingMs,
             reducedMotion = reducedMotion,
         )
-        if (boundedFadeMs <= 0) {
+        if (preCleanupFadeMs <= 0) {
             settle(IntroSettlementReason.COMPLETED, notifyOwner = true)
             return
         }
 
+        // Retire media callback authority and enter HANDING_OFF before invoking external
+        // resource cleanup, while preserving the active token and original absolute deadline.
+        mediaAuthorityActive = false
         stage = IntroStage.HANDING_OFF
-        handoffDurationMs = boundedFadeMs
-        handoffDeadlineHandle = scheduler.schedule(boundedFadeMs.toLong()) {
+        handoffDurationMs = preCleanupFadeMs
+
+        releaseResourceOnce()
+
+        // Revalidate ownership, active stage, and token after cleanup; any nested settlement
+        // (Skip, Back, configuration change, deadline, host stop/destroy) must remain terminal.
+        if (!ownerActive || stage != IntroStage.HANDING_OFF || activeToken != token) {
+            return
+        }
+
+        val postCleanupRemainingMs = absoluteDeadlineMs - monotonicNowMs()
+        if (postCleanupRemainingMs <= 0L) {
+            settle(IntroSettlementReason.ABSOLUTE_DEADLINE, notifyOwner = true)
+            return
+        }
+        val postCleanupFadeMs = computeBoundedHandoffDurationMs(
+            requestedFadeMs = handoffFadeMs,
+            remainingBudgetMs = postCleanupRemainingMs,
+            reducedMotion = reducedMotion,
+        )
+        if (postCleanupFadeMs <= 0) {
+            settle(IntroSettlementReason.COMPLETED, notifyOwner = true)
+            return
+        }
+
+        handoffDurationMs = postCleanupFadeMs
+        val handle = scheduler.schedule(postCleanupFadeMs.toLong()) {
             onHandoffCompleted(token)
         }
+        if (!ownerActive || stage != IntroStage.HANDING_OFF || activeToken != token) {
+            handle.cancel()
+            return
+        }
+        handoffDeadlineHandle = handle
         publishToActiveOwner()
     }
 
@@ -504,7 +663,7 @@ class IntroSessionStateMachine(
         ownerActive && token != 0L && token == activeToken && isOverlayActive()
 
     private fun isMediaStageActive(token: Long): Boolean =
-        ownerActive && token != 0L && token == activeToken &&
+        ownerActive && mediaAuthorityActive && token != 0L && token == activeToken &&
             (stage == IntroStage.PREPARING || stage == IntroStage.PLAYING)
 
     private fun settle(reason: IntroSettlementReason, notifyOwner: Boolean) {
@@ -516,6 +675,7 @@ class IntroSessionStateMachine(
         stage = IntroStage.SETTLED
         handoffDurationMs = 0
         settlementReason = reason
+        mediaAuthorityActive = false
         generation += 1L
         activeToken = 0L
         cancelAllDeadlines()
