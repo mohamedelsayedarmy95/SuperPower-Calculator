@@ -90,10 +90,12 @@ enum class KeypadKey(
     PLUS("+", "+", isOperator = true),
     /** Dedicated action outside the fixed mathematical grid. */
     ANS("Ans", "Ans", isOperator = false),
+    /** Memory recall inserts the name, never the stored value's text. */
+    MEM("Mem", "Mem", isOperator = false),
     ;
 
     companion object {
-        val ORDERED_KEYS: List<KeypadKey> = entries.filter { it != ANS }
+        val ORDERED_KEYS: List<KeypadKey> = entries.filter { it != ANS && it != MEM }
     }
 }
 

@@ -272,4 +272,16 @@
     <string name="calc_captured_ans_preview">معاينة قيمة Ans الملتقطة</string>
     <string name="calc_replay_discarded">مُسح السجل وأُلغي استدعاء القيم السابق. سيستخدم الحساب القيم الحالية.</string>
     <string name="calc_ans_operand_spoken">Ans، النتيجة السابقة</string>
+    <!-- Memory and variable action status -->
+    <string name="calc_memory_stored">خُزّنت النتيجة في الذاكرة.</string>
+    <string name="calc_memory_updated">حُدّثت الذاكرة.</string>
+    <string name="calc_memory_cleared">مُسحت الذاكرة.</string>
+    <string name="calc_memory_failed">لم تتغير قيمة %1$s.</string>
+    <string name="calc_variable_stored">خُزّنت النتيجة في %1$s.</string>
+    <string name="calc_variable_cleared">مُسحت قيمة %1$s.</string>
+    <string name="calc_memory_action_cancelled">أُلغي تحديث الذاكرة. لم تتغير الذاكرة ولا النتيجة.</string>
+    <string name="calc_memory_action_busy">الحاسبة مشغولة. لم تتغير الذاكرة. حاول مجددًا بعد قليل.</string>
+    <string name="calc_memory_check_incomplete">لم يكتمل التحقق المستقل المطلوب.</string>
+    <string name="calc_memory_check_mismatch">تعارضت عمليات التحقق الداخلية.</string>
+    <string name="calc_memory_timed_out">انتهت مهلة تحديث الذاكرة.</string>
 </resources>

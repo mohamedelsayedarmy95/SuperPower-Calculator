@@ -95,6 +95,31 @@ object CalculatorUiText {
         Measurement.PREDICTED -> R.string.limit_measurement_predicted
     }
 
+    /** Sentence for a memory or variable action. Its only argument is the slot name. */
+    @StringRes
+    fun memoryStatusRes(status: MemoryStatus): Int = when (status) {
+        MemoryStatus.MEMORY_STORED -> R.string.calc_memory_stored
+        MemoryStatus.MEMORY_UPDATED -> R.string.calc_memory_updated
+        MemoryStatus.MEMORY_CLEARED -> R.string.calc_memory_cleared
+        MemoryStatus.VARIABLE_STORED -> R.string.calc_variable_stored
+        MemoryStatus.VARIABLE_CLEARED -> R.string.calc_variable_cleared
+        MemoryStatus.FAILED -> R.string.calc_memory_failed
+        MemoryStatus.CANCELLED -> R.string.calc_memory_action_cancelled
+        MemoryStatus.BUSY -> R.string.calc_memory_action_busy
+    }
+
+    /**
+     * Why a memory action failed. The visible result stays on screen and the user's expression is
+     * not at fault, so messages that say otherwise are replaced.
+     */
+    @StringRes
+    fun memoryFailureRes(key: MessageKey): Int = when (key) {
+        MessageKey.VERIFY_REQUIRED_INCOMPLETE -> R.string.calc_memory_check_incomplete
+        MessageKey.VERIFY_MISMATCH -> R.string.calc_memory_check_mismatch
+        MessageKey.LIMIT_DEADLINE -> R.string.calc_memory_timed_out
+        else -> messageRes(key)
+    }
+
     @StringRes
     fun keypadContentDescriptionRes(key: KeypadKey): Int? = when (key) {
         KeypadKey.LEFT_PAREN -> R.string.key_left_paren

@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.AndroidViewModel
+import com.superpowercalculator.math.contracts.BindingSlot
 
 /**
  * Activity-scoped in-memory lifecycle owner for the calculator session.
@@ -42,6 +43,21 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
 
     fun onKeypadPress(key: KeypadKey) = controller.onKeypadPress(key)
     fun onUseLiveValues() = controller.onUseLiveValues()
+
+    fun onMemoryStore(expected: VisibleResultContext) = controller.onMemoryStore(expected)
+
+    fun onMemoryAdd(expected: VisibleResultContext) = controller.onMemoryAdd(expected)
+
+    fun onMemorySubtract(expected: VisibleResultContext) = controller.onMemorySubtract(expected)
+
+    fun onMemoryClear() = controller.onMemoryClear()
+
+    fun onVariableRecall(slot: BindingSlot) = controller.onVariableRecall(slot)
+
+    fun onVariableStore(slot: BindingSlot, expected: VisibleResultContext) =
+        controller.onVariableStore(slot, expected)
+
+    fun onVariableClear(slot: BindingSlot) = controller.onVariableClear(slot)
 
     fun onExternalTextChange(input: EditorInput) =
         controller.onExternalTextChange(

@@ -81,6 +81,20 @@ data class RequestIdentity(
     }
 }
 
+enum class MemoryOperation(internal val expression: String) {
+    ADD("Mem+A"),
+    SUBTRACT("Mem-A"),
+}
+
+/** Why a request was dispatched. It travels with the snapshot so completion routing cannot drift. */
+sealed class DispatchPurpose {
+    /** The user's own calculation. */
+    data object Ordinary : DispatchPurpose()
+
+    /** An internal memory update. Its result is never a calculation, history entry or saved record. */
+    data class Memory(val actionId: Long, val operation: MemoryOperation) : DispatchPurpose()
+}
+
 /**
  * Immutable worker input captured at dispatch time.
  */
@@ -92,6 +106,7 @@ data class CalculationSnapshot(
     val budget: Budget = Budget(),
     val profile: ExactRequestProfile = ExactRequestProfile.LITERAL,
     val bindings: ExactBindingSnapshot? = null,
+    val purpose: DispatchPurpose = DispatchPurpose.Ordinary,
 ) {
     init {
         require((profile == ExactRequestProfile.BOUND) == (bindings != null)) {

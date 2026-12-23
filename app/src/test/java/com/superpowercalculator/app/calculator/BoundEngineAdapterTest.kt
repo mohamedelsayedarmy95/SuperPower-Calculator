@@ -93,4 +93,45 @@ class BoundEngineAdapterTest {
         failure(ExactEngineAdapter.executeOnWorker(RealExactEngineAdapter(), unknown, CancellationToken.NEVER),
             MessageKey.SEM_UNKNOWN_NAME)
     }
+
+    private fun memorySnapshot(operation: MemoryOperation): CalculationSnapshot {
+        val identity = RequestIdentity.create(1, 1, 1, 2)
+        val baseline = ExactBinding(BindingSlot.MEM, Rational.ZERO, BindingOrigin(
+            BindingOriginKind.EMPTY_MEMORY_ZERO_BASELINE, identity.sourceId, ContractVersions.BOUND,
+            VerificationDisposition.NOT_CHECKED, VerificationScope.NONE,
+        ))
+        val visible = ExactBinding(BindingSlot.A, Rational.of(2, 5),
+            origin.copy(kind = BindingOriginKind.EXPLICIT_STORE_ACTION))
+        return CalculationSnapshot(
+            identity, operation.expression, ExactRepresentation.FRACTION, VerificationRequirement.REQUIRED,
+            profile = ExactRequestProfile.BOUND, bindings = ExactBindingSnapshot.of(baseline, visible),
+            purpose = DispatchPurpose.Memory(1L, operation),
+        )
+    }
+
+    @Test
+    fun memoryRequestReportsBothExactPremisesIncludingItsZeroBaseline() {
+        for ((operation, expected) in listOf(
+            MemoryOperation.ADD to Rational.of(2, 5),
+            MemoryOperation.SUBTRACT to Rational.of(-2, 5),
+        )) {
+            val snapshot = memorySnapshot(operation)
+            val outcome = ExactEngineAdapter.executeOnWorker(RealExactEngineAdapter(), snapshot, CancellationToken.NEVER)
+            val result = (outcome as WorkerEvaluationOutcome.Exact).result
+            assertEquals(expected, result.engineResult.value.rational)
+            assertTrue(result.display.checkSummary.isChecked)
+            assertEquals(snapshot.bindings, result.engineResult.metadata.bindingEvidence)
+        }
+    }
+
+    @Test
+    fun memoryRequestRejectsReplacedOrMissingPremisesAndAnUncheckedResult() {
+        val snapshot = memorySnapshot(MemoryOperation.ADD)
+        val optional = snapshot.copy(verificationRequirement = VerificationRequirement.OPTIONAL)
+        val visible = snapshot.bindings!![BindingSlot.A]!!
+        val storedZero = ExactBinding(BindingSlot.MEM, Rational.ZERO, visible.origin)
+        failure(map(unchecked(ExactBindingSnapshot.of(storedZero, visible)), optional), MessageKey.INTERNAL_ERROR)
+        failure(map(unchecked(ExactBindingSnapshot.of(visible)), optional), MessageKey.INTERNAL_ERROR)
+        failure(map(unchecked(snapshot.bindings!!), snapshot), MessageKey.VERIFY_REQUIRED_INCOMPLETE)
+    }
 }

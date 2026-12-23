@@ -8,6 +8,7 @@ import com.superpowercalculator.math.contracts.ContractVersions
 import com.superpowercalculator.math.contracts.ExactBinding
 import com.superpowercalculator.math.contracts.ExactBindingSnapshot
 import com.superpowercalculator.math.contracts.ExactRequestProfile
+import com.superpowercalculator.math.contracts.Rational
 import com.superpowercalculator.math.contracts.VerificationDisposition
 import com.superpowercalculator.math.contracts.VerificationScope
 import com.superpowercalculator.math.contracts.ExactRepresentation
@@ -88,6 +89,8 @@ sealed class CalculationOutcome {
         val identity: RequestIdentity,
         val representation: ExactRepresentation,
         val verificationRequirement: VerificationRequirement,
+        /** Set only while an internal memory update runs in place of a calculation. */
+        val memoryActionId: Long? = null,
     ) : CalculationOutcome()
 
     data class Exact(
@@ -153,19 +156,30 @@ internal fun requestProfileFor(text: String): ExactRequestProfile =
     if (text.any { it in 'A'..'Z' || it in 'a'..'z' || it == '_' }) ExactRequestProfile.BOUND
     else ExactRequestProfile.LITERAL
 
-private data class CapturedInput(
+/** [capturedValues] is the display form of exactly the premises in [bindings]. */
+private class CapturedInput(
     val expression: String,
     val profile: ExactRequestProfile,
-    val ans: CapturedAns?,
+    val bindings: ExactBindingSnapshot?,
+    val capturedValues: List<CapturedValue>,
 ) {
     init {
-        require(profile == ExactRequestProfile.BOUND || ans == null)
+        require((profile == ExactRequestProfile.BOUND) == (bindings != null))
+        require(capturedValues.map { it.binding } == bindings?.entries.orEmpty())
     }
 
-    val bindings: ExactBindingSnapshot? = when (profile) {
-        ExactRequestProfile.LITERAL -> null
-        ExactRequestProfile.BOUND -> ans?.let { ExactBindingSnapshot.of(it.binding) }
-            ?: ExactBindingSnapshot.EMPTY
+    /** The captured values named by [evidence], or null if any entry differs from its capture. */
+    fun referencedBy(evidence: ExactBindingSnapshot): List<CapturedValue>? {
+        val captured = bindings ?: return null
+        if (evidence.size == 0) return null
+        for (entry in evidence.entries) {
+            // Captured values cannot hold a zero baseline; refuse it here as well, so ordinary
+            // acceptance never depends on that alone.
+            if (entry.origin.kind == BindingOriginKind.EMPTY_MEMORY_ZERO_BASELINE ||
+                captured[entry.slot] != entry
+            ) return null
+        }
+        return capturedValues.filter { evidence[it.slot] != null }
     }
 }
 
@@ -177,7 +191,38 @@ private class LogicalCalculation(
 ) {
     var accepted = false
     var historyRevoked = false
+
+    /** An explicit change to a live value ends refresh, check and retry of this intent. */
+    var authorityRevoked = false
+
+    /** Premises named by the accepted evidence; null until the first acceptance. */
+    var referencedValues: List<CapturedValue>? = null
+
+    val disclosedValues: List<CapturedValue> get() = referencedValues ?: input.capturedValues
 }
+
+/**
+ * One memory addition or subtraction in flight. [snapshot] carries both exact premises, and
+ * [visible] is the committed result shown again when the action ends.
+ */
+private class PendingMemoryAction(
+    val id: Long,
+    val snapshot: CalculationSnapshot,
+    val visible: AcceptedExactResult,
+    val memoryPresent: Boolean,
+    val memoryGeneration: Long,
+    val bankGeneration: Long,
+)
+
+/**
+ * What a store or memory-arithmetic control was showing when it was drawn. The controller acts
+ * only if all of it still holds, so a delayed tap cannot reach a different result, host or bank.
+ */
+data class VisibleResultContext(
+    val identity: RequestIdentity,
+    val hostEpoch: Long,
+    val bankGeneration: Long,
+)
 
 data class EditorNotice(
     val id: Long,
@@ -215,7 +260,33 @@ enum class AnnouncementKind {
     EDITOR_REJECTED,
     EXACT_CHECKED_WITH_BINDINGS,
     EXACT_UNCHECKED_WITH_BINDINGS,
+    MEMORY_STORED,
+    MEMORY_UPDATED,
+    MEMORY_CLEARED,
+    VARIABLE_STORED,
+    VARIABLE_CLEARED,
+    MEMORY_FAILED,
 }
+
+/** Outcome of an explicit memory or variable action, separate from the calculation's outcome. */
+enum class MemoryStatus(val announcement: AnnouncementKind) {
+    MEMORY_STORED(AnnouncementKind.MEMORY_STORED),
+    MEMORY_UPDATED(AnnouncementKind.MEMORY_UPDATED),
+    MEMORY_CLEARED(AnnouncementKind.MEMORY_CLEARED),
+    VARIABLE_STORED(AnnouncementKind.VARIABLE_STORED),
+    VARIABLE_CLEARED(AnnouncementKind.VARIABLE_CLEARED),
+    FAILED(AnnouncementKind.MEMORY_FAILED),
+    CANCELLED(AnnouncementKind.CANCELLED),
+    BUSY(AnnouncementKind.BUSY),
+}
+
+/** Visible status of the latest memory or variable action, until the next edit or action. */
+data class MemoryNotice(
+    val id: Long,
+    val status: MemoryStatus,
+    val slot: BindingSlot,
+    val messageKey: MessageKey? = null,
+)
 
 data class AccessibilityAnnouncement(
     val id: Long,
@@ -249,7 +320,19 @@ data class CalculationUiState(
     val ansIsCaptured: Boolean = false,
     val frozenReplay: Boolean = false,
     val replayDiscarded: Boolean = false,
+    /** The live bank in canonical slot order. An absent slot is missing, never zero. */
+    val liveValues: List<CapturedValue> = emptyList(),
+    /** Premises of the accepted result or frozen replay; empty for a live, unaccepted draft. */
+    val capturedValues: List<CapturedValue> = emptyList(),
+    /** Non-null exactly when a store, M+ or M− would be admitted now. */
+    val visibleResultContext: VisibleResultContext? = null,
+    /** False when an explicit live-value change ended refresh, check and retry. */
+    val recoveryAvailable: Boolean = false,
+    val memoryNotice: MemoryNotice? = null,
 ) {
+    fun liveValue(slot: BindingSlot): CapturedValue? = liveValues.firstOrNull { it.slot == slot }
+    val isMemoryActionRunning: Boolean
+        get() = (outcome as? CalculationOutcome.Running)?.memoryActionId != null
     val boundDraft: Boolean get() = requestProfileFor(draft.text) == ExactRequestProfile.BOUND
     val isRunning: Boolean get() = outcome is CalculationOutcome.Running
     val canClear: Boolean get() = !draft.isEmpty || outcome !is CalculationOutcome.Empty
@@ -286,7 +369,8 @@ class CalculationSessionController(
     private var intent = CalculationIntent()
     private val editJournal = DraftEditJournal()
     private val history = SessionCalculationHistory()
-    private var liveAns: CapturedAns? = null
+    private val bank = LiveValueBank()
+    private var pendingMemory: PendingMemoryAction? = null
     private var pendingReplay: CapturedInput? = null
     private var logical: LogicalCalculation? = null
     private var nextLogicalId: Long = 1L
@@ -311,7 +395,8 @@ class CalculationSessionController(
     }
 
     fun onKeypadPress(key: KeypadKey) {
-        if (disposed || (key == KeypadKey.ANS && liveAns == null)) return
+        if (disposed || (key == KeypadKey.ANS && bank[BindingSlot.ANS] == null)) return
+        if (key == KeypadKey.MEM && !canRecall(BindingSlot.MEM)) return
         val outcome = if (key == KeypadKey.BACKSPACE) {
             ExpressionEdit.deleteBackward(state.draft)
         } else {
@@ -319,6 +404,29 @@ class CalculationSessionController(
         }
         applyEditOutcome(outcome)
     }
+
+    /** Inserts the variable's name, which the next calculation captures as an exact value. */
+    fun onVariableRecall(slot: BindingSlot) {
+        if (disposed || !isVariable(slot) || !canRecall(slot)) return
+        applyEditOutcome(ExpressionEdit.insertAtSelection(state.draft, slot.spelling))
+    }
+
+    fun onMemoryStore(expected: VisibleResultContext) =
+        storeVisibleResult(BindingSlot.MEM, expected, MemoryStatus.MEMORY_STORED)
+
+    fun onVariableStore(slot: BindingSlot, expected: VisibleResultContext) {
+        if (isVariable(slot)) storeVisibleResult(slot, expected, MemoryStatus.VARIABLE_STORED)
+    }
+
+    fun onMemoryClear() = clearLiveValue(BindingSlot.MEM, MemoryStatus.MEMORY_CLEARED)
+
+    fun onVariableClear(slot: BindingSlot) {
+        if (isVariable(slot)) clearLiveValue(slot, MemoryStatus.VARIABLE_CLEARED)
+    }
+
+    fun onMemoryAdd(expected: VisibleResultContext) = updateMemory(MemoryOperation.ADD, expected)
+
+    fun onMemorySubtract(expected: VisibleResultContext) = updateMemory(MemoryOperation.SUBTRACT, expected)
 
     fun onInsertText(text: String) {
         if (disposed) return
@@ -363,6 +471,7 @@ class CalculationSessionController(
                 outcome = CalculationOutcome.Empty,
                 announcement = null,
                 editorNotice = null,
+                memoryNotice = null,
                 clipboardFeedback = null,
                 activeOverlay = if (state.activeOverlay == ContextualView.INPUT_RULES) {
                     ContextualView.INPUT_RULES
@@ -395,7 +504,8 @@ class CalculationSessionController(
         if (!state.canCalculate) return
         // A successful result followed by Calculate is a new deliberate intent.
         // Busy, cancelled, failed and host-retired attempts keep their original capture.
-        if (logical == null || state.outcome is CalculationOutcome.Exact) {
+        // An intent whose authority ended captures live values again.
+        if (logical?.authorityRevoked != false || state.outcome is CalculationOutcome.Exact) {
             val replayInput = pendingReplay
             val input = replayInput ?: liveInput(state.draft.text)
             logical = LogicalCalculation(nextLogicalId++, input, replayInput != null)
@@ -500,7 +610,12 @@ class CalculationSessionController(
     fun onCancel() {
         if (disposed) return
         val running = state.outcome as? CalculationOutcome.Running ?: return
+        val memory = pendingMemory
         retireInFlight("user_cancel")
+        if (memory != null) {
+            publishMemoryNotice(MemoryStatus.CANCELLED, BindingSlot.MEM, outcome = restoredOutcome(memory))
+            return
+        }
         publish(
             state.copy(
                 outcome = CalculationOutcome.Cancelled(
@@ -526,14 +641,15 @@ class CalculationSessionController(
     fun onHostStoppedOrReplaced() {
         if (disposed) return
         val nextEpoch = state.hostEpoch + 1L
+        val memory = pendingMemory
         val wasRunning = state.outcome is CalculationOutcome.Running
         if (wasRunning) {
             retireInFlight("host_change")
         }
-        val nextOutcome = if (wasRunning) {
-            if (state.draft.isEmpty) CalculationOutcome.Empty else CalculationOutcome.Editing
-        } else {
-            state.outcome
+        val nextOutcome = when {
+            memory != null -> restoredOutcome(memory)
+            wasRunning -> uncalculatedOutcome()
+            else -> state.outcome
         }
         publish(
             state.copy(
@@ -543,6 +659,7 @@ class CalculationSessionController(
                 outcome = nextOutcome,
                 activeOverlay = ContextualView.NONE,
                 editorNotice = null,
+                memoryNotice = null,
                 clipboardFeedback = null,
                 announcement = null,
             ),
@@ -585,7 +702,7 @@ class CalculationSessionController(
         val entry = history.find(id) ?: return false
         return recallExpression(
             entry.rawExpression, entry.representation, entry.verificationRequirement,
-            entry.versions, entry.capturedAns,
+            entry.versions, entry.capturedValues,
         )
     }
 
@@ -597,7 +714,7 @@ class CalculationSessionController(
         representation: ExactRepresentation,
         verification: VerificationRequirement,
         versions: ContractVersions,
-        captured: CapturedAns? = null,
+        captured: List<CapturedValue> = emptyList(),
     ): Boolean {
         if (disposed || state.activeOverlay != ContextualView.HISTORY) return false
         val profile = when (versions) {
@@ -606,7 +723,7 @@ class CalculationSessionController(
             else -> return false
         }
         if (profile != requestProfileFor(expression)) return false
-        if ((profile == ExactRequestProfile.BOUND) != (captured != null)) return false
+        if ((profile == ExactRequestProfile.BOUND) != captured.isNotEmpty()) return false
         val edit = ExpressionEdit.applyExternalEdit(
             current = state.draft,
             candidateText = expression,
@@ -619,7 +736,10 @@ class CalculationSessionController(
             inputEpoch = state.editorInputEpoch + 1L,
             composition = null,
             restoredIntent = CalculationIntent(representation, verification),
-            replay = CapturedInput(expression, profile, captured),
+            replay = CapturedInput(
+                expression, profile,
+                captured.toBindingSnapshot().takeIf { profile == ExactRequestProfile.BOUND }, captured,
+            ),
         )
         return true
     }
@@ -678,14 +798,15 @@ class CalculationSessionController(
         dispatcher.shutdown()
         editJournal.clear()
         history.clear()
-        liveAns = null
+        bank.reset()
         pendingReplay = null
         logical = null
         state = state.copy(
             historyEntries = emptyList(), canUndo = false, canRedo = false,
             ansAvailable = false, capturedAns = null, ansIsCaptured = false, frozenReplay = false,
             outcome = CalculationOutcome.Empty, draft = ExpressionDraft(), announcement = null,
-            replayDiscarded = false,
+            replayDiscarded = false, liveValues = emptyList(), capturedValues = emptyList(),
+            visibleResultContext = null, recoveryAvailable = false, memoryNotice = null,
         )
         listeners.clear()
     }
@@ -707,6 +828,7 @@ class CalculationSessionController(
                             reason = outcome.reason,
                             attemptedUtf16Length = outcome.attemptedUtf16Length,
                         ),
+                        memoryNotice = null,
                         clipboardFeedback = null,
                         announcement = AccessibilityAnnouncement(
                             id = eventId,
@@ -754,6 +876,7 @@ class CalculationSessionController(
                 outcome = if (draft.isEmpty) CalculationOutcome.Empty else CalculationOutcome.Editing,
                 announcement = null,
                 editorNotice = null,
+                memoryNotice = null,
                 clipboardFeedback = null,
                 activeOverlay = if (state.activeOverlay == ContextualView.INPUT_RULES) {
                     ContextualView.INPUT_RULES
@@ -766,7 +889,234 @@ class CalculationSessionController(
 
     private fun liveInput(expression: String): CapturedInput {
         val profile = requestProfileFor(expression)
-        return CapturedInput(expression, profile, liveAns.takeIf { profile == ExactRequestProfile.BOUND })
+        // Every populated slot is captured and charged; the engine reports the referenced ones.
+        return when (profile) {
+            ExactRequestProfile.LITERAL -> CapturedInput(expression, profile, null, emptyList())
+            ExactRequestProfile.BOUND ->
+                CapturedInput(expression, profile, bank.snapshotBindings(), bank.values())
+        }
+    }
+
+    private fun isVariable(slot: BindingSlot): Boolean = slot != BindingSlot.ANS && slot != BindingSlot.MEM
+
+    private fun canRecall(slot: BindingSlot): Boolean = bank[slot] != null && !state.isRunning
+
+    /** The context a store or M± must present for [candidate], or null when none is admissible. */
+    private fun visibleResultContext(candidate: CalculationUiState): VisibleResultContext? {
+        if (disposed || activeIdentity != null || pendingMemory != null) return null
+        val identity = (candidate.outcome as? CalculationOutcome.Exact)?.result?.identity ?: return null
+        if (identity.sessionId != candidate.sessionId || identity.revision != candidate.revision) return null
+        return VisibleResultContext(identity, candidate.hostEpoch, bank.generation)
+    }
+
+    private fun admittedVisibleResult(expected: VisibleResultContext): AcceptedExactResult? {
+        if (visibleResultContext(state) != expected) return null
+        return (state.outcome as? CalculationOutcome.Exact)?.result
+    }
+
+    /** Copies the accepted rational and its actual verification triple. This is not a new check. */
+    private fun storeBinding(slot: BindingSlot, source: AcceptedExactResult): ExactBinding {
+        val verification = source.engineResult.metadata.verification
+        return ExactBinding(
+            slot, source.engineResult.value.rational,
+            BindingOrigin(
+                BindingOriginKind.EXPLICIT_STORE_ACTION, source.identity.sourceId,
+                verification.versions, verification.disposition, verification.scope,
+            ),
+        )
+    }
+
+    private fun storeVisibleResult(slot: BindingSlot, expected: VisibleResultContext, status: MemoryStatus) {
+        val visible = admittedVisibleResult(expected) ?: return
+        if (!bank.put(CapturedValue(storeBinding(slot, visible), visible.display.canonicalText))) {
+            publishMemoryNotice(MemoryStatus.FAILED, slot, MessageKey.INTERNAL_ERROR)
+            return
+        }
+        revokeOrdinaryAuthority()
+        publishMemoryNotice(status, slot)
+    }
+
+    private fun clearLiveValue(slot: BindingSlot, status: MemoryStatus) {
+        if (disposed || bank[slot] == null) return
+        if (!bank.clearSlot(slot)) {
+            publishMemoryNotice(MemoryStatus.FAILED, slot, MessageKey.INTERNAL_ERROR)
+            return
+        }
+        val memory = pendingMemory
+        val replayDropped = revokeOrdinaryAuthority()
+        val outcome = when {
+            memory != null -> restoredOutcome(memory)
+            state.isRunning -> uncalculatedOutcome()
+            else -> state.outcome
+        }
+        retireInFlight("live_value_cleared")
+        publishMemoryNotice(status, slot, outcome = outcome, replayDropped = replayDropped)
+    }
+
+    /**
+     * An explicit change to a live value ends every older request's authority. A committed result
+     * keeps its captured premises for display; anything unfinished is captured afresh next time.
+     * Returns whether an unfinished history replay was dropped.
+     */
+    private fun revokeOrdinaryAuthority(): Boolean {
+        val calculation = logical ?: return false
+        if (state.outcome is CalculationOutcome.Exact || pendingMemory != null) {
+            calculation.authorityRevoked = true
+            return false
+        }
+        logical = null
+        return calculation.replay
+    }
+
+    private fun uncalculatedOutcome(): CalculationOutcome =
+        if (state.draft.isEmpty) CalculationOutcome.Empty else CalculationOutcome.Editing
+
+    /** The result shown before [action], if it still belongs to the current draft. */
+    private fun restoredOutcome(action: PendingMemoryAction): CalculationOutcome {
+        val identity = action.visible.identity
+        return if (identity.sessionId == state.sessionId && identity.revision == state.revision) {
+            CalculationOutcome.Exact(action.visible)
+        } else uncalculatedOutcome()
+    }
+
+    private fun publishMemoryNotice(
+        status: MemoryStatus,
+        slot: BindingSlot,
+        messageKey: MessageKey? = null,
+        outcome: CalculationOutcome = state.outcome,
+        replayDropped: Boolean = false,
+    ) {
+        val eventId = nextEventId++
+        publish(
+            state.copy(
+                outcome = outcome,
+                replayDiscarded = state.replayDiscarded || replayDropped,
+                clipboardFeedback = null,
+                memoryNotice = MemoryNotice(eventId, status, slot, messageKey),
+                announcement = AccessibilityAnnouncement(eventId, status.announcement, messageKey),
+            ),
+        )
+    }
+
+    /**
+     * M+ and M−. The engine computes a fixed expression over two exact premises: memory, or a
+     * request-local zero when memory is empty, and the visible result as an action-local A that
+     * neither reads nor writes the user's own A.
+     */
+    private fun updateMemory(operation: MemoryOperation, expected: VisibleResultContext) {
+        val visible = admittedVisibleResult(expected) ?: return
+        val identity = RequestIdentity.create(
+            sessionId = state.sessionId,
+            hostEpoch = state.hostEpoch,
+            revision = state.revision,
+            requestId = nextRequestId++,
+        )
+        val stored = bank[BindingSlot.MEM]
+        val memoryPremise = stored?.binding ?: ExactBinding(
+            BindingSlot.MEM, Rational.ZERO,
+            BindingOrigin(
+                BindingOriginKind.EMPTY_MEMORY_ZERO_BASELINE, identity.sourceId,
+                ContractVersions.BOUND, VerificationDisposition.NOT_CHECKED, VerificationScope.NONE,
+            ),
+        )
+        val actionId = nextEventId++
+        val snapshot = CalculationSnapshot(
+            identity = identity,
+            rawExpression = operation.expression,
+            representation = ExactRepresentation.FRACTION,
+            verificationRequirement = VerificationRequirement.REQUIRED,
+            budget = budgetProvider(),
+            profile = ExactRequestProfile.BOUND,
+            bindings = ExactBindingSnapshot.of(memoryPremise, storeBinding(BindingSlot.A, visible)),
+            purpose = DispatchPurpose.Memory(actionId, operation),
+        )
+        val action = PendingMemoryAction(
+            id = actionId,
+            snapshot = snapshot,
+            visible = visible,
+            memoryPresent = stored != null,
+            memoryGeneration = bank.generationOf(BindingSlot.MEM),
+            bankGeneration = bank.generation,
+        )
+        val token = AtomicCancellationToken()
+        retireInFlight("superseded")
+        activeToken = token
+        activeIdentity = identity
+        pendingMemory = action
+        publish(
+            state.copy(
+                outcome = CalculationOutcome.Running(
+                    identity = identity,
+                    representation = snapshot.representation,
+                    verificationRequirement = snapshot.verificationRequirement,
+                    memoryActionId = actionId,
+                ),
+                announcement = null,
+                editorNotice = null,
+                memoryNotice = null,
+                clipboardFeedback = null,
+                activeOverlay = ContextualView.NONE,
+            ),
+        )
+
+        // A listener may have cancelled, edited or cleared during that publication.
+        if (disposed || pendingMemory !== action) return
+        val admitted = submitToWorker(snapshot, token) { onMemoryWorkerCompleted(action, it) }
+        if (!admitted && pendingMemory === action) settleMemory(action, MemoryStatus.BUSY)
+    }
+
+    private fun onMemoryWorkerCompleted(action: PendingMemoryAction, workerOutcome: WorkerEvaluationOutcome) {
+        // Ownership comes from the controller's own record, not from the worker's claims. A
+        // retired, foreign or repeated callback must not touch whatever is running now.
+        if (disposed || pendingMemory !== action || activeIdentity != action.snapshot.identity) return
+        when (workerOutcome) {
+            is WorkerEvaluationOutcome.Exact ->
+                if (commitMemory(action, workerOutcome.result)) settleMemory(action, MemoryStatus.MEMORY_UPDATED)
+                else settleMemory(action, MemoryStatus.FAILED, MessageKey.INTERNAL_ERROR)
+            is WorkerEvaluationOutcome.Failure ->
+                settleMemory(action, MemoryStatus.FAILED, workerOutcome.failure.messageKey)
+            is WorkerEvaluationOutcome.Cancelled -> settleMemory(action, MemoryStatus.CANCELLED)
+        }
+    }
+
+    /** Checks everything, then changes Mem in one step. Returns false with Mem unchanged. */
+    private fun commitMemory(action: PendingMemoryAction, accepted: AcceptedExactResult): Boolean {
+        val snapshot = action.snapshot
+        val identity = snapshot.identity
+        val running = state.outcome as? CalculationOutcome.Running ?: return false
+        if (running.memoryActionId != action.id || running.identity != identity ||
+            (snapshot.purpose as? DispatchPurpose.Memory)?.actionId != action.id ||
+            identity.sessionId != state.sessionId || identity.hostEpoch != state.hostEpoch ||
+            identity.revision != state.revision || action.visible.identity.revision != state.revision
+        ) return false
+        if ((bank[BindingSlot.MEM] != null) != action.memoryPresent ||
+            bank.generationOf(BindingSlot.MEM) != action.memoryGeneration ||
+            bank.generation != action.bankGeneration
+        ) return false
+        if (!matchesRequest(snapshot, accepted) || !accepted.display.checkSummary.isChecked ||
+            accepted.engineResult.metadata.bindingEvidence != snapshot.bindings
+        ) return false
+        val text = accepted.display.canonicalText
+        if (text.length !in 1..Budget.MAX_RESULT_UNITS) return false
+        return bank.put(CapturedValue(storeBinding(BindingSlot.MEM, accepted), text)).also { stored ->
+            if (stored) revokeOrdinaryAuthority()
+        }
+    }
+
+    /** Ends the owned action exactly once and shows the result it was started from. */
+    private fun settleMemory(action: PendingMemoryAction, status: MemoryStatus, messageKey: MessageKey? = null) {
+        val outcome = restoredOutcome(action)
+        releaseActive()
+        publishMemoryNotice(status, BindingSlot.MEM, messageKey, outcome)
+    }
+
+    private fun submitToWorker(
+        snapshot: CalculationSnapshot,
+        token: AtomicCancellationToken,
+        onCompleted: (WorkerEvaluationOutcome) -> Unit,
+    ): Boolean = dispatcher.submit {
+        val workerOutcome = ExactEngineAdapter.executeOnWorker(engine, snapshot, token)
+        mainPoster.post { onCompleted(workerOutcome) }
     }
 
     private fun dispatchEvaluation(
@@ -774,7 +1124,7 @@ class CalculationSessionController(
         verificationRequirement: VerificationRequirement,
         mayPublishAns: Boolean = true,
     ) {
-        val calculation = logical ?: return
+        val calculation = logical?.takeUnless { it.authorityRevoked } ?: return
         if (calculation.input.expression != state.draft.text) return
         retireInFlight("superseded")
         intent = CalculationIntent(representation, verificationRequirement)
@@ -814,6 +1164,7 @@ class CalculationSessionController(
                     verificationRequirement = verificationRequirement,
                 ),
                 editorNotice = null,
+                memoryNotice = null,
                 clipboardFeedback = null,
                 activeOverlay = ContextualView.NONE,
             ),
@@ -821,20 +1172,14 @@ class CalculationSessionController(
 
         // Publication is synchronous; a listener can retire this request before submission.
         if (disposed || activeIdentity != identity || logical !== calculation) return
-        val admitted = dispatcher.submit {
-            val workerOutcome = ExactEngineAdapter.executeOnWorker(engine, snapshot, token)
-            mainPoster.post {
-                onWorkerCompleted(calculation, snapshot, workerOutcome, mayPublishAns)
-            }
+        val admitted = submitToWorker(snapshot, token) {
+            onWorkerCompleted(calculation, snapshot, it, mayPublishAns)
         }
 
         if (!admitted) {
             // A synchronous observer may already have retired this dispatch.
             if (activeIdentity != identity || logical !== calculation) return
-            activeToken = null
-            activeIdentity = null
-            activeHistoryRequest = null
-            activePersistencePermit = null
+            releaseActive()
             val eventId = nextEventId++
             publish(
                 state.copy(
@@ -864,7 +1209,8 @@ class CalculationSessionController(
         val currentActive = activeIdentity ?: return
         val incoming = snapshot.identity
         // Strict 5-field identity match + active running state check. Stale completions drop silently.
-        val isCurrent = logical === calculation &&
+        val isCurrent = logical === calculation && !calculation.authorityRevoked &&
+            snapshot.purpose == DispatchPurpose.Ordinary &&
             calculation.input.expression == snapshot.rawExpression &&
             calculation.input.profile == snapshot.profile &&
             calculation.input.bindings === snapshot.bindings &&
@@ -877,18 +1223,19 @@ class CalculationSessionController(
 
         if (!isCurrent) return
 
-        activeToken = null
-        activeIdentity = null
         val recordHistory = activeHistoryRequest == incoming
         val permit = activePersistencePermit
-        activeHistoryRequest = null
-        activePersistencePermit = null
+        releaseActive()
 
         val eventId = nextEventId++
         when (workerOutcome) {
             is WorkerEvaluationOutcome.Exact -> {
                 val accepted = workerOutcome.result
-                if (!matchesAcceptedResult(calculation, snapshot, accepted)) {
+                val referenced = referencedValues(calculation, snapshot, accepted)
+                // Mint once from the current trusted worker acceptance, not from a history value,
+                // rendered text, replay, or a representation-only request.
+                val mintsAns = !calculation.accepted && !calculation.replay && mayPublishAns
+                if (referenced == null || (mintsAns && !mintAns(accepted))) {
                     publish(
                         state.copy(
                             outcome = CalculationOutcome.Failure(
@@ -905,28 +1252,14 @@ class CalculationSessionController(
                     return
                 }
 
-                // Mint once from the current trusted worker acceptance, not from a history value,
-                // rendered text, replay, or a representation-only request.
-                if (!calculation.accepted && !calculation.replay && mayPublishAns) {
-                    val verification = accepted.engineResult.metadata.verification
-                    liveAns = CapturedAns(
-                        ExactBinding(
-                            BindingSlot.ANS, accepted.engineResult.value.rational,
-                            BindingOrigin(
-                                BindingOriginKind.ACCEPTED_RESULT, incoming.sourceId,
-                                verification.versions, verification.disposition, verification.scope,
-                            ),
-                        ),
-                        accepted.display.canonicalText,
-                    )
-                }
                 val firstAcceptance = !calculation.accepted
                 calculation.accepted = true
+                calculation.referencedValues = referenced
 
                 val savedEntry = if (recordHistory && !calculation.historyRevoked &&
                     (firstAcceptance || history.find(calculation.id) != null)
                 ) {
-                    val id = history.record(calculation.id, snapshot, accepted, calculation.input.ans)
+                    val id = history.record(calculation.id, snapshot, accepted, referenced)
                     history.find(id)
                 } else null
                 val checked = accepted.display.checkSummary.isChecked
@@ -986,11 +1319,34 @@ class CalculationSessionController(
         }
     }
 
-    private fun matchesAcceptedResult(
+    /** Returns false, leaving the previous Ans in place, only when a generation is exhausted. */
+    private fun mintAns(accepted: AcceptedExactResult): Boolean {
+        val verification = accepted.engineResult.metadata.verification
+        val binding = ExactBinding(
+            BindingSlot.ANS, accepted.engineResult.value.rational,
+            BindingOrigin(
+                BindingOriginKind.ACCEPTED_RESULT, accepted.identity.sourceId,
+                verification.versions, verification.disposition, verification.scope,
+            ),
+        )
+        return bank.put(CapturedValue(binding, accepted.display.canonicalText))
+    }
+
+    /** The premises an acceptable ordinary result used, or null when it must not be accepted. */
+    private fun referencedValues(
         calculation: LogicalCalculation,
         snapshot: CalculationSnapshot,
         accepted: AcceptedExactResult,
-    ): Boolean {
+    ): List<CapturedValue>? {
+        if (!matchesRequest(snapshot, accepted)) return null
+        val evidence = accepted.engineResult.metadata.bindingEvidence
+        return when (snapshot.profile) {
+            ExactRequestProfile.LITERAL -> if (evidence == null) emptyList() else null
+            ExactRequestProfile.BOUND -> evidence?.let(calculation.input::referencedBy)
+        }
+    }
+
+    private fun matchesRequest(snapshot: CalculationSnapshot, accepted: AcceptedExactResult): Boolean {
         if (accepted.identity != snapshot.identity ||
             accepted.verificationRequirement != snapshot.verificationRequirement ||
             accepted.display.representation != snapshot.representation
@@ -1007,37 +1363,40 @@ class CalculationSessionController(
             if (snapshot.profile == ExactRequestProfile.BOUND) VerificationScope.FULL_EXPRESSION_WITH_BINDINGS
             else VerificationScope.FULL_EXPRESSION
         } else VerificationScope.NONE
-        if (verification.scope != expectedScope ||
-            (!summary.isChecked && snapshot.verificationRequirement == VerificationRequirement.REQUIRED)
-        ) return false
-        return when (snapshot.profile) {
-            ExactRequestProfile.LITERAL -> metadata.bindingEvidence == null
-            ExactRequestProfile.BOUND -> {
-                // 06C owns exactly one live slot. No other value can acquire application authority.
-                val captured = calculation.input.ans ?: return false
-                val evidence = metadata.bindingEvidence ?: return false
-                evidence.size == 1 && evidence[BindingSlot.ANS] == captured.binding
-            }
-        }
+        return verification.scope == expectedScope &&
+            (summary.isChecked || snapshot.verificationRequirement != VerificationRequirement.REQUIRED)
     }
 
     private fun retireInFlight(reason: String) {
         activeToken?.cancel(reason)
+        releaseActive()
+    }
+
+    private fun releaseActive() {
         activeToken = null
         activeIdentity = null
         activeHistoryRequest = null
         activePersistencePermit = null
+        pendingMemory = null
     }
 
     private fun publish(next: CalculationUiState) {
-        val displayInput = logical?.input ?: pendingReplay
+        val calculation = logical
+        val captured = calculation?.disclosedValues ?: pendingReplay?.capturedValues
+        val live = bank.values()
+        // Only acceptance or a recorded replay establishes which captured values were used.
+        val usesAreKnown = calculation == null || calculation.replay || calculation.referencedValues != null
         val published = next.copy(
-            ansAvailable = liveAns != null,
+            ansAvailable = bank[BindingSlot.ANS] != null,
             capturedAns = if (requestProfileFor(next.draft.text) == ExactRequestProfile.BOUND) {
-                if (displayInput != null) displayInput.ans else liveAns
+                (captured ?: live).capturedAns()
             } else null,
-            ansIsCaptured = displayInput != null,
-            frozenReplay = logical?.replay == true || pendingReplay != null,
+            ansIsCaptured = captured != null,
+            liveValues = live,
+            capturedValues = captured?.takeIf { usesAreKnown }.orEmpty(),
+            visibleResultContext = visibleResultContext(next),
+            recoveryAvailable = calculation != null && !calculation.authorityRevoked,
+            frozenReplay = calculation?.replay == true || pendingReplay != null,
             canUndo = editJournal.canUndo,
             canRedo = editJournal.canRedo,
             historyEntries = history.snapshot,

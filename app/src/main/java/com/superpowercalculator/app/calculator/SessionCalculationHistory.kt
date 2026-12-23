@@ -1,5 +1,6 @@
 package com.superpowercalculator.app.calculator
 
+import com.superpowercalculator.math.contracts.BindingSlot
 import com.superpowercalculator.math.contracts.ContractVersions
 import com.superpowercalculator.math.contracts.ExactRepresentation
 import com.superpowercalculator.math.contracts.Rational
@@ -23,7 +24,20 @@ data class CalculationHistoryEntry(
     val versions: ContractVersions,
     /** Frozen premise from the current accepted result; not a live slot or durable schema field. */
     val capturedAns: CapturedAns? = null,
-)
+    /**
+     * Every premise the accepted result referenced, in canonical order. [capturedAns] is the Ans
+     * member of this list, kept for callers that only know Ans.
+     */
+    val capturedValues: List<CapturedValue> =
+        listOfNotNull(capturedAns?.let { CapturedValue(it.binding, it.displayText) }),
+) {
+    init {
+        require(capturedValues.size <= BindingSlot.entries.size &&
+            capturedValues.zipWithNext().all { (first, second) -> first.slot < second.slot }
+        ) { "captured premises must be distinct and in canonical order" }
+        require(capturedValues.capturedAns() == capturedAns) { "captured Ans must match its premise" }
+    }
+}
 
 /** Main-thread-confined, bounded session history; no IO and no retained engine traces. */
 internal class SessionCalculationHistory {
@@ -35,10 +49,13 @@ internal class SessionCalculationHistory {
         calculationId: Long?,
         request: CalculationSnapshot,
         accepted: AcceptedExactResult,
-        capturedAns: CapturedAns? = null,
+        referencedValues: List<CapturedValue> = emptyList(),
     ): Long {
         // Called only after the controller accepts the current request.
         require(accepted.identity == request.identity)
+        require(referencedValues.map { it.binding } ==
+            accepted.engineResult.metadata.bindingEvidence?.entries.orEmpty()
+        ) { "history keeps exactly the premises in the accepted evidence" }
         val index = if (calculationId == null) -1 else entries.indexOfFirst { it.id == calculationId }
         val id = calculationId ?: request.identity.requestId
         val entry = CalculationHistoryEntry(
@@ -51,7 +68,8 @@ internal class SessionCalculationHistory {
             verificationRequirement = request.verificationRequirement,
             historicalVerification = accepted.display.checkSummary.disposition,
             versions = accepted.display.checkSummary.versions,
-            capturedAns = capturedAns.takeIf { accepted.engineResult.metadata.bindingEvidence != null },
+            capturedAns = referencedValues.capturedAns(),
+            capturedValues = Collections.unmodifiableList(ArrayList(referencedValues)),
         )
         if (index >= 0) entries.removeAt(index)
         entries.add(0, entry)

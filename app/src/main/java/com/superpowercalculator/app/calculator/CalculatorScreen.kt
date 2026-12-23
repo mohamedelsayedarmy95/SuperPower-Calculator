@@ -292,7 +292,8 @@ internal fun CalculatorRoute(
 @Composable
 private fun LiveStatusAnnouncer(state: CalculationUiState, modifier: Modifier) {
     val announcement = state.announcement ?: return
-    val text = when (announcement.kind) {
+    val memoryNotice = state.memoryNotice?.takeIf { it.id == announcement.id }
+    val text = if (memoryNotice != null) memoryNoticeText(memoryNotice) else when (announcement.kind) {
         AnnouncementKind.EXACT_CHECKED -> stringResource(R.string.announce_exact_checked)
         AnnouncementKind.EXACT_UNCHECKED -> stringResource(R.string.announce_exact_unchecked)
         AnnouncementKind.EXACT_CHECKED_WITH_BINDINGS -> stringResource(R.string.announce_bound_checked)
@@ -314,6 +315,14 @@ private fun LiveStatusAnnouncer(state: CalculationUiState, modifier: Modifier) {
             EditRejectionReason.DISALLOWED_CONTROL_OR_BIDI, null ->
                 stringResource(R.string.calc_editor_limit_bidi)
         }
+        // Published only together with the notice handled above.
+        AnnouncementKind.MEMORY_STORED,
+        AnnouncementKind.MEMORY_UPDATED,
+        AnnouncementKind.MEMORY_CLEARED,
+        AnnouncementKind.VARIABLE_STORED,
+        AnnouncementKind.VARIABLE_CLEARED,
+        AnnouncementKind.MEMORY_FAILED,
+        -> return
     }
     key(announcement.id) {
         Box(
@@ -323,6 +332,17 @@ private fun LiveStatusAnnouncer(state: CalculationUiState, modifier: Modifier) {
             },
         )
     }
+}
+
+/** Shared by the visible notice and the screen-reader announcement, so both say the same thing. */
+@Composable
+private fun memoryNoticeText(notice: MemoryNotice): String {
+    val status = stringResource(
+        CalculatorUiText.memoryStatusRes(notice.status),
+        CalculatorUiText.isolateLtrForDisplay(notice.slot.spelling),
+    )
+    val reason = notice.messageKey?.let { stringResource(CalculatorUiText.memoryFailureRes(it)) }
+    return if (reason == null) status else "$status $reason"
 }
 
 @Composable

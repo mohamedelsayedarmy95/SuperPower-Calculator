@@ -252,4 +252,16 @@
     <string name="calc_captured_ans_preview">Captured Ans preview</string>
     <string name="calc_replay_discarded">History was cleared and the pending replay was discarded. Calculate will use live values.</string>
     <string name="calc_ans_operand_spoken">Ans, previous result</string>
+    <!-- Memory and variable action status -->
+    <string name="calc_memory_stored">Result stored in memory.</string>
+    <string name="calc_memory_updated">Memory updated.</string>
+    <string name="calc_memory_cleared">Memory cleared.</string>
+    <string name="calc_memory_failed">%1$s was not changed.</string>
+    <string name="calc_variable_stored">Result stored in %1$s.</string>
+    <string name="calc_variable_cleared">%1$s cleared.</string>
+    <string name="calc_memory_action_cancelled">Memory update cancelled. Memory and the result are unchanged.</string>
+    <string name="calc_memory_action_busy">Calculator is busy. Memory was not changed. Try again shortly.</string>
+    <string name="calc_memory_check_incomplete">The required independent check could not finish.</string>
+    <string name="calc_memory_check_mismatch">Internal checks disagreed.</string>
+    <string name="calc_memory_timed_out">The update timed out.</string>
 </resources>
