@@ -2,7 +2,7 @@
 
 **Document ID:** CONT-CALC-001  
 **Path (canonical and sole continuity record):** `D:\Job\calculator\docs\continuity\CALCULATOR_CONTINUE_CHAT.md`  
-**Last updated:** 2026-12-23 Cairo (Batch 07 D-46 closure and independent publication acceptance)
+**Last updated:** 2026-12-23 Cairo (06D architecture authority correction before independent review)
 **Product working identity:** **SUPERPOWER CALCULATOR** — “Calculate. Understand. Learn. Teach. Discover.”  
 **Update rule:** This file is updated after every meaningful engineering milestone and before any session handoff/stop. It is the authoritative recovery record; do not create competing continuity files. `CURRENT RESUME HERE` is always the final section.
 
@@ -872,6 +872,12 @@ Muse Ember 1.1 Free (opencode/muse-ember-1.1-free; no delegation; local fast-for
 
 ---
 
+## 06D authority correction — 2026-12-23 Cairo
+
+Director authorized GPT-6.2 to correct architecture before DeepSeek review. A01 specialized Ans constructor/copy preserved (existing test rejects MEM copy); A02 public guard vs generation test; A03 owned-terminal settlement vs late/foreign drop; A04 deterministic workspace/bit-limit controls. Clarify populated clear while Running, both empty-Mem operations, referenced-only history and memory accounting. D-11 proposed narrow retained-visible-rational authority exception to parent §3/§10.2; strict parent binding until explicit ratification. Original Muse publication `ec347b26b4aa928a9bdb54af5ed8d89ee9ad17e9` / `b9703a493dc76287aff50c5357fba635525ad8f6` retained in history. [Corrected spec](../architecture/P04-06D-EXACT-MEMORY-AND-VARIABLES-SPEC.md). D-1–D-11 pending review/ratification; no source, normative contract activation, Gradle or implementation.
+
+---
+
 ## CURRENT RESUME HERE
 
 ### 1. Exact identities and source of truth
@@ -884,10 +890,10 @@ Muse Ember 1.1 Free (opencode/muse-ember-1.1-free; no delegation; local fast-for
 - P03 exact kernel `P03-CONTRACT-4 / P03-EBNF-1 / P03-EXACT-4` bounded accepted; 757 math cases reported. Instrument design accepted, first P04 native slice 07B-FINAL accepted source (879 prior cases). Physical/device/accessibility/performance pending.
 - 01 Undo/Redo (64 snapshots), 02 typed session history (100) host-JVM PASS at 899 cases; 03 codec/H01 and 04 pure store host-JVM PASS at 937, Android adapter compile/lint only. Nemotron 03 no proven source blocker. H01 reducer PASS, physical focus NOT RUN.
 - **05/05-FINAL saved-history integration:** Muse H02/H03 source PASS and DeepSeek batch 03 host-JVM/lint PASS at exact candidate. Default off, explicit enable, separate 100-entry session/saved histories, confirmed clear/disable, bounded single IO owner, admission epoch, no retroactive save, atomic completion mailbox, batch UUID retention, failure-visible explicit reload. No authentication/encryption/power-loss guarantee or automatic retry/old value authority. Actual Android IO, restart, lifecycle, UI/accessibility/privacy NOT RUN; P04 PARTIAL; no main promotion.
-- **06B/06C:** independently source accepted; R4/R5 closed in tested scope, §10.2 ratified. W01–W03 and F01 closed in reported Batch 07 host-JVM/lint scope with independent publication acceptance. R2/R3 and direct coverage residuals retained; device NOT RUN. **06D architecture spec published (CAL-P04-06D-ARCHITECTURAL-FOUNDATION-01), READY FOR ARCHITECTURAL REVIEW** — live value bank, closed minting, M+/M− internal REQUIRED requests, `EMPTY_MEMORY_ZERO_BASELINE` proposal (§6/17.3 D-1–D-10 of the spec need ratification); not implemented/qualified. Durable bound schema, full editable history and Arabic-Indic separately gated. P04 PARTIAL; release NO-GO.
+- **06B/06C:** independently source accepted; R4/R5 closed in tested scope, §10.2 ratified. W01–W03 and F01 closed in reported Batch 07 host-JVM/lint scope with independent publication acceptance. R2/R3 and direct coverage residuals retained; device NOT RUN. **06D architecture spec published (CAL-P04-06D-ARCHITECTURAL-FOUNDATION-01), READY FOR ARCHITECTURAL REVIEW** — live value bank, closed minting, M+/M− internal REQUIRED requests, `EMPTY_MEMORY_ZERO_BASELINE` proposal (§6/17.3–17.4 D-1–D-11 of corrected spec need ratification); not implemented/qualified. Durable bound schema, full editable history and Arabic-Indic separately gated. P04 PARTIAL; release NO-GO.
 
 ### 3. Immediate next action and team
-- Next: single focused **independent architecture review** of [P04-06D-EXACT-MEMORY-AND-VARIABLES-SPEC.md](../architecture/P04-06D-EXACT-MEMORY-AND-VARIABLES-SPEC.md) (decisions D-1–D-10, esp. zero-baseline §6). Implementation is a separate coherent mission only after architectural acceptance + ratification: contracts → authority → presentation → docs (spec §16.4), then review and one guarded qualification under a **separately renewed D-45** (D-45 remains expired). Neon UX/visual design follows architectural acceptance only. Avoid redundant Batch 07 execution/review. No implied 06D implementation launch.
+- Next: DeepSeek focused independent review of corrected 06D spec, including A01–A04 and D-1–D-11; Director ratification and separate coherent implementation launch required. Strict parent authority binding. No redundant Batch 07 review or Gradle/D-45 renewal. Neon separately authorized.
 - GPT-6.2 architecture/continuity authority; assign executor and independent reviewer per bounded mission, Muse and DeepSeek available, Neon UX lead when authorized; Director approves launch and promotion. Preserve exact source/verification/limits and no implicit kernel authority.
 
 ### 4. Build/device/release

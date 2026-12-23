@@ -1,7 +1,7 @@
 # P04 — 06D Exact Memory and Variables: Implementation-Ready Specification
 
 **Mission:** CAL-P04-06D-ARCHITECTURAL-FOUNDATION-01 (architecture only; no production source implemented by this document)
-**Status:** READY FOR ARCHITECTURAL REVIEW. 06D is **not implemented, not qualified**. P04 remains PARTIAL; release NO-GO.
+**Status:** READY FOR FOCUSED INDEPENDENT ARCHITECTURAL REVIEW — GPT-6.2 corrected proposal. Not ratified or implemented. P04 PARTIAL; release NO-GO.
 **Date:** 2026-12-23 Cairo.
 **Baseline (verified by executor before writing):** engineering HEAD `028176e4fa8d59483dd2f617070503014a744e5c` / tree `1435c21411b2897fdbcf563215bf30384854410d` on `engineering/p04-direct-batch-01`; qualified source `feb62fa73b383e5462dbe9637f454c0147b11c2d` / `6c70b21680e18909c8a88dc2b8f3ec0367506425` (1082/1082 host-JVM/lint PASS as reported/reconciled, Batch 07 closed under D-46); protected main `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0` / `9732cad41ebc09024fc87b28b205dd4346c8e7fe`. D-45 remains consumed/expired; the historical missing-renewal governance deviation and initial Batch 07 FAIL are preserved unchanged.
 **Normative parents:** `docs/mathematics/P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md` (§§2–5, 10.1–10.3), ADR-0023, `docs/mathematics/ENGINE_CONTRACT.md`. This specification resolves the remaining 06D design space inside those parents; it does not change their semantics before ratification (§17).
@@ -49,9 +49,9 @@ New internal type `LiveValueBank` in `app/src/main/java/com/superpowercalculator
 
 The bank is `internal` to the app module. Kotlin visibility is **not** a security boundary (§4.3); closure comes from the controller being the only production caller of its mutators.
 
-### 3.2 Entry type: generalize `CapturedAns` → `CapturedValue`
+### 3.2 Entry types: preserve specialized `CapturedAns`; introduce internal `CapturedValue`
 
-`CapturedAns` (137-149) becomes `CapturedValue(binding: ExactBinding, displayText: String)` with the same validation **except** the `slot == ANS` requirement is removed (any of the 28 slots); `@ConsistentCopyVisibility` and the display-text bound are retained. `CapturedAns` is retained as `typealias CapturedAns = CapturedValue` so existing references (`AnsSessionTest`, `CapturedAnsDisclosure`, `state.capturedAns`) compile unchanged; the Ans-only invariant is enforced at the Ans mint site, which constructs `ExactBinding(BindingSlot.ANS, …)` exactly as today (913-918). Display text remains worker-precomputed canonical text — the bank never formats a `BigInteger` on the main thread.
+Preserve existing `CapturedAns` class, internal constructor, `@ConsistentCopyVisibility`, value equality/hash/copy and `binding.slot == ANS` invariant. `AnsSessionTest.internalCapturedAnsCopyPreservesValueSemanticsAndValidatesEveryNewInstance` explicitly requires a MEM copy to throw; typealias generalization would break the accepted baseline. Use separate internal `CapturedValue(binding, displayText)` for bank entries with immutable binding and nonempty display bounded by `Budget.MAX_RESULT_UNITS`; reject EMPTY_MEMORY_ZERO_BASELINE in live/frozen entries. Preserve existing typed `CapturedAns?` UI/history compatibility projection and constructor/property/copy behavior. Derive it only from actual ANS entries using validated constructor; conversion is representation, not minting. Worker-precomputed text only. Existing assertions unchanged.
 
 ### 3.3 Bank state and generations
 
@@ -66,8 +66,8 @@ bankGeneration:   Long                          // start 0; +1 on every put/clea
 - **Clear:** `clearSlot(slot)` sets entry null and bumps that slot's generation and bank generation. Clearing an already-missing slot is a no-op for value but still bumps generations? **Decision: no-op entirely** (return false, no generation change, no announcement) — prevents generation churn from redundant taps invalidating unrelated in-flight work. (UI disables MC/clear for missing slots anyway, §11.)
 - **Reset:** `reset()` nulls all slots, bumps every populated slot generation and bank generation. Called only from `dispose()` (extends today's `liveAns = null`, 681). Ordinary `onClear()` (draft clear) does **not** reset the bank — Ans-survives-clear semantics (06C) generalize to all slots.
 - **Lifecycle:** bank lives and dies with the controller. Process death = new controller = empty bank. Host stop/replacement (`onHostStoppedOrReplaced`) does **not** clear the bank (today's Ans survives it; only in-flight work retires).
-- **Memory accounting:** at most 28 entries; each entry ≤ 4096 display units + one ≤8192-bit-component-pair `Rational` + bounded origin (≤64-char ASCII id + three version strings). Logical worst case ≈ 28 × (2×1024 B components + ≤4 KiB text + overhead) — same order as the §5 bound-history estimate in the parent contract; no heap/PSS guarantee is claimed (device measurement remains a release gate).
-- **Stale-action rejection:** every dispatched intent captures the generations it depends on (§7); completion re-checks them. Bank generation is the coarse invalidation token; slot generations distinguish "my Mem changed" from "unrelated slot B changed" for memory-action commit (§8).
+- **Memory accounting:** 28 live entries maximum, each ≤2×1024 component bytes plus ≤2×`Budget.MAX_RESULT_UNITS` display bytes (UTF-16 code units) and bounded origin metadata before overhead. Not a heap/PSS guarantee. Session history retains only referenced entries (100×28 maximum), no parent-result graphs or entire live bank per historical entry; current and in-flight snapshots bounded per parent §5.
+- **Stale-action rejection:** capture and compare slot/bank generations; any effective explicit slot mutation retires outstanding dependent work. Generation increments must be checked before mutation, never wrap or partially update. Missing-slot clear no-op; automatic Ans mint exempt from invalidating just-accepted result. Logical invalidation and retained visible-result authority follow D-11.
 
 ### 3.4 Generalized capture (`CapturedInput`)
 
@@ -83,7 +83,7 @@ CapturedInput(
 ```
 
 - LITERAL: `snapshot == null`, `capturedValues` empty (mirrors today's init invariant 161-163).
-- Live deliberate BOUND: `snapshot = bank.snapshotBindings()`; `capturedValues` = populated bank entries the draft may reference. (Capturing all populated values for disclosure is bounded by 28; the engine charges all of them regardless — §14.4.)
+- Live deliberate BOUND: capture all populated entries under existing workspace charging rule and immutable display entries corresponding to snapshot bindings. At successful acceptance, history/disclosure retain only referenced entries from validated evidence, canonical order; no live reread or second parser.
 - Frozen replay BOUND: `snapshot`/`capturedValues` copied from the history entry (§10), never re-read from the live bank.
 
 `LogicalCalculation`, five-field identity, and the `bindings === snapshot.bindings` reference check (870) are preserved verbatim against the generalized snapshot.
@@ -107,7 +107,7 @@ Ans auto-mint (#1) remains exempt from retiring outstanding work: it executes in
 
 ### 4.2 Store capture rule
 
-Sites #2/#4 (and the A-premise of #3) capture the **current visible accepted result by complete identity**, reusing the existing guard discipline of `currentCopyPayload` (652-659): outcome must be `CalculationOutcome.Exact`, `identity.sessionId == state.sessionId`, `identity.revision == state.revision`. The captured triple `(versions, disposition, scope)` is taken from the accepted result's verification record — already validated by `matchesAcceptedResult` — never from display text or UI state. A fresh accepted result produced by frozen replay **may** be explicitly stored (it is a current visible accepted result); the stored record itself may not be (no identity, no triple authority).
+Sites #2/#4 (and the A-premise of #3) require idle, controller-owned accepted visible Exact, matching session and revision, and full captured RequestIdentity equality; any delayed event carrying expected identity must match all five fields. A host-retained committed result may keep its original epoch; do not relabel it. Enforce D-11 bank-mutation authority policy. Preserve actual verification triple; never use display text, stored observations or Ans lookup as authority. Fresh accepted replay may be explicitly stored.
 
 Action-local A premise (§8) uses origin `EXPLICIT_STORE_ACTION` with the visible result's `sourceId` and triple — the §10.1 store-action rule ("preserves the copied source result's triple; it is not a new mathematical check").
 
@@ -211,7 +211,7 @@ MemoryAction(
   operation: ADD | SUBTRACT,
   visibleIdentity: RequestIdentity,     // identity of the captured visible Exact result
   visibleResult: AcceptedExactResult,   // retained privately for outcome restoration (§8.4)
-  memGeneration: Long,                  // bank slot generation of MEM at capture (-1 sentinel if absent? see below)
+  memGeneration: Long,                  // actual MEM generation, even when absent
   memPresent: Boolean,
   bankGeneration: Long,                 // coarse check at commit
   capturedABinding: ExactBinding,       // action-local A premise (§8.1)
@@ -247,13 +247,13 @@ Never concatenate displayed/numeric strings; never mutate Ans, user A–Z, draft
 
 ### 8.3 Completion routing and commit rule
 
-`onWorkerCompleted` first classifies by `snapshot.purpose`:
+`onWorkerCompleted` first establishes ownership against the controller's submitted request/snapshot and active identity, not merely identity claimed in worker data, then classifies by admitted purpose:
 
 - **ORDINARY:** existing path unchanged, except Ans mint writes through the bank (§4.1 #1) and acceptance uses §5.
-- **MEMORY:** commit **iff all** of the following hold at completion (fail-closed, any failure ⇒ §8.4):
+- **MEMORY:** for the still-current owned callback, commit **iff all** checks pass. An owned terminal callback with invalid result/purpose/evidence or failed commit guards must settle without mutation; retired/foreign/duplicate callbacks must never settle newer work (§8.4):
   1. not disposed; `pendingMemoryAction` present with matching `actionId`;
   2. `activeIdentity == snapshot.identity`, outcome is `Running` with matching `memoryActionId`, session/hostEpoch/revision/sourceId all match (same 5-field discipline as 867-876);
-  3. `visibleIdentity == pendingMemoryAction.visibleIdentity` and the visible result is still the captured one (`logical` untouched by any edit/replay switch — edits retire in-flight, §9, so this is belt-and-braces);
+  3. Compare full captured visible identity and controller-owned admission to the immutable accepted result retained by this action, not to Running's memory request identity. Ordinary logical intent has not been replaced. No relabeling; subsequent reuse subject to D-11.
   4. bank checks: MEM generation == captured `memGeneration`, `bankGeneration` == captured (any bank mutation during flight bumps bank generation and retires the action first — §9 — so this re-check is defense-in-depth), and slot presence matches `memPresent`;
   5. worker outcome is `Exact`; `matchesAcceptedResult`-equivalent memory validation passes: identity/representation(FRACTION)/requirement(REQUIRED) match snapshot; versions `BOUND`; disposition `VERIFIED_EXACT`; scope `FULL_EXPRESSION_WITH_BINDINGS` (REQUIRED already guarantees checked-or-inconclusive at the adapter, but the session re-asserts — fail-closed on metadata inconsistency, §10.2 discipline);
   6. evidence == exactly `{MEM: capturedMemBinding, A: capturedABinding}` (values **and** origins); canonical result text ≤ `Budget.MAX_RESULT_UNITS` (adapter already enforces, 442-450).
@@ -262,7 +262,7 @@ Never concatenate displayed/numeric strings; never mutate Ans, user A–Z, draft
 
 ### 8.4 Failure/cancellation/busy semantics and outcome restoration
 
-The visible ordinary result is **preserved across the whole memory flight**: the pending record retains `visibleResult`; `Running(memoryActionId)` replaces the outcome temporarily (so editors/calculate are disabled consistently), and every terminal memory path publishes `Exact(visibleResult)` again **iff** revision/hostEpoch are unchanged and the action was not retired by an intervening edit/replay/host event (if retired, the completion is dropped silently per stale rules and the *retiring* event already published the correct outcome — no double publish).
+The pending record retains the previously committed visible result while Running temporarily replaces the outcome. For a terminal callback owned by the current action, clear active token/identity, pending record, admission/permit exactly once before publish; success commits Mem first, invalid result/failure settles without mutation and restores prior Exact if draft/session valid, otherwise Editing/Empty. Retired/foreign/duplicate callback drops without touching newer work. Cancel/host/clear/edit paths capture restoration payload before retirement clears pending state. Host-stop bumps epoch and restores committed display, not worker authority. Restored display alone does not authorize store/retry (D-11).
 
 | Terminal condition | Mem | Outcome published | Announcement | Retry affordance |
 |---|---|---|---|---|
@@ -270,7 +270,8 @@ The visible ordinary result is **preserved across the whole memory flight**: the
 | Verification failure/inconclusive, arithmetic error, resource limit, internal mismatch | unchanged | `Exact(visibleResult)` | `MEMORY_FAILED` (+ existing localized diagnostic where the adapter produced one) | none automatic; ordinary `onRetry` unavailable (outcome is Exact) |
 | Busy (dispatcher refuses) | unchanged | `Exact(visibleResult)` | `BUSY` (existing kind) or `MEMORY_FAILED` | none |
 | User cancel (`onCancel` while memory Running) | unchanged | `Exact(visibleResult)` | `CANCELLED` (existing) | none |
-| Stale (generation/identity/revision/host mismatch, duplicate or late completion) | unchanged | **nothing** (drop) | none | — |
+| Owned current terminal callback with invalid result/identity metadata, evidence or generation | unchanged | settle once; restore valid prior Exact or Editing/Empty | `MEMORY_FAILED` | none |
+| Late/foreign/duplicate after retirement or replacement | unchanged | drop, never clear newer active work | none | — |
 | Host stop / dispose during flight | unchanged (dispose additionally resets bank) | host-stop: restored `Exact` (§9 row); dispose: terminal empty state | none on host-stop | — |
 
 Rationale for restoring `Exact` instead of publishing a `Failure` outcome: the failed operation is a *memory action*, not the user's calculation; converting it into a calculation `Failure` would destroy the visible result, offer wrong recovery actions (fraction/check retry), and violate "separation between action status and ordinary calculation results" (§11). Announcement + `editorNotice`-style feedback carries the failure; the visible result and draft are untouched. This is a ratification decision (§17, D-4).
@@ -287,7 +288,7 @@ Ordinary and memory requests **share** the existing single `BoundedCalculationEx
 
 `dispatchEvaluation` gains a purpose-aware internal path (existing ordinary callers unchanged): it retires prior in-flight work, mints identity, publishes `Running` (with `memoryActionId` for memory purpose), re-checks post-publish reentrancy (existing 822-823 pattern — a listener may cancel/edit during synchronous publish; memory path must apply the identical check before submit and clear `pendingMemoryAction` if retired), submits, and maps refusal to Busy (memory Busy restores per §8.4). Synchronous-dispatcher test seams (manual/manual-inline dispatchers as in `AnsSessionTest.Harness`) may complete the worker inline during `submit`; completion must be safe reentrantly (pending record cleared exactly once; duplicate completion dropped by `activeIdentity` mismatch — existing discipline).
 
-`retireInFlight(reason)` is generalized to also clear `pendingMemoryAction` (without touching the bank) whenever the retired identity is a memory action's. Every existing retire site (edit 743, clear 353, supersede 779, cancel 503, host 531, dispose 677) thereby retires memory work automatically — the state table below relies on this single mechanism rather than per-site logic.
+`retireInFlight(reason)` clears pending memory state and active identity/token/admission/permit. Capture restoration payload before retiring when needed; edit/clear/supersession publish own valid state. Generalized dispatch retires predecessor before installing new pending record, mints identity before synthesizing zero origin, installs pending state before publish, and rechecks after notification/inline completion. Never leave Running with no active owner.
 
 ### 9.3 Transition table
 
@@ -320,7 +321,7 @@ Legend: **Admit** = action proceeds; **Reject** = no-op with specified feedback;
 | 23 | Synchronous dispatcher completes inline during submit | Admit path completes reentrantly; `pendingMemoryAction` cleared exactly once in completion; submit-return path sees cleared active identity and does not publish Busy (existing 831-833 logic generalized) | token checks in adapter unchanged | commit (memory) or outcome publish (ordinary) occurs inline — main-thread confined, no deadlock (no locks held) | normal | memory: none |
 | 24 | Session reset via new controller (process death / ViewModel recreate after `onCleared`) | fresh empty bank (§3.3) | — | none persisted | Ans/memory unavailable reasons shown | existing |
 
-Fail-closed defaults: any doubt about identity, generation, purpose, or metadata ⇒ reject/drop with bank unchanged. There is no path that queues a memory action for later execution.
+Fail-closed: invalid owned terminal completion settles without mutation; retired/foreign/duplicate drops without affecting current work. Ambiguous authority rejects dispatch/store. No action queue. D-11 governs explicit mutation invalidation.
 
 ---
 
@@ -328,9 +329,9 @@ Fail-closed defaults: any doubt about identity, generation, purpose, or metadata
 
 - **Inserting names:** MR key inserts `Mem`; variable picker Recall inserts the single-letter name; Ans key unchanged. Insertion goes through existing `ExpressionEdit.insertAtSelection` (length/control/bidi validation, caret placement) — names are ASCII letters, never the formatted value. Typed names (hardware keyboard/IME/paste) remain possible at all times; a typed reference to a missing slot fails at calculation with `SEM_MISSING_BINDING` (existing localized string) — the keypad disablement (§11) never restricts the grammar.
 - **Mixed expressions:** literal + named atoms compose per the frozen bound grammar; the bank snapshot at deliberate-dispatch capture supplies every populated slot, engine resolves referenced ones.
-- **Frozen replay:** history entries generalize `capturedAns` → `capturedValues: List<CapturedValue>` (the referenced captured premises of that entry, with display text). `SessionCalculationHistory.record` (54) stores the list only when `bindingEvidence != null` (unchanged condition). Recall restores expression + frozen snapshot + options exactly as today (`recallExpression`, 595-625, generalized from `captured: CapturedAns?` to the `CapturedInput` of §3.4); profile/captured consistency checks (608-609) generalize correspondingly (BOUND ⇔ frozen snapshot present). Replay success never mints Ans/Mem/variable (sites are deliberate-action-only); its fresh visible result *may* then be explicitly stored (§4.2).
+- **Frozen replay:** immutable referenced-only capturedValues from accepted evidence, exact value/origin/display match. Preserve existing capturedAns compatibility accessor/field and constructor/record behavior for Ans-only callers, derived only from ANS; one validated representation, no conflicting dual authority. Rebuild frozen BOUND snapshot from recorded referenced premises/options, never current bank. Replay never auto-mints; fresh accepted result may be explicitly stored under authority policy. Refresh of active intent uses original full snapshot, distinct from newly admitted historical replay.
 - **Edits after recall:** existing discard semantics (`onUseLiveValues`, edit-retires-replay) unchanged; an edit discards frozen intent and the next deliberate Calculate recaptures the **live** bank.
-- **Live mutation after capture:** in-flight/session results are bound to their captured snapshot by reference identity; later bank mutations bump generations and retire in-flight work (§9 row 7/14) but never alter an already-captured snapshot.
+- **Live mutation after capture:** retire outstanding dependent work and invalidate old logical refresh/retry authority per parent §3/§10.2; never mutate or silently recapture snapshots. Preserved result may be displayed/copied; repeated explicit stores/M± require D-11 ratified policy. New explicit frozen replay may be admitted from recorded premises.
 - **Representation refresh / retry / check recovery:** unchanged §10.2 table; all reuse the original `CapturedInput.snapshot`. Representation refresh of an accepted result never re-mints any slot; fraction-recovery first-acceptance mints Ans only (site #1), exactly as today.
 - **Persistence:** bound calculations and all memory actions remain session-only. Both existing exclusion gates (permit at dispatch 802-804; recheck before `onPersistableHistory` 951-957) are preserved; memory-purpose snapshots additionally never set `activeHistoryRequest`/permit (BOUND profile already forces permit null; purpose routing bypasses `history.record`). `HistoryCodec` schema 1 and `ContractVersions.CURRENT` are **not modified**; no bank schema is introduced; nothing about Mem/A–Z is serialized. Session-only disclosure strings (§11) are updated to mention memory/variables truthfully.
 
@@ -351,7 +352,7 @@ Functional semantics only — layout, tokens, and polish are Neon's subsequent a
 | **Mem** preview | disclosure of bank MEM `CapturedValue` (reuse `CapturedAnsDisclosure` generalized over slot) | MEM populated (preview absent ⇒ missing shown, never "0") | missing vs exact-zero always distinguished |
 | **Ans** | existing | existing | existing |
 | **Var** (variable picker) | opens slot list A–Z | always (picker shows state) | — |
-| Picker per-slot **Recall** | insert letter at selection | slot populated | "Not set" (picker row state) |
+| Picker per-slot **Recall** | insert letter at selection | slot populated and not running | Not set or busy |
 | Picker per-slot **Store** | `onVariableStore(slot)` | visible Exact present, idle | as MS |
 | Picker per-slot **Clear** | `onVariableClear(slot)` | slot populated | — |
 
@@ -359,8 +360,8 @@ Decisions embedded above (ratification §17): MR/Recall disabled-when-missing (A
 
 ### 11.2 States and feedback
 
-- **Busy (memory flight):** Running status specifically worded for memory ("Updating memory…"), M±/MS/MR/MC/Store controls disabled, Cancel available (existing Cancel button path). Ordinary Calculate remains disabled while running (existing).
-- **Missing vs zero:** Mem populated with value 0 shows preview "0" and MR enabled; missing Mem shows "Memory is empty", MR disabled. Same per variable slot. Empty-memory M+ is the *only* path that treats absent Mem as 0 (internally, §6) — UI text for M+ while empty may say "Add to empty memory (starts at 0)" only if Neon/ratification approve the wording; the functional contract requires the behavior, not that sentence.
+- **Busy (memory flight):** M±/MS/MR/variable Store/Recall and Calculate disabled; Cancel available. MC and variable Clear enabled for populated slots, retire active work and clear selected slot (row 7). Missing-slot clear disabled/no-op; Cancel stops empty-Mem action. Admitted editor mutations still retire active work (row 9).
+- **Missing vs zero:** Mem populated with value 0 shows preview "0" and MR enabled; missing Mem shows "Memory is empty", MR disabled. Same per variable slot. Empty-memory M+ and M− are the *only* paths that treat absent Mem as 0 (internally, §6) — UI text for M+ while empty may say "Add to empty memory (starts at 0)" only if Neon/ratification approve the wording; the functional contract requires the behavior, not that sentence.
 - **Cancelled/failed memory actions:** announcement via existing `AccessibilityAnnouncement` mechanism with new kinds (§11.3); visible result and draft unchanged (§8.4); no failure badge replaces the result check summary.
 - **Captured vs current:** when a bound draft's captured snapshot differs from the live bank (frozen replay or pre-capture), disclosures label the *captured* value (existing `ansIsCaptured` pattern generalized per-slot in check-details/history views); the picker always shows *live* bank state. Long values use existing `historyPreview` truncation + full-reader overlay; no new rendering path.
 - **Focus/keyboard:** all bank controls are ordinary focusable buttons reachable by keyboard/switch access in existing traversal order; no keyboard-shortcut invention in 06D (hardware-keyboard name typing already works via the editor). Focus is never moved programmatically except existing overlay conventions.
@@ -389,7 +390,8 @@ Covered normatively in §10. The invariants implementation must preserve verbati
 | Arithmetic undefined (div-by-zero cannot occur in Mem±A, but engine generality retained) | engine | none | as above |
 | Cancellation (user/host/dispose/supersede) | token + retire | none (dispose: bank reset) | §8.4/§9 |
 | Busy (dispatcher refusal) | `AbortPolicy` rejection → `submit()==false` | none | existing BUSY / memory BUSY handling §8.4 |
-| Stale/duplicate completion | identity/generation checks | none, silent drop | none |
+| Stale/foreign/duplicate completion | retired or different owner | none; never settle newer work | silent drop |
+| Invalid owned terminal memory result | identity/metadata/evidence/generation validation | no bank mutation; settle once | MEMORY_FAILED, restore valid prior display or Editing/Empty |
 
 No hidden retry exists for memory actions; no partial mutation exists anywhere (bank `put` is a single main-thread assignment after full validation).
 
@@ -444,14 +446,14 @@ Baseline preservation: the 1082-case qualified multiset (80 contracts / 118 pars
 | T-14 | Forged evidence | app | tampered evidence (wrong value same slot / right value wrong slot / wrong origin / extraneous slot) rejected; slot + visible unchanged (generalizes `forgedBoundEvidence…` Ans test) |
 | T-15 | Wrong-slot equality | app | evidence value equal but slot ≠ captured ⇒ reject |
 | T-16 | Stale action identity | app | capture visible R1, edit draft (retire), complete late ⇒ dropped, Mem unchanged, no announcement |
-| T-17 | Stale generations | app | M+ in flight (manual dispatcher held) → MC → late completion dropped, Mem absent; M+ in flight → MS same value → completion dropped (generation advanced) |
+| T-17 | Stale generations | app | Public MS/variable Store during M± rejected, no generation change. Populated MC/variable Clear retires action; late completion drops. Separately exercise clear→put same value in pure bank/guard fixture: generation advances, old capture rejects; missing clear no-op. Do not fabricate an admitted public store during Running. |
 | T-18 | Cancel/host/dispose | app | cancel during flight ⇒ Mem unchanged + visible restored; host-stop during flight ⇒ restored Exact, Mem unchanged; dispose ⇒ bank empty, late completion dropped |
 | T-19 | Reentrancy/sync dispatcher | app | listener cancelling during Running publish ⇒ no submit/no commit; inline synchronous dispatcher ⇒ M+ commits exactly once, no Busy overwrite |
 | T-20 | Duplicate completion | app | same worker outcome delivered twice ⇒ second dropped (identity cleared), Mem written once |
 | T-21 | Provenance truthfulness | app | Mem stored from unchecked visible ⇒ preview shows unchecked-origin limitation; M+ REQUIRED success ⇒ stored origin triple is bound/verified but preview text never claims derivation proof (strings asserted via MessageKey/resource parity) |
-| T-22 | Resources | app/engine | wide stored values (near 8192-bit) in many slots + `Ans+1` ⇒ typed LIMIT outcome (per §14 #4) or success — whichever the budget dictates, asserted as typed outcome with no partial Bank mutation; M+ overflow ⇒ Mem unchanged |
+| T-22 | Resources | app/engine | Reuse deterministic BoundExactEngineTest.unusedWideSlotsAloneCanExhaustWorkspaceBeforeEvaluation: same Ans expression, ANS=1, referenced-only and compact 28-slot snapshots PASS exact 1; 27 unused wide pairs (numerator 2^8000, denominator numerator−1) under Budget(maxBitLength=1,maxVerificationBits=64,maxWorkspaceUnits=32768) yield LIMIT_MEMORY, Stage.INPUT, PREDICTED, observed >32768. Add app fixture proving all populated slots reach engine; M± lowered bit budget with admitted operands whose sum exceeds cap must yield typed limit, unchanged Mem and settled visible state; smaller paired operands PASS. No permissive either-outcome oracle. |
 | T-23 | Localized status | app `ResourceAndThemeContractTest` | new keys EN/AR parity, no duplicates; announcements map to intended keys in both locales (resource-level, runtime locale switching NOT RUN) |
-| T-24 | Regression | all | full prior multiset: literal P03 behavior, schema-1 round-trip, 06B bound matrix, 06C Ans suite (incl. copy-visibility test via typealias) byte-identical expectations |
+| T-24 | Regression | all | Preserve exact prior 1082 occurrences including unchanged specialized CapturedAns.copy slot rejection, literal P03, schema 1, 06B and 06C; no weakened assertions. |
 
 ---
 
@@ -463,9 +465,9 @@ Baseline preservation: the 1082-case qualified multiset (80 contracts / 118 pars
 |---|---|---|---|---|
 | `math/contracts/…/ExactBindingSnapshot.kt` | slots, origin, binding, snapshot | §6.1: new kind + `BindingOrigin` tightening + `ExactBinding` init (MEM & canonical zero) | §6.4 | — (first) |
 | `app/…/calculator/LiveValueBank.kt` **NEW** | — | §3 bank: slots, generations, snapshot builder, put/clear/reset (controller-only) | §3.3/§4.1 | contracts |
-| `app/…/calculator/CalculationSession.kt` | session controller, Ans capture/mint, dispatch, acceptance (§1.1) | §3.2 typealias generalization; §3.4 `CapturedInput`; bank field replacing `liveAns`; mint sites #1–#4; §5 acceptance; §7/§8 memory actions + purpose routing; §9 retire generalization; UI-state `liveValues`/Mem fields; `dispose` reset | §§3–10 | bank, adapter tag |
+| `app/…/calculator/CalculationSession.kt` | session controller | preserve specialized CapturedAns; generalize capture, bank, closed mint sites, purpose routing, terminal settlement, authority policy and UI compatibility | §§3–10 | bank, adapter tag |
 | `app/…/calculator/ExactEngineAdapter.kt` | `CalculationSnapshot`, `RequestIdentity`, evidence validation | `DispatchPurpose` + `CalculationSnapshot.purpose` (defaulted); no validation-logic change (memory snapshots reuse existing paths) | §7/§8.3 | — |
-| `app/…/calculator/SessionCalculationHistory.kt` | session history entries | `capturedAns` → `capturedValues: List<CapturedValue>`; record condition unchanged | §10 | session |
+| `app/…/calculator/SessionCalculationHistory.kt` | session history | immutable referenced-only capturedValues and validated CapturedAns compatibility projection | §10 | session |
 | `app/…/calculator/ExpressionEdit.kt` | draft editing, `KeypadKey` | add `KeypadKey.MEM("Mem","Mem")` outside grid (mirror ANS at 92); no edit-logic change | §11 | — |
 | `app/…/calculator/CalculatorViewModel.kt` | Android lifecycle wiring | passthroughs: `onMemoryStore/Add/Subtract/Clear`, `onVariableStore/Clear`, `onInsertSlot` (mirror 43-95 pattern); no new owner/state | §3.1 | session |
 | `app/…/calculator/CalculatorScreen.kt` | Instrument UI | §11 controls/disclosures/picker functional wiring; generalize `CapturedAnsDisclosure` over `CapturedValue` slots; scope-aware labels preserved | §11 | ViewModel, strings |
@@ -484,7 +486,7 @@ Baseline preservation: the 1082-case qualified multiset (80 contracts / 118 pars
 | `math/engine-exact/…/BoundExactEngineTest.kt` | additive: zero-baseline `Mem+A/Mem-A` REQUIRED vectors; ordinary missing-Mem still `SEM_MISSING_BINDING` |
 | `app/…/calculator/BoundEngineAdapterTest.kt` | additive: memory-purpose snapshot evidence acceptance/rejection; REQUIRED-unchecked ⇒ inconclusive mapping |
 | `app/…/calculator/MemorySessionTest.kt` **NEW** | §15 T-01–T-22 (harness pattern from `AnsSessionTest`) |
-| `app/…/calculator/AnsSessionTest.kt` | **no assertion changes**; expected untouched via typealias (§3.2) — any mechanical edit must be diff-reported |
+| `app/…/calculator/AnsSessionTest.kt` | preserve existing assertions including wrong-slot-copy rejection; additive only if justified |
 | `app/ResourceAndThemeContractTest.kt` | only if parity machinery enumerates keys explicitly; otherwise new strings auto-covered (T-23) |
 
 ### 16.4 Coherent sequence (one implementation mission, atomic commits)
@@ -519,9 +521,18 @@ R2 (adapter premise-only validation), R3 (descriptive forgeable origins), §14 #
 | D-6 | Ordinary snapshots include **all** populated slots (workspace consequence §14 #4) for 06D v1 | Approve with deferred referenced-only optimization note |
 | D-7 | M+/M− commit origin kind = `EXPLICIT_STORE_ACTION` (§4.1 #3) | Approve |
 | D-8 | Single shared dispatcher + purpose tag on snapshot/Running (§7/§9.1) | Approve |
-| D-9 | `CapturedAns` retained as typealias over generalized `CapturedValue` (§3.2) | Note (implementation detail, no behavior change) |
+| D-9 | Specialized CapturedAns retained; separate internal CapturedValue | Revised: reject typealias, preserve constructor/copy and UI/history compatibility |
 | D-10 | No clear-all control in 06D (§17.1) | Approve |
+| D-11 | Retained visible-result reuse after explicit bank mutations vs parent §3/§10.2 | Narrow proposed clarification below; explicit Director ratification and normative update before activation |
 
-### 17.4 Verification of this architecture mission
+### 17.4 GPT-6.2 correction and D-11 proposed authority clarification
 
-Baseline re-verified before/after (HEAD/tree/parent at publication), repository private, 0 workflow files, 0 Actions runs, documentation-only diff (`docs/architecture/…` this file + canonical continuity), protected main unchanged, zero Gradle/compilation/tests/devices/downloads/expenditure, zero production-source or contract-semantics changes. This document is the author's engineering proposal: **READY FOR ARCHITECTURAL REVIEW** — not independently accepted, not authorization to implement.
+A01 preserves specialized Ans invariant; A02 aligns public guards and pure generation tests; A03 separates owned-terminal settlement from stale drop; A04 uses deterministic budget controls. Additional consistency: populated clear enabled during flight, both empty-Mem M± zero paths, referenced-only history, symbolic display memory accounting.
+
+**D-11 (proposal, not normative activation):** Parent §3 requires explicit bank mutation to invalidate old visible result authority; §10.2 disallows stale retry/recovery. Recommend a narrowly ratified exception for repeated *new explicit* MS/M±/variable Store from the same retained accepted visible exact rational after an idle explicit mutation or successful memory action. This is fresh explicit action admission, not reuse of worker identity, stale logical dispatch authority, proof, or implicit recapture. Capture complete current visible identity and fresh bank/Mem generations every time. Reject delayed mismatched identity, edited/replaced draft, retired active work or unaccepted result. Every effective explicit bank mutation still retires dependent work and invalidates old logical retry/check/representation recovery; no refresh with silently changed premises. Host stop retains display, not worker authority. If rejected, strict parent semantics apply: old result display/copy may remain but cannot authorize new store/M± until fresh deliberate acceptance. Adjust repeated-action enablement/tests accordingly. Until explicitly ratified strict parent governs; no implementation launch.
+
+Mandatory additional falsifiers: delayed action with mismatched full accepted identity rejects; repeat M± uses fresh generation and same accepted rational only if D-11 ratified, otherwise disabled until fresh acceptance; old retry/check/representation unavailable after explicit mutation; invalid owned terminal callback settles Running with unchanged bank, foreign/duplicate cannot settle newer action; cancel/host capture restoration before retire; inline and reentrant completion cannot overwrite terminal state; historical list defensive, referenced-only, excludes zero-baseline origin. D-1 and D-11 (if accepted) require explicit normative approval before activation. R2/R3 retained. The existing transition and UI rows for idle store/M± are conditional on this authority policy, not mere Exact display. Repeated-operation tests must explicitly establish the ratified policy. Full implementation path allowlist must enumerate both locale XML paths separately; no implicit expansion.
+
+### 17.5 Verification of this architecture mission
+
+Baseline re-verified before/after (HEAD/tree/parent at publication), repository private, 0 workflow files, 0 Actions runs, documentation-only diff (`docs/architecture/…` this file + canonical continuity), protected main unchanged, zero Gradle/compilation/tests/devices/downloads/expenditure, zero production-source or contract-semantics changes. Original Muse publication remains in Git history; GPT-6.2 corrections are proposals pending focused independent review and ratification. No implementation or acceptance claimed.
