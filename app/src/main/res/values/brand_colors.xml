@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Approved deep midnight brand surface matching the cinematic intro backdrop.
+         Separate from window_background so Instrument light/dark canvas tokens stay intact. -->
+    <color name="brand_surface">#040B1A</color>
+</resources>

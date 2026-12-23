@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ monochrome silhouette derivative of the approved SuperPower Calculator mark.
+     Geometry stays strictly within the 66dp adaptive safe circle (21..87 on 108dp viewport). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Scientific calculator outer frame (rounded body with hollow display cutout) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M43,29 h22 a9,9 0 0,1 9,9 v32 a9,9 0 0,1 -9,9 h-22 a9,9 0 0,1 -9,-9 v-32 a9,9 0 0,1 9,-9 z M43,33.5 a4.5,4.5 0 0,0 -4.5,4.5 v32 a4.5,4.5 0 0,0 4.5,4.5 h22 a4.5,4.5 0 0,0 4.5,-4.5 v-32 a4.5,4.5 0 0,0 -4.5,-4.5 z" />
+
+    <!-- Stylized integral symbol inside the upper display -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M49.5,38.5 C46.8,38.5 46.8,41.2 46.2,45.0 C45.6,48.8 45.2,51.2 42.6,51.2" />
+
+    <!-- Rising mathematical wave curve inside display -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M50.5,49.5 C54.5,49.5 56.5,41.5 60.5,41.5 C63.0,41.5 64.5,45.5 66.2,48.5" />
+
+    <!-- Iconic central lightning bolt -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M59.2,45.5 L49.0,58.0 L54.6,58.0 L50.8,69.5 L61.5,55.8 L55.8,55.8 Z" />
+
+    <!-- Simplified keypad glyphs: left plus, right equals -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M41.5,61.5 L46.5,61.5 M44.0,59.0 L44.0,64.0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M61.5,65.5 L66.5,65.5 M61.5,69.2 L66.5,69.2" />
+
+    <!-- Sweeping orbital energy arc (left lower sweep & right upper sweep) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.0"
+        android:strokeLineCap="round"
+        android:pathData="M31.5,65.8 C25.2,63.2 26.8,56.2 38.2,53.6 C43.2,52.4 47.6,52.0 51.0,51.8" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.0"
+        android:strokeLineCap="round"
+        android:pathData="M59.4,53.2 C72.2,51.2 81.8,47.5 79.4,43.8 C78.2,42.0 75.8,41.4 73.6,41.6" />
+</vector>
