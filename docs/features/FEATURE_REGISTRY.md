@@ -69,9 +69,9 @@ Source commit `092d56e25ba26b04d04cc4e98cd110e899802044` (`8c6c0fa26252af7d1a552
 | C-007 | Bounded 2-worker zero-queue scheduler (`SynchronousQueue` + `AbortPolicy`), 5-field latest-wins reducer, rotation/background retirement, in-memory-only `CalculatorViewModel` | `PARTIAL` | `CalculationSessionTest` (real executor latch concurrency + stale race suite); Android process-death runtime `NOT RUN` |
 | C-008 | Exhaustive typed EN/AR diagnostics (11 `ResultState`, 16 `LimitKind`, all `DiagnosticCode`), 6-form Arabic plurals, `Input rules`, and `Limit details` | `PARTIAL` | `ExactEngineAdapterContractTest`, `ResourceAndThemeContractTest` (exact EN/AR string & plural parity), `lintDebug`/`lintRelease`; fluent Arabic & TalkBack review `NOT RUN` |
 
-### 2.5 P04 Brand Identity and Bounded Native Startup Intro (`CAL-SOVEREIGN-BRAND-IDENTITY-INTEGRATION-01`, 2026-12-23)
+### 2.5 P04 Brand Identity and Bounded Native Startup Intro (`CAL-SOVEREIGN-BRAND-IDENTITY-INTEGRATION-01` + `CAL-P04-INTEGRATED-DEFECT-CLOSURE-01`, 2026-12-23)
 
-Source candidate `25ed42b13171b5ae6be4e03267f6cbde1600c972` / `5957bf6ff2601eea0f26c66ad11f50cf61fbd58c` (Commit 01 `0d8e8008...` + Commit 02 `25ed42b1...`). Static asset/XML/EN-AR/source checks completed; Gradle compilation, Android Lint, 20 new JVM unit tests (`B-01..B-20`), APK build, and physical-device playback/launcher rendering remain **`NOT RUN`**. Full record: [brand identity report](../reports/CAL-SOVEREIGN-BRAND-IDENTITY-INTEGRATION-01-REPORT.md).
+Corrected frozen source candidate `122584eab1b4f9aac56a364845227947ce2ccdb4` / `59a2357f97b7aef61aa6947a53d511e5a454e5eb` (building over `25ed42b1...` with all 6 findings from Claude Sonnet 5.6's integrated review & GPT-6.2 adjudication closed: B-F02 HIGH, B-F01/B-F03/A-F01/B-F04 MEDIUM, B-F05 LOW). Static asset/XML/EN-AR/source checks completed; Gradle compilation, Android Lint, all newly authored JVM unit tests (`93` methods since `feb62fa7...`), APK build, and physical-device playback/isolation/launcher rendering remain **`NOT RUN`**. Full records: [brand identity report](../reports/CAL-SOVEREIGN-BRAND-IDENTITY-INTEGRATION-01-REPORT.md), [defect closure report](../reports/CAL-P04-INTEGRATED-DEFECT-CLOSURE-01-REPORT.md).
 
 | ID | Capability | Status | Primary evidence & explicit limitations |
 |---|---|---|---|
