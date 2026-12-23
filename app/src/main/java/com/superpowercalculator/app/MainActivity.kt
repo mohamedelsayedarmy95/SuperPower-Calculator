@@ -140,7 +140,9 @@ class MainActivity : ComponentActivity() {
                                 coordinator.dispatchCalculatorAction { viewModel.onRedo() }
                             },
                             onRecallHistory = { entryId ->
-                                coordinator.dispatchCalculatorAction { viewModel.onRecallHistory(entryId) }
+                                coordinator.dispatchCalculatorActionOrDefault(defaultValue = false) {
+                                    viewModel.onRecallHistory(entryId)
+                                }
                             },
                             onClearHistory = {
                                 coordinator.dispatchCalculatorAction { viewModel.onClearHistory() }

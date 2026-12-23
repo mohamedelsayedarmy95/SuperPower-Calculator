@@ -2,6 +2,7 @@ package com.superpowercalculator.app.branding
 
 import com.superpowercalculator.app.calculator.CalculationDispatcher
 import com.superpowercalculator.app.calculator.CalculationSessionController
+import com.superpowercalculator.app.calculator.ContextualView
 import com.superpowercalculator.app.calculator.MainThreadPoster
 import com.superpowercalculator.app.calculator.RealExactEngineAdapter
 import com.superpowercalculator.math.contracts.BindingSlot
@@ -1636,6 +1637,131 @@ class IntroPolicyTest {
             )
             assertEquals(settledCount, snapshots.size)
         }
+    }
+
+    @Test
+    fun fc03_sessionHistoryRecallPreservesActualBooleanAcrossObstructedRejectedAndAcceptedPaths() {
+        val pending = ArrayDeque<Runnable>()
+        val controller = CalculationSessionController(
+            engine = RealExactEngineAdapter(),
+            dispatcher = object : CalculationDispatcher {
+                override fun submit(task: Runnable): Boolean {
+                    pending.addLast(task)
+                    return true
+                }
+
+                override fun shutdown() = Unit
+            },
+            mainPoster = MainThreadPoster { action -> action.run() },
+            sessionId = 19L,
+        )
+        controller.onInsertText("2+3")
+        controller.onCalculate()
+        pending.removeFirst().run()
+        val validEntryId = controller.currentState.historyEntries.single().id
+        val nonexistentEntryId = validEntryId + 999L
+        controller.onOpenOverlay(ContextualView.HISTORY)
+        assertEquals(ContextualView.HISTORY, controller.currentState.activeOverlay)
+
+        val clock = FakeMonotonicClock()
+        val resource = CountingPlaybackResource()
+        val machine = IntroSessionStateMachine(
+            monotonicNowMs = clock::nowMs,
+            scheduler = clock,
+            onStateChanged = {},
+        )
+        val token = requireNotNull(machine.admit())
+        assertTrue(machine.attachResource(token, resource))
+        val host = StartupInteractionHost(machine)
+
+        var recallInvocationCount = 0
+        val recallThroughHost: (Long) -> Boolean = { entryId ->
+            host.dispatchCalculatorActionOrDefault(defaultValue = false) {
+                recallInvocationCount += 1
+                controller.onRecallHistory(entryId)
+            }
+        }
+
+        // 1. Obstructed interaction across PREPARING, PLAYING, and HANDING_OFF:
+        // underlying recall is NOT invoked and callback returns false.
+        assertFalse(recallThroughHost(validEntryId))
+        assertEquals(0, recallInvocationCount)
+        assertFalse(controller.currentState.frozenReplay)
+        assertEquals(ContextualView.HISTORY, controller.currentState.activeOverlay)
+
+        clock.advanceBy(100L)
+        assertTrue(machine.onPrepared(token))
+        machine.onFirstFrameRendered(token)
+        assertFalse(recallThroughHost(validEntryId))
+        assertEquals(0, recallInvocationCount)
+
+        clock.advanceBy(3_400L)
+        machine.onPlaybackCompleted(token)
+        assertEquals(IntroStage.HANDING_OFF, host.currentSnapshot.stage)
+        assertFalse(recallThroughHost(validEntryId))
+        assertEquals(0, recallInvocationCount)
+
+        // Settle intro -> calculator interaction is now unobstructed.
+        host.onUserSkip()
+        assertTrue(host.isCalculatorInteractionAllowed)
+
+        // 2a. Unobstructed rejected recall (nonexistent entry while History is open):
+        // underlying recall IS invoked and callback preserves false (not admission true).
+        assertFalse(recallThroughHost(nonexistentEntryId))
+        assertEquals(1, recallInvocationCount)
+        assertFalse(controller.currentState.frozenReplay)
+        assertEquals(ContextualView.HISTORY, controller.currentState.activeOverlay)
+
+        // 2b. Unobstructed rejected recall (valid entry while History overlay is closed):
+        // underlying recall IS invoked and callback preserves false.
+        controller.onCloseOverlay()
+        assertEquals(ContextualView.NONE, controller.currentState.activeOverlay)
+        assertFalse(recallThroughHost(validEntryId))
+        assertEquals(2, recallInvocationCount)
+        assertFalse(controller.currentState.frozenReplay)
+
+        // 3. Unobstructed accepted recall (History overlay open + valid entry):
+        // underlying recall IS invoked and callback preserves true.
+        controller.onOpenOverlay(ContextualView.HISTORY)
+        assertEquals(ContextualView.HISTORY, controller.currentState.activeOverlay)
+        assertTrue(recallThroughHost(validEntryId))
+        assertEquals(3, recallInvocationCount)
+        assertTrue(controller.currentState.frozenReplay)
+        assertEquals("2+3", controller.currentState.draft.text)
+        assertEquals(ContextualView.NONE, controller.currentState.activeOverlay)
+
+        // Saved-history recall uses the identical result-preserving contract across all 3 paths.
+        val savedClock = FakeMonotonicClock()
+        val savedMachine = IntroSessionStateMachine(
+            monotonicNowMs = savedClock::nowMs,
+            scheduler = savedClock,
+            onStateChanged = {},
+        )
+        requireNotNull(savedMachine.admit())
+        val savedHost = StartupInteractionHost(savedMachine)
+        var savedCalls = 0
+        assertFalse(
+            savedHost.dispatchCalculatorActionOrDefault(defaultValue = false) {
+                savedCalls += 1
+                true
+            },
+        )
+        assertEquals(0, savedCalls)
+        savedHost.onUserSkip()
+        assertFalse(
+            savedHost.dispatchCalculatorActionOrDefault(defaultValue = false) {
+                savedCalls += 1
+                false
+            },
+        )
+        assertEquals(1, savedCalls)
+        assertTrue(
+            savedHost.dispatchCalculatorActionOrDefault(defaultValue = false) {
+                savedCalls += 1
+                true
+            },
+        )
+        assertEquals(2, savedCalls)
     }
 
     private class CountingPlaybackResource : IntroPlaybackResource {

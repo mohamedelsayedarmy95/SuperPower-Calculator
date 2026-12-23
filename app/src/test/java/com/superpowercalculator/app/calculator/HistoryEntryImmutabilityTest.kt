@@ -188,9 +188,12 @@ class HistoryEntryImmutabilityTest {
         eval("6")
         val ctxA = requireNotNull(controller.currentState.visibleResultContext)
         controller.onVariableStore(BindingSlot.A, ctxA)
+        assertEquals(Rational.of(6L), controller.currentState.liveValue(BindingSlot.A)?.binding?.value)
+
         eval("A+4")
         val boundEntry = controller.currentState.historyEntries.first()
         assertEquals("A+4", boundEntry.rawExpression)
+        assertEquals(Rational.of(10L), boundEntry.value)
         assertEquals(listOf(BindingSlot.A), boundEntry.capturedValues.map { it.slot })
         assertEquals(Rational.of(6L), boundEntry.capturedValues.single().binding.value)
 
@@ -200,19 +203,40 @@ class HistoryEntryImmutabilityTest {
             (boundEntry.capturedValues as MutableList<CapturedValue>).clear()
         }
 
-        // Overwrite live A = 100, then recall the historical entry -> frozen replay still computes 6 + 4 = 10.
+        // Overwrite live A = 100 (and live Ans = 100), then legitimately open History and recall
+        // the bound entry -> frozen replay still computes 6 + 4 = 10 without minting live authority.
         eval("100")
         val ctxNewA = requireNotNull(controller.currentState.visibleResultContext)
         controller.onVariableStore(BindingSlot.A, ctxNewA)
+        assertEquals(Rational.of(100L), controller.currentState.liveValue(BindingSlot.A)?.binding?.value)
+        assertEquals(Rational.of(100L), controller.currentState.liveValue(BindingSlot.ANS)?.binding?.value)
 
-        controller.onRecallHistory(boundEntry.id)
+        assertEquals(ContextualView.NONE, controller.currentState.activeOverlay)
+        controller.onOpenOverlay(ContextualView.HISTORY)
+        assertEquals(ContextualView.HISTORY, controller.currentState.activeOverlay)
+
+        assertTrue(controller.onRecallHistory(boundEntry.id))
+        assertEquals(ContextualView.NONE, controller.currentState.activeOverlay)
+        assertEquals("A+4", controller.currentState.draft.text)
+        assertEquals(CalculationOutcome.Editing, controller.currentState.outcome)
         assertTrue(controller.currentState.frozenReplay)
+        assertEquals(listOf(BindingSlot.A), controller.currentState.capturedValues.map { it.slot })
+        assertEquals(Rational.of(6L), controller.currentState.capturedValues.single().binding.value)
+        val liveValuesBeforeReplay = controller.currentState.liveValues
+
         controller.onCalculate()
+        assertEquals(1, pending.size)
         pending.removeFirst().run()
 
         val outcome = controller.currentState.outcome as CalculationOutcome.Exact
         assertEquals(Rational.of(10L), outcome.result.engineResult.value.rational)
+        assertTrue(controller.currentState.frozenReplay)
+        assertEquals(listOf(BindingSlot.A), controller.currentState.capturedValues.map { it.slot })
         assertEquals(Rational.of(6L), controller.currentState.capturedValues.single().binding.value)
+        assertEquals(Rational.of(100L), controller.currentState.liveValue(BindingSlot.A)?.binding?.value)
+        assertEquals(Rational.of(100L), controller.currentState.liveValue(BindingSlot.ANS)?.binding?.value)
+        assertEquals(liveValuesBeforeReplay, controller.currentState.liveValues)
+        assertTrue(pending.isEmpty())
     }
 
     private fun capturedValue(slot: BindingSlot, numerator: Long): CapturedValue {

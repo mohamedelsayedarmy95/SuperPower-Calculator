@@ -202,6 +202,92 @@ class BrandingResourceContractTest {
         assertFalse(brandIntro.contains("CalculationSessionController"))
     }
 
+    @Test
+    fun fc03_mainActivityRecallCallbacksPreserveReturnedBooleanContract() {
+        val mainActivity = File("src/main/java/com/superpowercalculator/app/MainActivity.kt").readText()
+
+        val onRecallHistoryBlock = extractCallbackLambdaBlock(mainActivity, "onRecallHistory")
+        assertTrue(
+            "MainActivity onRecallHistory must route through dispatchCalculatorActionOrDefault(defaultValue = false)",
+            onRecallHistoryBlock.contains("coordinator.dispatchCalculatorActionOrDefault(defaultValue = false)"),
+        )
+        assertTrue(
+            "MainActivity onRecallHistory must invoke viewModel.onRecallHistory",
+            onRecallHistoryBlock.contains("viewModel.onRecallHistory("),
+        )
+        assertFalse(
+            "MainActivity onRecallHistory must not discard Boolean via dispatchCalculatorAction",
+            onRecallHistoryBlock.contains("coordinator.dispatchCalculatorAction {") ||
+                onRecallHistoryBlock.contains("coordinator.dispatchCalculatorAction{"),
+        )
+
+        val onRecallSavedHistoryBlock = extractCallbackLambdaBlock(mainActivity, "onRecallSavedHistory")
+        assertTrue(
+            "MainActivity onRecallSavedHistory must route through dispatchCalculatorActionOrDefault(defaultValue = false)",
+            onRecallSavedHistoryBlock.contains("coordinator.dispatchCalculatorActionOrDefault(defaultValue = false)"),
+        )
+        assertTrue(
+            "MainActivity onRecallSavedHistory must invoke viewModel.onRecallSavedHistory",
+            onRecallSavedHistoryBlock.contains("viewModel.onRecallSavedHistory("),
+        )
+        assertFalse(
+            "MainActivity onRecallSavedHistory must not discard Boolean via dispatchCalculatorAction",
+            onRecallSavedHistoryBlock.contains("coordinator.dispatchCalculatorAction {") ||
+                onRecallSavedHistoryBlock.contains("coordinator.dispatchCalculatorAction{"),
+        )
+
+        // Verify CalculatorRoute defines only these two Boolean-returning callbacks so no other
+        // wrapped callback in MainActivity suffers return-value loss.
+        val calculatorScreen = File(
+            "src/main/java/com/superpowercalculator/app/calculator/CalculatorScreen.kt",
+        ).readText()
+        val routeSignature = extractFunctionParameterList(calculatorScreen, "internal fun CalculatorRoute(")
+        val booleanCallbackNames = Regex("""(\w+)\s*:\s*\([^)]*\)\s*->\s*Boolean""")
+            .findAll(routeSignature)
+            .map { it.groupValues[1] }
+            .toSet()
+        assertEquals(setOf("onRecallHistory", "onRecallSavedHistory"), booleanCallbackNames)
+    }
+
+    private fun extractCallbackLambdaBlock(source: String, parameterName: String): String {
+        val anchor = "$parameterName = {"
+        val start = source.indexOf(anchor)
+        assertTrue("Expected callback assignment '$anchor' in MainActivity.kt", start >= 0)
+        val braceStart = source.indexOf('{', start)
+        var depth = 0
+        for (i in braceStart until source.length) {
+            when (source[i]) {
+                '{' -> depth += 1
+                '}' -> {
+                    depth -= 1
+                    if (depth == 0) {
+                        return source.substring(start, i + 1)
+                    }
+                }
+            }
+        }
+        throw AssertionError("Unclosed lambda block for $parameterName")
+    }
+
+    private fun extractFunctionParameterList(source: String, signaturePrefix: String): String {
+        val start = source.indexOf(signaturePrefix)
+        assertTrue("Expected function signature '$signaturePrefix'", start >= 0)
+        val parenStart = source.indexOf('(', start)
+        var depth = 0
+        for (i in parenStart until source.length) {
+            when (source[i]) {
+                '(' -> depth += 1
+                ')' -> {
+                    depth -= 1
+                    if (depth == 0) {
+                        return source.substring(parenStart, i + 1)
+                    }
+                }
+            }
+        }
+        throw AssertionError("Unclosed parameter list for $signaturePrefix")
+    }
+
     private fun computeBrandingRuntimePayloadBytes(): Long {
         val targets = mutableListOf(
             File("src/main/res/raw/superpower_intro.mp4"),
