@@ -3,6 +3,9 @@ package com.superpowercalculator.app.branding
 import com.superpowercalculator.app.calculator.CalculationDispatcher
 import com.superpowercalculator.app.calculator.CalculationSessionController
 import com.superpowercalculator.app.calculator.MainThreadPoster
+import com.superpowercalculator.app.calculator.RealExactEngineAdapter
+import com.superpowercalculator.math.contracts.BindingSlot
+import com.superpowercalculator.math.contracts.Rational
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -427,41 +430,125 @@ class IntroPolicyTest {
     }
 
     @Test
-    fun b15_introDismissalDoesNotMutateOrRecreateCalculationSession() {
-        val noOpDispatcher = object : CalculationDispatcher {
-            override fun submit(task: Runnable): Boolean = false
-            override fun shutdown() = Unit
+    fun b15_productionStartupHostBlocksObscuredEditsAndPreservesSessionAcrossDismissals() {
+        val dismissalPaths = listOf(
+            "skip" to { host: StartupInteractionHost, _: IntroSessionStateMachine, _: Long, _: FakeMonotonicClock ->
+                host.onUserSkip()
+            },
+            "back" to { host: StartupInteractionHost, _: IntroSessionStateMachine, _: Long, _: FakeMonotonicClock ->
+                host.onBackPressed()
+            },
+            "natural_handoff" to { host: StartupInteractionHost, machine: IntroSessionStateMachine, token: Long, clock: FakeMonotonicClock ->
+                clock.advanceBy(100L)
+                assertTrue(machine.onPrepared(token))
+                machine.onFirstFrameRendered(token)
+                clock.advanceBy(3_400L)
+                machine.onPlaybackCompleted(token)
+                assertEquals(IntroStage.HANDING_OFF, host.currentSnapshot.stage)
+                // Calculator actions remain blocked during handoff fade.
+                assertFalse(host.dispatchCalculatorAction { error("must not run during handoff") })
+                host.onHandoffCompleted()
+            },
+            "prep_timeout" to { _: StartupInteractionHost, _: IntroSessionStateMachine, _: Long, clock: FakeMonotonicClock ->
+                clock.advanceBy(INTRO_PREPARATION_TIMEOUT_MS)
+            },
+            "media_error" to { _: StartupInteractionHost, machine: IntroSessionStateMachine, token: Long, _: FakeMonotonicClock ->
+                machine.onPlaybackError(token, missingResource = false)
+            },
+            "host_stop" to { host: StartupInteractionHost, _: IntroSessionStateMachine, _: Long, _: FakeMonotonicClock ->
+                host.onHostStopped()
+            },
+        )
+
+        for ((label, dismiss) in dismissalPaths) {
+            val pending = ArrayDeque<Runnable>()
+            val controller = CalculationSessionController(
+                engine = RealExactEngineAdapter(),
+                dispatcher = object : CalculationDispatcher {
+                    override fun submit(task: Runnable): Boolean {
+                        pending.addLast(task)
+                        return true
+                    }
+
+                    override fun shutdown() = Unit
+                },
+                mainPoster = MainThreadPoster { action -> action.run() },
+            )
+            // Populate real calculator state: accepted exact result (Ans=12), stored Mem=12,
+            // history entry, and an active unsaved draft.
+            controller.onInsertText("5+7")
+            controller.onCalculate()
+            pending.removeFirst().run()
+            val ctx = requireNotNull(controller.currentState.visibleResultContext)
+            controller.onMemoryStore(ctx)
+            controller.onClear()
+            controller.onInsertText("Ans+3")
+
+            val beforeSessionId = controller.currentState.sessionId
+            val beforeHostEpoch = controller.currentState.hostEpoch
+            val beforeRevision = controller.currentState.revision
+            val beforeHistory = controller.currentState.historyEntries
+            val beforeLiveValues = controller.currentState.liveValues
+            assertEquals("Ans+3", controller.currentState.draft.text)
+            assertEquals(1, beforeHistory.size)
+            assertEquals(Rational.of(12L), controller.currentState.liveValue(BindingSlot.MEM)?.binding?.value)
+
+            val clock = FakeMonotonicClock()
+            val resource = CountingPlaybackResource()
+            val machine = IntroSessionStateMachine(
+                monotonicNowMs = clock::nowMs,
+                scheduler = clock,
+                onStateChanged = {},
+            )
+            val token = requireNotNull(machine.admit())
+            assertTrue(machine.attachResource(token, resource))
+            val host = StartupInteractionHost(machine)
+
+            // Obscured calculator mutations routed through the production host boundary must be blocked.
+            assertFalse("$label: clear blocked while active", host.dispatchCalculatorAction { controller.onClear() })
+            assertFalse("$label: insert blocked while active", host.dispatchCalculatorAction { controller.onInsertText("9") })
+            assertFalse("$label: clearHistory blocked while active", host.dispatchCalculatorAction { controller.onClearHistory() })
+            assertFalse("$label: clearMemory blocked while active", host.dispatchCalculatorAction { controller.onMemoryClear() })
+
+            // Dismiss intro through the production host boundary.
+            dismiss(host, machine, token, clock)
+            assertEquals("$label: settled", IntroStage.SETTLED, host.currentSnapshot.stage)
+            assertTrue("$label: interaction restored", host.isCalculatorInteractionAllowed)
+
+            // Verify zero unintended calculator mutation occurred across intro dismissal.
+            assertEquals("$label: sessionId preserved", beforeSessionId, controller.currentState.sessionId)
+            assertEquals("$label: hostEpoch preserved", beforeHostEpoch, controller.currentState.hostEpoch)
+            assertEquals("$label: revision preserved", beforeRevision, controller.currentState.revision)
+            assertEquals("$label: draft preserved", "Ans+3", controller.currentState.draft.text)
+            assertEquals("$label: history preserved", beforeHistory, controller.currentState.historyEntries)
+            assertEquals("$label: liveValues preserved", beforeLiveValues, controller.currentState.liveValues)
+
+            // Immediately after dismissal, actions routed through the same production host act on
+            // the preserved controller instance.
+            assertTrue("$label: post-dismiss edit admitted", host.dispatchCalculatorAction { controller.onInsertText("+1") })
+            assertEquals("$label: draft updated on same session", "Ans+3+1", controller.currentState.draft.text)
+            assertEquals("$label: sessionId still unchanged", beforeSessionId, controller.currentState.sessionId)
+            assertEquals("$label: history still preserved", beforeHistory, controller.currentState.historyEntries)
         }
-        val controller = CalculationSessionController(
-            dispatcher = noOpDispatcher,
-            mainPoster = MainThreadPoster { action -> action.run() },
-        )
-        controller.onInsertText("2+3*4")
-        val beforeSessionId = controller.currentState.sessionId
-        val beforeHostEpoch = controller.currentState.hostEpoch
-        val beforeRevision = controller.currentState.revision
-        assertEquals("2+3*4", controller.currentState.draft.text)
-
-        val clock = FakeMonotonicClock()
-        val resource = CountingPlaybackResource()
-        val machine = IntroSessionStateMachine(
-            monotonicNowMs = clock::nowMs,
-            scheduler = clock,
-            onStateChanged = {},
-        )
-        val token = requireNotNull(machine.admit())
-        assertTrue(machine.attachResource(token, resource))
-        machine.onUserSkip()
-
-        assertEquals(beforeSessionId, controller.currentState.sessionId)
-        assertEquals(beforeHostEpoch, controller.currentState.hostEpoch)
-        assertEquals(beforeRevision, controller.currentState.revision)
-        assertEquals("2+3*4", controller.currentState.draft.text)
-        assertEquals(IntroStage.SETTLED, machine.currentSnapshot().stage)
     }
 
     @Test
     fun b16_portraitAndLandscapeSelectionAndAspectPreservingFit() {
+        // Production selector (IntroPlayback.kt -> Configuration.ORIENTATION_LANDSCAPE).
+        val flagPortrait = IntroOrientation.fromLandscapeFlag(isLandscape = false)
+        assertEquals(IntroOrientation.PORTRAIT, flagPortrait)
+        assertEquals("raw", flagPortrait.rawResourceDirectory)
+        assertEquals("drawable-nodpi", flagPortrait.fallbackDrawableDirectory)
+        assertEquals(1080, flagPortrait.videoWidth)
+        assertEquals(1920, flagPortrait.videoHeight)
+
+        val flagLandscape = IntroOrientation.fromLandscapeFlag(isLandscape = true)
+        assertEquals(IntroOrientation.LANDSCAPE, flagLandscape)
+        assertEquals("raw-land", flagLandscape.rawResourceDirectory)
+        assertEquals("drawable-land-nodpi", flagLandscape.fallbackDrawableDirectory)
+        assertEquals(1920, flagLandscape.videoWidth)
+        assertEquals(1080, flagLandscape.videoHeight)
+
         val portrait = IntroOrientation.fromViewport(widthPx = 1080, heightPx = 2400)
         assertEquals(IntroOrientation.PORTRAIT, portrait)
         assertEquals("raw", portrait.rawResourceDirectory)

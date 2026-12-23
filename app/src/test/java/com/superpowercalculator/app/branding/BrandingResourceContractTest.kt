@@ -150,16 +150,45 @@ class BrandingResourceContractTest {
             sha256Hex(portraitFallback),
         )
         assertTrue(hasPngMagic(portraitFallback))
+        assertEquals(1080 to 1920, readPngDimensions(portraitFallback))
 
         assertTrue(landscapeFallback.isFile)
-        assertTrue(landscapeFallback.length() > 0L)
+        assertEquals(421_161L, landscapeFallback.length())
+        assertEquals(
+            "577B9B9CC0B38E991DA60928BB8490F5816AEC415CBAC5072221A3EEAF7D58C6",
+            sha256Hex(landscapeFallback),
+        )
         assertTrue(hasPngMagic(landscapeFallback))
+        assertEquals(1920 to 1080, readPngDimensions(landscapeFallback))
 
         val runtimePayloadBytes = computeBrandingRuntimePayloadBytes()
         assertTrue(
             "Runtime branding payload ($runtimePayloadBytes B) must stay within 5 MiB budget",
             runtimePayloadBytes <= 5L * 1024L * 1024L,
         )
+    }
+
+    @Test
+    fun bf01_bf04_mainActivityAndOverlayWireExclusiveIsolationWithoutMutatingCalculator() {
+        val mainActivity = File("src/main/java/com/superpowercalculator/app/MainActivity.kt").readText()
+        assertTrue(mainActivity.contains("blocksCalculatorInteraction"))
+        assertTrue(mainActivity.contains("clearAndSetSemantics"))
+        assertTrue(mainActivity.contains("onPreviewKeyEvent"))
+        assertTrue(mainActivity.contains("PointerEventPass.Initial"))
+        assertTrue(mainActivity.contains("focusManager.clearFocus(force = true)"))
+        assertTrue(mainActivity.contains("coordinator.dispatchCalculatorAction"))
+        assertTrue(mainActivity.contains("coordinator.dispatchCalculatorActionOrDefault"))
+        assertTrue(mainActivity.contains("coordinator::onHandoffCompleted"))
+        assertTrue(mainActivity.contains("viewModel.onHostStoppedOrReplaced()"))
+
+        val brandIntro = File("src/main/java/com/superpowercalculator/app/branding/BrandIntro.kt").readText()
+        assertTrue(brandIntro.contains("snapshot.blocksCalculatorInteraction"))
+        assertTrue(brandIntro.contains("FocusRequester"))
+        assertTrue(brandIntro.contains("onPreviewKeyEvent"))
+        assertTrue(brandIntro.contains("BackHandler"))
+        assertTrue(brandIntro.contains("onHandoffCompleted"))
+        assertFalse(brandIntro.contains("CalculatorViewModel"))
+        assertFalse(brandIntro.contains("CalculationSessionController"))
     }
 
     private fun computeBrandingRuntimePayloadBytes(): Long {
@@ -208,6 +237,23 @@ class BrandingResourceContractTest {
         }
         val expected = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
         return header.contentEquals(expected)
+    }
+
+    private fun readPngDimensions(file: File): Pair<Int, Int> {
+        val header = ByteArray(24)
+        file.inputStream().use { input ->
+            assertEquals("PNG file too short for IHDR header: ${file.path}", 24, input.read(header))
+        }
+        assertEquals('I'.code.toByte(), header[12])
+        assertEquals('H'.code.toByte(), header[13])
+        assertEquals('D'.code.toByte(), header[14])
+        assertEquals('R'.code.toByte(), header[15])
+        fun u32(offset: Int): Int =
+            ((header[offset].toInt() and 0xFF) shl 24) or
+                ((header[offset + 1].toInt() and 0xFF) shl 16) or
+                ((header[offset + 2].toInt() and 0xFF) shl 8) or
+                (header[offset + 3].toInt() and 0xFF)
+        return u32(16) to u32(20)
     }
 
     private fun sha256Hex(file: File): String {
