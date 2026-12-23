@@ -306,4 +306,9 @@
     <string name="calc_variable_recall_named">أدرج %1$s</string>
     <string name="calc_variable_store_named">خزّن النتيجة في %1$s</string>
     <string name="calc_variable_clear_named">امسح قيمة %1$s</string>
+
+    <!-- Branded startup intro -->
+    <string name="brand_skip_intro">تخطي المقدمة</string>
+    <string name="brand_skip_intro_description">تخطي المقدمة وفتح الحاسبة</string>
+    <string name="brand_intro_content_description">مقدمة حاسبة سوبر باور المتحركة</string>
 </resources>

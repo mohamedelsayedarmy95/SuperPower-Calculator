@@ -309,6 +309,13 @@ class ResourceAndThemeContractTest {
         assertEquals("@xml/data_extraction_rules", extractionRules)
         assertTrue(java.io.File("src/main/res/xml/backup_rules.xml").isFile)
         assertTrue(java.io.File("src/main/res/xml/data_extraction_rules.xml").isFile)
+
+        val icon = application.getAttributeNS(ANDROID_NAMESPACE, "icon")
+        val roundIcon = application.getAttributeNS(ANDROID_NAMESPACE, "roundIcon")
+        assertEquals("@mipmap/ic_launcher", icon)
+        assertEquals("@mipmap/ic_launcher_round", roundIcon)
+        assertTrue(java.io.File("src/main/res/mipmap-anydpi-v26/ic_launcher.xml").isFile)
+        assertTrue(java.io.File("src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml").isFile)
     }
 
     @Test

@@ -286,4 +286,9 @@
     <string name="calc_variable_recall_named">Insert %1$s</string>
     <string name="calc_variable_store_named">Store the result in %1$s</string>
     <string name="calc_variable_clear_named">Clear %1$s</string>
+
+    <!-- Branded startup intro -->
+    <string name="brand_skip_intro">Skip intro</string>
+    <string name="brand_skip_intro_description">Skip intro and open calculator</string>
+    <string name="brand_intro_content_description">SuperPower Calculator intro animation</string>
 </resources>
