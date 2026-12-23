@@ -1,7 +1,7 @@
 # P04 — 06D Exact Memory and Variables: Implementation-Ready Specification
 
 **Mission:** CAL-P04-06D-ARCHITECTURAL-FOUNDATION-01 (architecture only; no production source implemented by this document)
-**Status:** READY FOR FOCUSED INDEPENDENT ARCHITECTURAL REVIEW — GPT-6.2 corrected proposal. Not ratified or implemented. P04 PARTIAL; release NO-GO.
+**Status:** ARCHITECTURE ACCEPTED WITH PRECISE IMPLEMENTATION CONDITIONS; Director ratified D-1–D-11 and D-11 Alternative A on 2026-12-23. C-01–C-11 binding. Ready for separate coherent source implementation launch; NOT IMPLEMENTED / NOT RUN. P04 PARTIAL; release NO-GO.
 **Date:** 2026-12-23 Cairo.
 **Baseline (verified by executor before writing):** engineering HEAD `028176e4fa8d59483dd2f617070503014a744e5c` / tree `1435c21411b2897fdbcf563215bf30384854410d` on `engineering/p04-direct-batch-01`; qualified source `feb62fa73b383e5462dbe9637f454c0147b11c2d` / `6c70b21680e18909c8a88dc2b8f3ec0367506425` (1082/1082 host-JVM/lint PASS as reported/reconciled, Batch 07 closed under D-46); protected main `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0` / `9732cad41ebc09024fc87b28b205dd4346c8e7fe`. D-45 remains consumed/expired; the historical missing-renewal governance deviation and initial Batch 07 FAIL are preserved unchanged.
 **Normative parents:** `docs/mathematics/P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md` (§§2–5, 10.1–10.3), ADR-0023, `docs/mathematics/ENGINE_CONTRACT.md`. This specification resolves the remaining 06D design space inside those parents; it does not change their semantics before ratification (§17).
@@ -127,7 +127,7 @@ Alternate-route elimination checklist for implementation review: grep-verifiable
 2. for every evidence entry: `capturedSnapshot[entry.slot] == entry` (exact `ExactBinding` equality — value **and** origin; same-value/wrong-slot-or-origin is rejected, preserving the 06B falsifier);
 3. no evidence slot absent from the captured snapshot.
 
-Exactness of the referenced set (no missing referenced slot, no token-scan false positives) remains the adapter's `matchesBindingEvidence` job (514-562); the session check is defense-in-depth mirroring, explicitly **not** a second independent proof (R2). LITERAL branch unchanged (`bindingEvidence == null`). For memory-action snapshots, §8.3 applies this same rule plus action-identity/generation checks.
+Ordinary-purpose acceptance explicitly rejects any EMPTY_MEMORY_ZERO_BASELINE evidence or captured entry, independently of equality checks. Exactness of the referenced set (no missing referenced slot, no token-scan false positives) remains the adapter's `matchesBindingEvidence` job (514-562); the session check is defense-in-depth mirroring, explicitly **not** a second independent proof (R2). LITERAL branch unchanged (`bindingEvidence == null`). For memory-action snapshots, §8.3 applies this same rule plus action-identity/generation checks.
 
 ---
 
@@ -302,7 +302,7 @@ Legend: **Admit** = action proceeds; **Reject** = no-op with specified feedback;
 | 4 | M+/M− pressed again while memory flight running | Reject (single-flight) | — | none | disabled control | none |
 | 5 | MS / variable-store pressed while any work running | Reject (no visible Exact outcome exists while Running) | — | none | disabled | none |
 | 6 | MS / variable-store pressed, idle + visible Exact | **Admit** (synchronous, no dispatch) | session+revision identity guard (§4.2) | bank put (site #2/#4); slot+bank gen bump; **retires nothing** (nothing in flight by construction: idle) | store announcement (§11) | none (no history entry) |
-| 7 | MC / variable-clear while ordinary or memory work pending | **Admit + Retire** | cancel token, clear active identity + pendingMemoryAction; slot+bank gen bump | bank clear (if populated; missing = no-op per §3.3, then no retire needed — if slot missing, do **not** retire unrelated work) | clear announcement; work outcome → Editing/Empty per retire-publish path | none |
+| 7 | MC / variable Clear while work pending | Admit populated clear + retire; missing clear no-op | validate generation increments before mutation; retain restoration payload before retirement | clear only selected slot; invalidate old logical authority | memory flight: restore previously committed visible Exact if same valid draft/session (otherwise Editing/Empty), no worker authority; ordinary flight: Editing/Empty. Clear announcement + visible status; no stale callback publication | none |
 | 8 | Editor mutation (keypad/IME/paste/undo/redo) during ordinary flight | existing behavior (Retire) | as today | draft/journal only | existing | logical discarded (existing) |
 | 9 | Editor mutation during memory flight | **Admit + Retire memory** | same retire; pendingMemoryAction cleared; revision bump makes late completion stale twice over | draft/journal only; visible Exact replaced by today's edit outcome (Editing) — the captured visible result is **not** restored after an edit | existing editor announcements | none for memory action |
 | 10 | Representation / RequireCheck / OptionalCheck / Retry pressed during memory flight | Reject (`isRunning` gates 416/443/466/480) | — | none | disabled | none |
@@ -362,7 +362,7 @@ Decisions embedded above (ratification §17): MR/Recall disabled-when-missing (A
 
 - **Busy (memory flight):** M±/MS/MR/variable Store/Recall and Calculate disabled; Cancel available. MC and variable Clear enabled for populated slots, retire active work and clear selected slot (row 7). Missing-slot clear disabled/no-op; Cancel stops empty-Mem action. Admitted editor mutations still retire active work (row 9).
 - **Missing vs zero:** Mem populated with value 0 shows preview "0" and MR enabled; missing Mem shows "Memory is empty", MR disabled. Same per variable slot. Empty-memory M+ and M− are the *only* paths that treat absent Mem as 0 (internally, §6) — UI text for M+ while empty may say "Add to empty memory (starts at 0)" only if Neon/ratification approve the wording; the functional contract requires the behavior, not that sentence.
-- **Cancelled/failed memory actions:** announcement via existing `AccessibilityAnnouncement` mechanism with new kinds (§11.3); visible result and draft unchanged (§8.4); no failure badge replaces the result check summary.
+- **Cancelled/failed memory actions:** retain visible result when valid; expose explicit bounded action-status state (localized status/diagnostic, event identity) to sighted users and live-region accessibility, distinct from ordinary result/check state. Never rely solely on hidden 1dp announcer. Clear/replace notice on next relevant action/edit; no raw diagnostic internals or stale announcement. Preserve both result identity and truthful check badge.
 - **Captured vs current:** when a bound draft's captured snapshot differs from the live bank (frozen replay or pre-capture), disclosures label the *captured* value (existing `ansIsCaptured` pattern generalized per-slot in check-details/history views); the picker always shows *live* bank state. Long values use existing `historyPreview` truncation + full-reader overlay; no new rendering path.
 - **Focus/keyboard:** all bank controls are ordinary focusable buttons reachable by keyboard/switch access in existing traversal order; no keyboard-shortcut invention in 06D (hardware-keyboard name typing already works via the editor). Focus is never moved programmatically except existing overlay conventions.
 
@@ -463,16 +463,18 @@ Baseline preservation: the 1082-case qualified multiset (80 contracts / 118 pars
 
 | Path | Current responsibility | Required change | Invariant | Depends on |
 |---|---|---|---|---|
-| `math/contracts/…/ExactBindingSnapshot.kt` | slots, origin, binding, snapshot | §6.1: new kind + `BindingOrigin` tightening + `ExactBinding` init (MEM & canonical zero) | §6.4 | — (first) |
-| `app/…/calculator/LiveValueBank.kt` **NEW** | — | §3 bank: slots, generations, snapshot builder, put/clear/reset (controller-only) | §3.3/§4.1 | contracts |
-| `app/…/calculator/CalculationSession.kt` | session controller | preserve specialized CapturedAns; generalize capture, bank, closed mint sites, purpose routing, terminal settlement, authority policy and UI compatibility | §§3–10 | bank, adapter tag |
-| `app/…/calculator/ExactEngineAdapter.kt` | `CalculationSnapshot`, `RequestIdentity`, evidence validation | `DispatchPurpose` + `CalculationSnapshot.purpose` (defaulted); no validation-logic change (memory snapshots reuse existing paths) | §7/§8.3 | — |
-| `app/…/calculator/SessionCalculationHistory.kt` | session history | immutable referenced-only capturedValues and validated CapturedAns compatibility projection | §10 | session |
-| `app/…/calculator/ExpressionEdit.kt` | draft editing, `KeypadKey` | add `KeypadKey.MEM("Mem","Mem")` outside grid (mirror ANS at 92); no edit-logic change | §11 | — |
-| `app/…/calculator/CalculatorViewModel.kt` | Android lifecycle wiring | passthroughs: `onMemoryStore/Add/Subtract/Clear`, `onVariableStore/Clear`, `onInsertSlot` (mirror 43-95 pattern); no new owner/state | §3.1 | session |
-| `app/…/calculator/CalculatorScreen.kt` | Instrument UI | §11 controls/disclosures/picker functional wiring; generalize `CapturedAnsDisclosure` over `CapturedValue` slots; scope-aware labels preserved | §11 | ViewModel, strings |
-| `app/…/calculator/CalculatorUiText.kt` | MessageKey→resource mapping | map any new MessageKeys used by memory failure announcements (only if implementation routes memory failures through MessageKey; announcement-only kinds may live solely in Screen mapping — implementer chooses one exhaustive home, no unmapped key) | §11.3 | strings |
-| `app/src/main/res/values/strings.xml`, `values-ar/strings.xml` | EN/AR resources | §11.3 keys + `rules_ans_body`/session-only disclosure updates; exact EN/AR key parity | §11.3 | — |
+| `math/contracts/src/main/kotlin/com/superpowercalculator/math/contracts/ExactBindingSnapshot.kt` | slots, origin, binding, snapshot | §6.1: new kind + `BindingOrigin` tightening + `ExactBinding` init (MEM & canonical zero) | §6.4 | — (first) |
+| `app/src/main/java/com/superpowercalculator/app/calculator/LiveValueBank.kt` **NEW** | — | §3 bank: slots, generations, snapshot builder, put/clear/reset (controller-only) | §3.3/§4.1 | contracts |
+| `app/src/main/java/com/superpowercalculator/app/calculator/CalculationSession.kt` | session controller | preserve specialized CapturedAns; generalize capture, bank, closed mint sites, purpose routing, terminal settlement, authority policy and UI compatibility | §§3–10 | bank, adapter tag |
+| `app/src/main/java/com/superpowercalculator/app/calculator/ExactEngineAdapter.kt` | `CalculationSnapshot`, `RequestIdentity`, evidence validation | `DispatchPurpose` + `CalculationSnapshot.purpose` (defaulted); no validation-logic change (memory snapshots reuse existing paths) | §7/§8.3 | — |
+| `app/src/main/java/com/superpowercalculator/app/calculator/SessionCalculationHistory.kt` | session history | immutable referenced-only capturedValues and validated CapturedAns compatibility projection | §10 | session |
+| `app/src/main/java/com/superpowercalculator/app/calculator/ExpressionEdit.kt` | draft editing, KeypadKey | `MEM("Mem", "Mem", isOperator = false)`; exclude both ANS and MEM from ORDERED_KEYS, preserving existing fixed grid and unchanged ExpressionEditTest; controller gates MR on populated Mem and idle | §11, C-03 | session |
+| `app/src/main/java/com/superpowercalculator/app/calculator/CalculatorViewModel.kt` | Android lifecycle wiring | passthroughs: `onMemoryStore/Add/Subtract/Clear`, `onVariableStore/Clear`, `onInsertSlot` (mirror 43-95 pattern); no new owner/state | §3.1 | session |
+| `app/src/main/java/com/superpowercalculator/app/calculator/CalculatorScreen.kt` | Instrument UI | §11 controls/disclosures/picker functional wiring; generalize `CapturedAnsDisclosure` over `CapturedValue` slots; scope-aware labels preserved | §11 | ViewModel, strings |
+| `app/src/main/java/com/superpowercalculator/app/calculator/CalculatorUiText.kt` | MessageKey→resource mapping | map any new MessageKeys used by memory failure announcements (only if implementation routes memory failures through MessageKey; announcement-only kinds may live solely in Screen mapping — implementer chooses one exhaustive home, no unmapped key) | §11.3 | strings |
+| `app/src/main/java/com/superpowercalculator/app/MainActivity.kt` | sole production route wiring | forward real memory/variable callbacks from ViewModel into CalculatorRoute; carry expected visible identity/current host event context for store/M± | C-02/C-03 | ViewModel, Screen |
+| `app/src/main/res/values/strings.xml` | EN resources | localized visible/accessible feedback, action labels, placeholders and truthful session-only wording | C-04/C-05 | — |
+| `app/src/main/res/values-ar/strings.xml` | AR resources | corresponding Arabic strings/placeholder parity; no raw bidi controls | C-04/C-05 | — |
 
 ### 16.2 Explicitly unchanged (no-edit list)
 
@@ -482,18 +484,18 @@ Baseline preservation: the 1082-case qualified multiset (80 contracts / 118 pars
 
 | Path | Change |
 |---|---|
-| `math/contracts/…/BoundContractTest.kt` | origin-matrix expectation for new kind only (F-2); §6.4 zero-baseline constructor cases |
-| `math/engine-exact/…/BoundExactEngineTest.kt` | additive: zero-baseline `Mem+A/Mem-A` REQUIRED vectors; ordinary missing-Mem still `SEM_MISSING_BINDING` |
-| `app/…/calculator/BoundEngineAdapterTest.kt` | additive: memory-purpose snapshot evidence acceptance/rejection; REQUIRED-unchecked ⇒ inconclusive mapping |
-| `app/…/calculator/MemorySessionTest.kt` **NEW** | §15 T-01–T-22 (harness pattern from `AnsSessionTest`) |
-| `app/…/calculator/AnsSessionTest.kt` | preserve existing assertions including wrong-slot-copy rejection; additive only if justified |
-| `app/ResourceAndThemeContractTest.kt` | only if parity machinery enumerates keys explicitly; otherwise new strings auto-covered (T-23) |
+| `math/contracts/src/test/kotlin/com/superpowercalculator/math/contracts/BoundContractTest.kt` | origin-matrix expectation for new kind only (F-2); §6.4 zero-baseline constructor cases |
+| `math/engine-exact/src/test/kotlin/com/superpowercalculator/math/engine/exact/BoundExactEngineTest.kt` | additive: zero-baseline `Mem+A/Mem-A` REQUIRED vectors; ordinary missing-Mem still `SEM_MISSING_BINDING` |
+| `app/src/test/java/com/superpowercalculator/app/calculator/BoundEngineAdapterTest.kt` | additive: memory-purpose snapshot evidence acceptance/rejection; REQUIRED-unchecked ⇒ inconclusive mapping |
+| `app/src/test/java/com/superpowercalculator/app/calculator/MemorySessionTest.kt` **NEW** | §15 T-01–T-22 (harness pattern from `AnsSessionTest`) |
+| `app/src/test/java/com/superpowercalculator/app/calculator/AnsSessionTest.kt` | preserve existing assertions including wrong-slot-copy rejection; additive only if justified |
+| `app/src/test/java/com/superpowercalculator/app/ResourceAndThemeContractTest.kt` | mandatory additive T-23: explicit announcement→resource mapping and EN/AR key/placeholder parity assertions; preserve all existing assertions |
 
 ### 16.4 Coherent sequence (one implementation mission, atomic commits)
 
 1. **Contracts:** §16.1 row 1 + §16.3 rows 1–2. (Independently reviewable; zero app impact.)
 2. **Authority:** bank + session + adapter tag + history generalization + `KeypadKey.MEM` + ViewModel passthroughs + §16.3 rows 3–4 (session/adapter tests). No visible UI change yet in this commit beyond state fields.
-3. **Presentation:** Screen wiring + strings + UiText mapping + T-23 resources.
+3. **Presentation:** MainActivity real callback wiring + Screen + visible action feedback + UiText exhaustive mapping + both locale XML files + mandatory T-23.
 4. **Documentation:** ENGINE_CONTRACT origin-kind note, FEATURE_REGISTRY 06D status (truthful: implemented-in-candidate, qualification state as-run), VERIFICATION_STANDARD pointer, continuity. Separate docs commit after source commits.
 Then: independent source review → separately renewed D-45 (D-45 is expired; a future Gradle qualification needs explicit renewal) → one guarded host-JVM/lint qualification preserving the 1082 multiset plus actual new cases. Device/accessibility qualification remains a separate later gate.
 
@@ -509,7 +511,7 @@ No durable Mem/variable persistence or schema change; no clear-all bank control;
 
 R2 (adapter premise-only validation), R3 (descriptive forgeable origins), §14 #4 workspace-charge consequence, Android runtime/locale/TalkBack/IME/lifecycle/device behavior NOT RUN, actual heap/latency unmeasured, release gates (advisory CVE-2026-53914 lineage, signing, API 36+) untouched.
 
-### 17.3 Decisions requiring Architecture Authority / Director ratification
+### 17.3 Director-ratified decisions (D-1–D-11)
 
 | ID | Decision | This spec's position |
 |---|---|---|
@@ -523,16 +525,38 @@ R2 (adapter premise-only validation), R3 (descriptive forgeable origins), §14 #
 | D-8 | Single shared dispatcher + purpose tag on snapshot/Running (§7/§9.1) | Approve |
 | D-9 | Specialized CapturedAns retained; separate internal CapturedValue | Revised: reject typealias, preserve constructor/copy and UI/history compatibility |
 | D-10 | No clear-all control in 06D (§17.1) | Approve |
-| D-11 | Retained visible-result reuse after explicit bank mutations vs parent §3/§10.2 | Narrow proposed clarification below; explicit Director ratification and normative update before activation |
+| D-11 | Retained visible-result reuse after explicit bank mutations | ACCEPTED Alternative A, with exact §3/§10.2 amendment, fresh action/identity/generation guards and old logical authority invalidation |
 
-### 17.4 GPT-6.2 correction and D-11 proposed authority clarification
+### 17.4 GPT-6.2 correction and ratified D-11 authority clarification
 
 A01 preserves specialized Ans invariant; A02 aligns public guards and pure generation tests; A03 separates owned-terminal settlement from stale drop; A04 uses deterministic budget controls. Additional consistency: populated clear enabled during flight, both empty-Mem M± zero paths, referenced-only history, symbolic display memory accounting.
 
-**D-11 (proposal, not normative activation):** Parent §3 requires explicit bank mutation to invalidate old visible result authority; §10.2 disallows stale retry/recovery. Recommend a narrowly ratified exception for repeated *new explicit* MS/M±/variable Store from the same retained accepted visible exact rational after an idle explicit mutation or successful memory action. This is fresh explicit action admission, not reuse of worker identity, stale logical dispatch authority, proof, or implicit recapture. Capture complete current visible identity and fresh bank/Mem generations every time. Reject delayed mismatched identity, edited/replaced draft, retired active work or unaccepted result. Every effective explicit bank mutation still retires dependent work and invalidates old logical retry/check/representation recovery; no refresh with silently changed premises. Host stop retains display, not worker authority. If rejected, strict parent semantics apply: old result display/copy may remain but cannot authorize new store/M± until fresh deliberate acceptance. Adjust repeated-action enablement/tests accordingly. Until explicitly ratified strict parent governs; no implementation launch.
+**D-11 (RATIFIED, not source-activated):** Every effective explicit environment mutation retires outstanding dependent work and invalidates pre-mutation worker requests and ordinary logical retry/check/representation-refresh recovery authority. It does not by itself invalidate a controller-owned, previously accepted visible Exact rational as source for a **new deliberate explicit** MS, M+/M− or variable Store action in 06D (Director-ratified D-11 Alternative A). Admission requires an idle current controller, unchanged session/revision/draft, the current accepted result's complete five-field identity, and fresh bank/target-slot (MEM for M±) generations. UI action admission must reject delayed mismatched identity or stale host/event context; each M± uses a fresh memory-action request identity. Capture and verify these guards for each action; never relabel an old result identity, reuse retired worker/logical authority, silently recapture premises, or elevate unaccepted or stored-history data. Host retirement drops pending work and callbacks, preserves committed display/copy without identity relabeling, and permits only a new explicit action satisfying the same current-host, idle, identity and generation checks. Old logical refresh/retry/check, pending history admission and worker authority stay invalidated; previously accepted history entries remain historical observations. Automatic Ans mint remains exempt from invalidating the just-accepted result. The normative parent §§3/10.2 now records this narrow exception. Strict alternative B remains a rejected design alternative, not an enabled second runtime policy. Do not implement a user-selectable authority policy.
 
-Mandatory additional falsifiers: delayed action with mismatched full accepted identity rejects; repeat M± uses fresh generation and same accepted rational only if D-11 ratified, otherwise disabled until fresh acceptance; old retry/check/representation unavailable after explicit mutation; invalid owned terminal callback settles Running with unchanged bank, foreign/duplicate cannot settle newer action; cancel/host capture restoration before retire; inline and reentrant completion cannot overwrite terminal state; historical list defensive, referenced-only, excludes zero-baseline origin. D-1 and D-11 (if accepted) require explicit normative approval before activation. R2/R3 retained. The existing transition and UI rows for idle store/M± are conditional on this authority policy, not mere Exact display. Repeated-operation tests must explicitly establish the ratified policy. Full implementation path allowlist must enumerate both locale XML paths separately; no implicit expansion.
+Mandatory additional falsifiers: delayed action with mismatched full accepted identity/current-host event context rejects; repeat M± and sequential MS/variable Stores use fresh generations and the same retained accepted rational; old retry/check/representation unavailable after explicit mutation; invalid owned terminal callback settles Running without bank mutation; foreign/duplicate cannot settle newer action; cancel/host/populated clear capture restoration before retire; inline/reentrant completion cannot overwrite terminal state; historical list defensive, referenced-only and excludes zero baseline. D-1/D-11 ratified before source activation; R2/R3 retained. Idle store/M± enablement must reflect controller authority, not mere Exact display. Both locale XML paths and indispensable MainActivity enumerated separately in §16.
 
 ### 17.5 Verification of this architecture mission
 
-Baseline re-verified before/after (HEAD/tree/parent at publication), repository private, 0 workflow files, 0 Actions runs, documentation-only diff (`docs/architecture/…` this file + canonical continuity), protected main unchanged, zero Gradle/compilation/tests/devices/downloads/expenditure, zero production-source or contract-semantics changes. Original Muse publication remains in Git history; GPT-6.2 corrections are proposals pending focused independent review and ratification. No implementation or acceptance claimed.
+Baseline re-verified before/after (HEAD/tree/parent at publication), repository private, 0 workflow files, 0 Actions runs, documentation-only diff (`docs/architecture/…` this file + canonical continuity), protected main unchanged, zero Gradle/compilation/tests/devices/downloads/expenditure, zero production-source or contract-semantics changes. Original Muse publication and GPT-6.2 correction remain in Git history. The independent review of the corrected publication accepted with precise implementation conditions; Director ratification now recorded in §17.6. No implementation or runtime acceptance claimed.
+
+### 17.6 Independent review and ratification intake — 2026-12-23
+
+Director-supplied DeepSeek V4.1 Flash 1214 Free (opencode/deepseek-v4.1-flash-free, read-only, no delegation) review CAL-P04-06D-FINAL-ARCHITECTURE-REVIEW-01: **ACCEPTED WITH PRECISE IMPLEMENTATION CONDITIONS** at `b4051d17288492464f72844a41045442312b8ed0` / `236c2b7efaa1dd74e5fd49ddcbca044367ea873b`, parent ec347b26b4aa928a9bdb54af5ed8d89ee9ad17e9. A01–A04 ACCEPT; D-1/D-4/D-11 accepted with specific conditions, D-2/D-3/D-5–D-10 accepted (D-5 capture-before-retire condition retained). No material architectural blocker; no execution or independent runtime acceptance. Reviewer reported local clean ec347b26 intentionally unsynchronized, protected remote main unchanged, corrected two-doc delta +41/-30 and +9/-3. GPT-6.2 verified remote branch/compare and source wiring/keypad/announcer findings; raw local artifacts not accessed by intake author.
+
+Director response **"موافق"** to explicit recommendation: approve D-1–D-11, C-01–C-11, D-11 Alternative A, DeepSeek executor. Ratification is recorded here and parent §§3/10.2/10.3; not an implicit Gradle renewal or actual source implementation. Separate launch order follows the standing Director workflow. Muse proposed subsequent independent source reviewer; no self-acceptance. All conditions below are mandatory implementation obligations, not claims already implemented.
+
+| Condition | Binding disposition |
+|---|---|
+| C-01 | Ratification and parent amendment published before code activation; dedicated zero-baseline contract commit first. |
+| C-02 | Exactly 12 production paths (including one new bank file), six eligible test paths (including one new session test; existing Ans test optional additive only), full paths in §16. Both locale XML paths separate, MainActivity mandatory. No additional path without specific authority. |
+| C-03 | MEM constructor includes isOperator=false; ORDERED_KEYS excludes ANS and MEM; MR controller gate requires populated Mem and idle; real accessible labels; unchanged ExpressionEditTest. |
+| C-04 | Exhaustive AnnouncementKind/Screen/UiText/MessageKey mappings as applicable, visible localized memory-failure state, truthful scope-aware labels, no raw bidi controls. |
+| C-05 | EN/AR key and placeholder parity, obsolete rules_ans_body/session-only wording updated, mandatory explicit announcement mapping T-23. |
+| C-06 | Ordinary-purpose zero-baseline rejection explicit; evidence equality and referenced-set validation retained, test T-08/T-14/T-15. |
+| C-07 | Submitted snapshot ownership before clearing, settle owned invalid terminal once, foreign/stale/duplicate never clear newer work, capture-before-retire, inline/reentrant guards, precise row 7 clear behavior. |
+| C-08 | Precheck generation overflow, no partial mutation; effective bank mutation invalidates old logical authority, no relabeling result identity/revision. Fresh deliberate explicit action under D-11 only. |
+| C-09 | Existing CalculationHistoryEntry constructor/property compatibility with defaults as needed; validated referenced-only immutable list, no zero baseline, schema-1 unchanged and prior persistence tests preserved. |
+| C-10 | Existing budgetProvider seam, all populated slots reach engine, deterministic lowered-limit paired controls, existing R4 test unchanged. |
+| C-11 | Preserve all 1082 qualified runner occurrences/assertions; only mandatory existing expectation change is special-case new origin kind in F-2 matrix, old kinds unchanged. All proposed tests EXPECTED/NOT RUN. |
+
+Implementation documentation allowlist (after source commits, only truthful actual changes): `docs/mathematics/ENGINE_CONTRACT.md`, `docs/features/FEATURE_REGISTRY.md`, `docs/quality/VERIFICATION_STANDARD.md`, `docs/continuity/CALCULATOR_CONTINUE_CHAT.md`, `docs/architecture/ARCHITECTURE_DECISIONS.md`, `docs/roadmap/MASTER_ROADMAP.md`, and one new `docs/reports/CAL-P04-06D-INTEGRATED-IMPLEMENTATION-REPORT.md`. No further normative change to the ratified parent or spec without a demonstrated blocker and authority. D-45 remains expired; zero CI/cost/device, no main promotion. P04 PARTIAL; release NO-GO.
