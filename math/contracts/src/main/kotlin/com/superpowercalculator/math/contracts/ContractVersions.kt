@@ -6,6 +6,9 @@ data class ContractVersions(
     val grammar: String,
     val engine: String,
 ) {
+    /** Whether a result under these versions is stated relative to captured exact premises. */
+    val acceptsBindings: Boolean get() = this == BOUND || this == BOUND_LOCALIZED
+
     companion object {
         val CURRENT = ContractVersions(
             contract = "P03-CONTRACT-4",
@@ -18,6 +21,20 @@ data class ContractVersions(
             contract = "P04-CONTRACT-1",
             grammar = "P04-EBNF-1",
             engine = "P04-EXACT-1",
+        )
+
+        /** CURRENT's grammar plus Arabic-Indic digits in numbers. CURRENT itself still rejects them. */
+        val LITERAL_LOCALIZED = ContractVersions(
+            contract = "P04-CONTRACT-2",
+            grammar = "P04-EBNF-2",
+            engine = "P04-EXACT-2",
+        )
+
+        /** BOUND's grammar plus Arabic-Indic digits in numbers. BOUND itself still rejects them. */
+        val BOUND_LOCALIZED = ContractVersions(
+            contract = "P04-CONTRACT-3",
+            grammar = "P04-EBNF-3",
+            engine = "P04-EXACT-3",
         )
     }
 }

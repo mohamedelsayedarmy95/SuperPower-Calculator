@@ -19,6 +19,7 @@ internal class SourceCorrespondence(
     private val source: String,
     private val work: VerifierWork,
     private val boundSourceId: String? = null,
+    private val arabicIndicDigits: Boolean = false,
 ) {
     private sealed class Step(val node: Expr) {
         /** [node] must be at least as tight-binding as [minimum] where it stands. */
@@ -162,7 +163,7 @@ internal class SourceCorrespondence(
         val column = start - lineStart + 1
         while (position < source.length) {
             val ch = source[position]
-            if (ch !in 'A'..'Z' && ch !in 'a'..'z' && ch !in '0'..'9' && ch != '_') break
+            if (ch !in 'A'..'Z' && ch !in 'a'..'z' && !isDigit(ch) && ch != '_') break
             work.iterate()
             position++
         }
@@ -191,7 +192,9 @@ internal class SourceCorrespondence(
         }
     }
 
-    private fun isDigit(character: Char) = character in '0'..'9'
+    /** This check's own digit rule; a profile without Arabic-Indic digits must not see one here. */
+    private fun isDigit(character: Char) =
+        character in '0'..'9' || (arabicIndicDigits && character.code in 0x660..0x669)
 
     /** The entry is charged before it is built. */
     private inline fun push(step: () -> Step) {

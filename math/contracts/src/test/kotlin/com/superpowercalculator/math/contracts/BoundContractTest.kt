@@ -119,16 +119,22 @@ class BoundContractTest {
     @Test
     fun originMatrixRejectsUnsupportedVersionsDispositionsAndScopes() {
         for (kind in BindingOriginKind.entries) {
-            for (versions in listOf(ContractVersions.CURRENT, ContractVersions.BOUND)) {
-                val expected = if (versions == ContractVersions.CURRENT) VerificationScope.FULL_EXPRESSION
-                    else VerificationScope.FULL_EXPRESSION_WITH_BINDINGS
+            for ((versions, expected) in listOf(
+                ContractVersions.CURRENT to VerificationScope.FULL_EXPRESSION,
+                ContractVersions.LITERAL_LOCALIZED to VerificationScope.FULL_EXPRESSION,
+                ContractVersions.BOUND to VerificationScope.FULL_EXPRESSION_WITH_BINDINGS,
+                ContractVersions.BOUND_LOCALIZED to VerificationScope.FULL_EXPRESSION_WITH_BINDINGS,
+            )) {
                 for (disposition in VerificationDisposition.entries) {
                     for (scope in VerificationScope.entries) {
+                        val unchecked = disposition == VerificationDisposition.NOT_CHECKED &&
+                            scope == VerificationScope.NONE
                         val valid = if (kind == BindingOriginKind.EMPTY_MEMORY_ZERO_BASELINE) {
-                            versions == ContractVersions.BOUND &&
-                                disposition == VerificationDisposition.NOT_CHECKED && scope == VerificationScope.NONE
+                            versions == ContractVersions.BOUND && unchecked
+                        } else if (kind == BindingOriginKind.HISTORICAL_UNTRUSTED) {
+                            expected == VerificationScope.FULL_EXPRESSION_WITH_BINDINGS && unchecked
                         } else (disposition == VerificationDisposition.VERIFIED_EXACT && scope == expected) ||
-                            (disposition == VerificationDisposition.NOT_CHECKED && scope == VerificationScope.NONE)
+                            unchecked
                         if (valid) {
                             assertEquals(scope, BindingOrigin(kind, "id_1", versions, disposition, scope).scope)
                         } else {
@@ -145,7 +151,7 @@ class BoundContractTest {
     @Test
     fun zeroBaselineOriginIsConstructibleOnlyAsBoundUnchecked() {
         assertEquals(
-            listOf("ACCEPTED_RESULT", "EXPLICIT_STORE_ACTION", "EMPTY_MEMORY_ZERO_BASELINE"),
+            listOf("ACCEPTED_RESULT", "EXPLICIT_STORE_ACTION", "EMPTY_MEMORY_ZERO_BASELINE", "HISTORICAL_UNTRUSTED"),
             BindingOriginKind.entries.map { it.name },
         )
         val zero = zeroBaseline()

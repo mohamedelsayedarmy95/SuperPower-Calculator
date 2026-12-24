@@ -1,5 +1,6 @@
 package com.superpowercalculator.math.engine.exact
 
+import com.superpowercalculator.math.contracts.BindingOriginKind
 import com.superpowercalculator.math.contracts.ComputationRequest
 import com.superpowercalculator.math.contracts.ExactBinding
 import com.superpowercalculator.math.contracts.ExactBindingSnapshot
@@ -111,7 +112,13 @@ class ExactEngine internal constructor(
         val value = checkNotNull(evaluation.values[root.index]) { "expression has no value" }
 
         val diagnostics = ArrayList<Diagnostic>()
-        val outcome = verify(VerificationInput(request.expression, root, evaluation.values, value, bindings, request.sourceId), context)
+        val outcome = verify(
+            VerificationInput(
+                request.expression, root, evaluation.values, value, bindings, request.sourceId,
+                request.profile.acceptsArabicIndicDigits,
+            ),
+            context,
+        )
         val record = when {
             outcome is VerificationOutcome.Mismatch -> return mismatchResult(outcome, request)
             outcome is VerificationOutcome.Passed &&
@@ -122,14 +129,16 @@ class ExactEngine internal constructor(
                     VerificationDisposition.VERIFIED_EXACT,
                     if (bindings == null) VerificationScope.FULL_EXPRESSION else VerificationScope.FULL_EXPRESSION_WITH_BINDINGS,
                     outcome.checks,
-                    if (bindings == null) VERIFIER_LIMITATIONS else BOUND_VERIFIER_LIMITATIONS,
+                    if (evidence == null) VERIFIER_LIMITATIONS
+                        else BOUND_VERIFIER_LIMITATIONS + historyLimitation(evidence),
                 )
             else -> {
                 if (request.verification == VerificationRequirement.REQUIRED) return uncheckedResult(request)
                 diagnostics.add(Diagnostic(DiagnosticCode.VERIFY_UNAVAILABLE))
-                if (bindings == null) NOT_CHECKED_IN_FULL else verificationRecord(
+                verificationRecord(
                     request, VerificationDisposition.NOT_CHECKED, VerificationScope.NONE,
-                    limitations = BOUND_UNCHECKED_LIMITATIONS,
+                    limitations = if (evidence == null) UNCHECKED_LIMITATIONS
+                        else BOUND_UNCHECKED_LIMITATIONS + historyLimitation(evidence),
                 )
             }
         }
@@ -151,7 +160,10 @@ class ExactEngine internal constructor(
         // The verifier gets its own copy of the values, so it cannot change what is published.
         context.retain(Stage.VERIFICATION, WorkspaceUnits.REFERENCE * input.values.size)
         return verifier.verify(
-            VerificationInput(input.source, input.root, input.values.copyOf(), input.published, input.bindings, input.sourceId),
+            VerificationInput(
+                input.source, input.root, input.values.copyOf(), input.published, input.bindings, input.sourceId,
+                input.arabicIndicDigits,
+            ),
             context,
         )
     }
@@ -277,6 +289,14 @@ class ExactEngine internal constructor(
         return expected.isEmpty()
     }
 
+    /** Says so when a used premise was read back from saved history. */
+    private fun historyLimitation(evidence: ExactBindingSnapshot): List<String> =
+        if (evidence.entries.any { it.origin.kind == BindingOriginKind.HISTORICAL_UNTRUSTED }) {
+            listOf(HISTORICAL_PREMISE_LIMITATION)
+        } else {
+            emptyList()
+        }
+
     private fun verificationRecord(
         request: ComputationRequest,
         disposition: VerificationDisposition,
@@ -326,7 +346,7 @@ class ExactEngine internal constructor(
         val failed = outcome.checks.firstOrNull { !it.passed }
         // A tree that is not the written one puts the whole expression in doubt, not one node.
         val scope = if (failed?.operation == Operation.SOURCE_CORRESPONDENCE) {
-            if (request.profile == ExactRequestProfile.BOUND) VerificationScope.FULL_EXPRESSION_WITH_BINDINGS
+            if (request.profile.acceptsBindings) VerificationScope.FULL_EXPRESSION_WITH_BINDINGS
             else VerificationScope.FULL_EXPRESSION
         } else {
             VerificationScope.NODE
@@ -380,11 +400,10 @@ class ExactEngine internal constructor(
     private companion object {
         const val MAX_ACTIVE_EVALUATIONS = 2
 
-        val NOT_CHECKED_IN_FULL = VerificationRecord(
-            VerificationDisposition.NOT_CHECKED,
-            VerificationScope.NONE,
-            limitations = listOf("The full expression was not checked."),
-        )
+        val UNCHECKED_LIMITATIONS = listOf("The full expression was not checked.")
+
+        const val HISTORICAL_PREMISE_LIMITATION =
+            "At least one premise was read from saved history, and its origin is unverified."
 
         val BOUND_UNCHECKED_LIMITATIONS = listOf(
             "The full expression was not checked.",

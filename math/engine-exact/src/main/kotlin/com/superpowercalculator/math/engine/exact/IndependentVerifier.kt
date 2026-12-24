@@ -42,7 +42,12 @@ private class Verification(
         }
 
     private fun check(): VerificationOutcome {
-        val discrepancy = SourceCorrespondence(input.source, work, input.sourceId.takeIf { input.bindings != null }).firstDiscrepancy(input.root)
+        val discrepancy = SourceCorrespondence(
+            input.source,
+            work,
+            input.sourceId.takeIf { input.bindings != null },
+            input.arabicIndicDigits,
+        ).firstDiscrepancy(input.root)
         record(
             VerificationMethod.STRUCTURAL_CHECK,
             Operation.SOURCE_CORRESPONDENCE,

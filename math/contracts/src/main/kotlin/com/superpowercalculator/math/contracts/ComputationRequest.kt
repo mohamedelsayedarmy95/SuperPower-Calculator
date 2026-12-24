@@ -1,8 +1,21 @@
 package com.superpowercalculator.math.contracts
 
-enum class ExactRequestProfile(val versions: ContractVersions) {
-    LITERAL(ContractVersions.CURRENT),
-    BOUND(ContractVersions.BOUND),
+/**
+ * The closed set of exact grammars. A caller names the one it wants; the engine never switches to
+ * another. Only the localized profiles read U+0660 to U+0669, and only as digits of a number.
+ */
+enum class ExactRequestProfile(val versions: ContractVersions, val acceptsArabicIndicDigits: Boolean) {
+    LITERAL(ContractVersions.CURRENT, acceptsArabicIndicDigits = false),
+    BOUND(ContractVersions.BOUND, acceptsArabicIndicDigits = false),
+    LITERAL_LOCALIZED(ContractVersions.LITERAL_LOCALIZED, acceptsArabicIndicDigits = true),
+    BOUND_LOCALIZED(ContractVersions.BOUND_LOCALIZED, acceptsArabicIndicDigits = true);
+
+    val acceptsBindings: Boolean get() = versions.acceptsBindings
+
+    companion object {
+        /** Null for every tuple that is not exactly one of the supported profiles. */
+        fun of(versions: ContractVersions): ExactRequestProfile? = entries.firstOrNull { it.versions == versions }
+    }
 }
 
 /** One evaluation request. The expression is checked by the engine, not here. */
@@ -18,7 +31,7 @@ class ComputationRequest @JvmOverloads constructor(
     val bindings: ExactBindingSnapshot? = null,
 ) {
     init {
-        require((profile == ExactRequestProfile.BOUND) == (bindings != null)) {
+        require(profile.acceptsBindings == (bindings != null)) {
             "only a bound request carries a binding snapshot"
         }
         // Source identifiers are repeated in every span, so keep caller metadata small.

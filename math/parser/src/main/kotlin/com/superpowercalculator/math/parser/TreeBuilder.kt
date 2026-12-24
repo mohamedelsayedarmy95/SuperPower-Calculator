@@ -172,15 +172,15 @@ internal class TreeBuilder(private val tokens: List<Token>, private val context:
         // Every canonical denominator is positive, including the denominator of zero.
         if (maxBits == 0) literalTooLong(1, Measurement.PREDICTED)
         // At most 1024 digits and one point. Even 4 bits per character fits the hard factory cap.
-        val rawBits = BITS_PER_DIGIT * token.text.length
+        val rawBits = BITS_PER_DIGIT * token.digits.length
         if (token.kind == TokenKind.INTEGER) {
-            if (rawBits > maxBits) checkIntegerSpelling(token.text, maxBits)
+            if (rawBits > maxBits) checkIntegerSpelling(token.digits, maxBits)
             context.checkpoint(Stage.PARSING)
             context.retain(Stage.PARSING, WorkspaceUnits.integer(minOf(rawBits, maxBits.toLong())))
-            return Expr.IntegerLiteral(index, token.text, BigInteger(token.text), token.span)
+            return Expr.IntegerLiteral(index, token.text, BigInteger(token.digits), token.span)
         }
         return context.reserve(Stage.PARSING, WorkspaceUnits.operation(rawBits)) {
-            val decimal = BigDecimal(token.text)
+            val decimal = BigDecimal(token.digits)
             val value = Rational.of(decimal.unscaledValue(), BigInteger.TEN.pow(decimal.scale()))
             context.checkpoint(Stage.PARSING)
             val bits = maxOf(value.numerator.bitLength(), value.denominator.bitLength())
@@ -191,13 +191,13 @@ internal class TreeBuilder(private val tokens: List<Token>, private val context:
     }
 
     /** Compare significant decimal digits against 2^maxBits - 1 without constructing the input value. */
-    private fun checkIntegerSpelling(raw: String, maxBits: Int) {
+    private fun checkIntegerSpelling(ascii: String, maxBits: Int) {
         var first = 0
-        while (first < raw.length && raw[first] == '0') {
+        while (first < ascii.length && ascii[first] == '0') {
             context.iterate(Stage.PARSING)
             first++
         }
-        val digits = raw.length - first
+        val digits = ascii.length - first
         if (BITS_PER_DIGIT * digits <= maxBits) return
 
         // 10^(digits - 1) >= 2^(3 * (digits - 1)); use a lower bound before building a threshold.
@@ -207,7 +207,7 @@ internal class TreeBuilder(private val tokens: List<Token>, private val context:
         context.reserve(Stage.PARSING, workspace) {
             val threshold = (BigInteger.ONE.shiftLeft(maxBits) - BigInteger.ONE).toString()
             if (digits > threshold.length ||
-                (digits == threshold.length && raw.substring(first) > threshold)
+                (digits == threshold.length && ascii.substring(first) > threshold)
             ) {
                 literalTooLong(exceeds, Measurement.PREDICTED)
             }

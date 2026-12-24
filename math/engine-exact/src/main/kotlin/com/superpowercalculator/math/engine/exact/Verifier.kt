@@ -9,6 +9,7 @@ import com.superpowercalculator.math.parser.Expr
 /**
  * What the engine read and computed: [source] is the raw expression, [values] holds one value
  * per node, at [Expr.index], and [published] is the value about to be returned.
+ * [arabicIndicDigits] is what the request's profile allows in a number, not what the parser found.
  */
 internal class VerificationInput(
     val source: String,
@@ -17,6 +18,7 @@ internal class VerificationInput(
     val published: Rational,
     val bindings: ExactBindingSnapshot? = null,
     val sourceId: String = root.span.sourceId,
+    val arabicIndicDigits: Boolean = false,
 )
 
 /** A verifier can only agree, disagree or give up. It has no way to supply a value. */

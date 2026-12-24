@@ -2,6 +2,7 @@ package com.superpowercalculator.math.parser
 
 import com.superpowercalculator.math.contracts.BindingSlot
 import com.superpowercalculator.math.contracts.DiagnosticCode
+import com.superpowercalculator.math.contracts.ExactRequestProfile
 import com.superpowercalculator.math.contracts.InvocationContext
 import com.superpowercalculator.math.contracts.LimitKind
 import com.superpowercalculator.math.contracts.Measurement
@@ -11,17 +12,22 @@ import com.superpowercalculator.math.contracts.WorkspaceUnits
 
 internal enum class TokenKind { INTEGER, DECIMAL, PLUS, MINUS, STAR, SLASH, CARET, LPAREN, RPAREN, END, NAME }
 
-internal class Token(val kind: TokenKind, val text: String, val span: SourceSpan)
+/**
+ * [text] is always the raw spelling. For a number, [digits] is the same number in ASCII, one
+ * character for one, so an offset into one is an offset into the other.
+ */
+internal class Token(val kind: TokenKind, val text: String, val span: SourceSpan, val digits: String = text)
 
 /**
  * Turns input into tokens. The only characters accepted outside ASCII are the three operator
- * aliases; nothing is Unicode-normalised, so every offset refers to the raw input.
+ * aliases and, in a localized profile, Arabic-Indic digits inside numbers. Nothing is
+ * Unicode-normalised, so every offset refers to the raw input.
  */
 internal class Lexer(
     private val source: String,
     private val sourceId: String,
     private val context: InvocationContext,
-    private val allowNames: Boolean = false,
+    private val profile: ExactRequestProfile,
 ) {
     private val tokens = ArrayList<Token>()
     private var position = 0
@@ -35,7 +41,7 @@ internal class Lexer(
             when {
                 isWhitespace(character) -> skipWhitespace()
                 isDigit(character) -> readNumber()
-                allowNames && (isLetter(character) || character == '_') -> readName()
+                profile.acceptsBindings && (isLetter(character) || character == '_') -> readName()
                 isLetter(character) -> rejectName()
                 else -> readSymbol(character)
             }
@@ -154,13 +160,31 @@ internal class Lexer(
         }
         // The token, its span and its own copy of the text.
         context.retain(Stage.LEXING, 2 * WorkspaceUnits.RECORD + WorkspaceUnits.text(position - start))
-        tokens.add(Token(kind, source.substring(start, position), span(start, position)))
+        val text = source.substring(start, position)
+        val isNumber = kind == TokenKind.INTEGER || kind == TokenKind.DECIMAL
+        tokens.add(Token(kind, text, span(start, position), if (isNumber) asciiDigits(text) else text))
+    }
+
+    /** Reads each Arabic-Indic digit of one number as the ASCII digit of the same value. */
+    private fun asciiDigits(text: String): String {
+        if (text.none(::isArabicIndicDigit)) return text
+        context.retain(Stage.LEXING, WorkspaceUnits.text(text.length))
+        val ascii = CharArray(text.length)
+        for (index in text.indices) {
+            context.iterate(Stage.LEXING)
+            val character = text[index]
+            ascii[index] = if (isArabicIndicDigit(character)) '0' + (character - ARABIC_INDIC_ZERO) else character
+        }
+        return ascii.concatToString()
     }
 
     /** No token or diagnostic crosses a line break, so the current line locates [start]. */
     private fun span(start: Int, end: Int) = SourceSpan(start, end, line, start - lineStart + 1, sourceId)
 
-    private fun isDigit(character: Char) = character in '0'..'9'
+    private fun isDigit(character: Char) = character in '0'..'9' ||
+        (profile.acceptsArabicIndicDigits && isArabicIndicDigit(character))
+
+    private fun isArabicIndicDigit(character: Char) = character in ARABIC_INDIC_ZERO..ARABIC_INDIC_NINE
 
     private fun isLetter(character: Char) = character in 'a'..'z' || character in 'A'..'Z'
 
@@ -171,6 +195,8 @@ internal class Lexer(
         const val MINUS_SIGN = '\u2212'
         const val MULTIPLICATION_SIGN = '\u00D7'
         const val DIVISION_SIGN = '\u00F7'
+        const val ARABIC_INDIC_ZERO = '\u0660'
+        const val ARABIC_INDIC_NINE = '\u0669'
         const val ASCII_END = 128
     }
 }

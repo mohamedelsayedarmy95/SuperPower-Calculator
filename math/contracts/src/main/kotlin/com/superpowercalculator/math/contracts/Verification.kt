@@ -60,7 +60,7 @@ class VerificationRecord(
     val versions: ContractVersions = ContractVersions.CURRENT,
 ) {
     val checks: List<VerificationCheck> = checks.let {
-        if (versions == ContractVersions.BOUND) {
+        if (versions.acceptsBindings) {
             require(it.size <= Budget.MAX_AST_NODES + 2) { "too many bound verification checks" }
         }
         it.snapshot()
@@ -69,7 +69,7 @@ class VerificationRecord(
     val assumptions: List<Assumption> = assumptions.snapshot()
 
     init {
-        val bound = versions == ContractVersions.BOUND
+        val bound = versions.acceptsBindings
         require(bound || scope != VerificationScope.FULL_EXPRESSION_WITH_BINDINGS) {
             "binding scope requires the bound profile"
         }

@@ -31,6 +31,9 @@ sealed class ParseOutcome {
  * atom       ::= INTEGER | DECIMAL | '(' expr ')'
  * ```
  *
+ * The bound profiles add the 28 value names to `atom`. The localized profiles add the digits
+ * U+0660 to U+0669 to INTEGER and DECIMAL. Neither changes any other rule.
+ *
  * Stateless and safe to share; all per-request state lives in the [InvocationContext].
  */
 class ExpressionParser {
@@ -49,7 +52,7 @@ class ExpressionParser {
         }
         return try {
             checkLength(source, context)
-            val tokens = Lexer(source, sourceId, context, profile == ExactRequestProfile.BOUND).tokenize()
+            val tokens = Lexer(source, sourceId, context, profile).tokenize()
             TreeBuilder(tokens, context).build()
         } catch (rejected: SyntaxRejected) {
             ParseOutcome.Rejected(rejected.diagnostic)

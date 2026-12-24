@@ -54,10 +54,20 @@ internal class VerifierWork(private val context: InvocationContext) {
         for (character in text) {
             iterate()
             if (character == '.') continue
-            val digit = BigInteger.valueOf((character - '0').toLong())
+            val digit = BigInteger.valueOf(digitValue(character))
             total = total?.let { add(multiply(it, BigInteger.TEN), digit) } ?: digit
         }
         return checkNotNull(total) { "a literal has a digit" }
+    }
+
+    /**
+     * The value of one written digit, worked out from the raw text and not from the parser's ASCII
+     * copy. The source check has already refused digits that the profile does not allow.
+     */
+    private fun digitValue(character: Char): Long = when (character) {
+        in '0'..'9' -> character.code - 0x30L
+        in '\u0660'..'\u0669' -> character.code - 0x660L
+        else -> error("not a digit of a checked literal")
     }
 
     /** [resultBits] bounds the result, so an integer above the cap is never built. */

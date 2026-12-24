@@ -17,8 +17,15 @@ enum class BindingSlot(val spelling: String) {
  * How a premise came to exist. [EMPTY_MEMORY_ZERO_BASELINE] marks the request-local zero that an
  * explicit memory addition or subtraction starts from when memory is empty. It records that no
  * earlier result exists, so it can never be verified and can never be a stored value.
+ * [HISTORICAL_UNTRUSTED] marks a premise read back from saved history for one explicit replay. The
+ * file may have been altered, so whatever it says about an earlier check is never repeated here.
  */
-enum class BindingOriginKind { ACCEPTED_RESULT, EXPLICIT_STORE_ACTION, EMPTY_MEMORY_ZERO_BASELINE }
+enum class BindingOriginKind {
+    ACCEPTED_RESULT,
+    EXPLICIT_STORE_ACTION,
+    EMPTY_MEMORY_ZERO_BASELINE,
+    HISTORICAL_UNTRUSTED,
+}
 
 /**
  * Immediate descriptive origin of an exact premise. It is not an authentication token or proof
@@ -36,8 +43,9 @@ data class BindingOrigin(
             sourceId.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_' }
         ) { "origin identifier must be bounded opaque ASCII" }
         val checkedScope = when (versions) {
-            ContractVersions.CURRENT -> VerificationScope.FULL_EXPRESSION
-            ContractVersions.BOUND -> VerificationScope.FULL_EXPRESSION_WITH_BINDINGS
+            ContractVersions.CURRENT, ContractVersions.LITERAL_LOCALIZED -> VerificationScope.FULL_EXPRESSION
+            ContractVersions.BOUND, ContractVersions.BOUND_LOCALIZED ->
+                VerificationScope.FULL_EXPRESSION_WITH_BINDINGS
             else -> throw IllegalArgumentException("unsupported origin version")
         }
         require(
@@ -50,6 +58,12 @@ data class BindingOrigin(
                     disposition == VerificationDisposition.NOT_CHECKED &&
                     scope == VerificationScope.NONE
             ) { "zero-baseline origin is bound/unchecked only" }
+        }
+        if (kind == BindingOriginKind.HISTORICAL_UNTRUSTED) {
+            // The versions name the bound contract of the replay, not the stored record's claim.
+            require(versions.acceptsBindings && disposition == VerificationDisposition.NOT_CHECKED) {
+                "historical premise origin is bound/unchecked only"
+            }
         }
     }
 }

@@ -49,12 +49,16 @@ class ResultMetadata @JvmOverloads constructor(
     val assumptions: List<Assumption> = assumptions.snapshot()
 
     init {
-        if (versions == ContractVersions.BOUND) {
+        if (versions.acceptsBindings) {
             require(verification.versions == versions) { "bound verification version must match its result" }
             require(trace is Trace.Unavailable) { "bound traces are not supported by this profile" }
         } else {
             require(bindingEvidence == null) { "binding evidence requires the bound profile" }
-            require(verification.versions != ContractVersions.BOUND) { "bound verification requires its result profile" }
+            require(!verification.versions.acceptsBindings) { "bound verification requires its result profile" }
+            val localized = ContractVersions.LITERAL_LOCALIZED
+            require((versions == localized) == (verification.versions == localized)) {
+                "localized verification version must match its result"
+            }
         }
     }
 }
@@ -72,7 +76,7 @@ sealed class MathResult(
     val diagnostics: List<Diagnostic> = diagnostics.snapshot()
 
     init {
-        if (metadata.versions == ContractVersions.BOUND) {
+        if (metadata.versions.acceptsBindings) {
             when (state) {
                 ResultState.EXACT -> require((metadata.bindingEvidence?.size ?: 0) > 0) {
                     "bound exact result needs referenced premise evidence"
