@@ -439,3 +439,7 @@ The expected figures come from the authored `@Test` methods (83 new, none parame
 Two existing test files changed beyond additions. `BrandingResourceContractTest` uses a named constant of the same value. `BoundContractTest` extends its origin matrix to the new origin kind and profiles.
 
 The next qualification must recheck the zero-warning gate, because the four Batch 09 warnings were removed at source and nothing has been compiled since. It needs its own authority: D-45/B09 is consumed. [Report](../reports/CAL-P04-SOVEREIGN-INTEGRATED-CLOSURE-01-REPORT.md).
+
+## R1 independent source acceptance and Batch 10 prospective qualification — 2026-12-24 Cairo
+
+Neon accepted SR-01–09 with explicit nonblocking residuals; GPT-6.2 ratified. Frozen R1 f6e7b45a5305db46c026e94aa950516b3d290cd7 / 33d1a8b4a11b7cc98cf2c2ea7811c02bef8cee32. 1484 expected occurrences/89 XML (89/128/611/4/4/324/324), 1296 historical preserved, NOT RUN. Director assigned Helium and approved one-use D-45/B10 AUTHORIZED/UNUSED. Exact B09 PS5.1 capture prospectively approved, B10 identity/evidence rebinding only; nine guarded offline tasks, strict zero Kotlin warnings/errors, both final lint variants. [Renewal](../reports/CAL-P04-B10-SOURCE-ACCEPTANCE-D45-RENEWAL.md). B09 historical strict FAIL retained; P04 PARTIAL, release NO-GO, physical P13/P14 mandatory. No P05.

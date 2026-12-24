@@ -181,3 +181,7 @@ Neon independently reconciled 110/110 manifest rows, 1296/1296 host-JVM PASS acr
 `CAL-P04-SOVEREIGN-INTEGRATED-CLOSURE-01` implemented IC-01 to IC-08 at source `9e59744dd2a0e16db32c7fc8ee47063094304653` / `ccb53146329146a76e29d4b29769414db278781e`: editable history, durable exact values with a confirmed schema-1 upgrade, Arabic-Indic digits, the warning fix and 83 new test methods. Nothing was compiled or run. The expected next count is 1,437 runner cases in 89 XML reports.
 
 Open before P04 can close: independent review of this delta, a separately approved local qualification, and the device and accessibility work carried to P13 and P14. P04 stays `PARTIAL`, release stays NO-GO, and P05 is not started. [Report](../reports/CAL-P04-SOVEREIGN-INTEGRATED-CLOSURE-01-REPORT.md).
+
+## R1 independent source acceptance and Batch 10 prospective qualification — 2026-12-24 Cairo
+
+Neon accepted SR-01–09 with explicit nonblocking residuals; GPT-6.2 ratified. Frozen R1 f6e7b45a5305db46c026e94aa950516b3d290cd7 / 33d1a8b4a11b7cc98cf2c2ea7811c02bef8cee32. 1484 expected occurrences/89 XML (89/128/611/4/4/324/324), 1296 historical preserved, NOT RUN. Director assigned Helium and approved one-use D-45/B10 AUTHORIZED/UNUSED. Exact B09 PS5.1 capture prospectively approved, B10 identity/evidence rebinding only; nine guarded offline tasks, strict zero Kotlin warnings/errors, both final lint variants. [Renewal](../reports/CAL-P04-B10-SOURCE-ACCEPTANCE-D45-RENEWAL.md). B09 historical strict FAIL retained; P04 PARTIAL, release NO-GO, physical P13/P14 mandatory. No P05.
