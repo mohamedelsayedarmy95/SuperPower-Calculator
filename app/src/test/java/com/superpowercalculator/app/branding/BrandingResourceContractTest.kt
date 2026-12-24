@@ -179,6 +179,15 @@ class BrandingResourceContractTest {
     @Test
     fun bf01_bf04_mainActivityAndOverlayWireExclusiveIsolationWithoutMutatingCalculator() {
         val mainActivity = File("src/main/java/com/superpowercalculator/app/MainActivity.kt").readText()
+        val activityStart = mainActivity.indexOf("class MainActivity : ComponentActivity()")
+        val activityEnd = mainActivity.indexOf("internal fun mapAndroidKeyCodeToIntroKeyType(")
+        val adapterStart = mainActivity.indexOf("internal class IntroWindowCallbackAdapter(")
+
+        assertTrue(activityStart >= 0 && activityEnd > activityStart && adapterStart > activityEnd)
+
+        val activityBody = mainActivity.substring(activityStart, activityEnd)
+        val adapterBody = mainActivity.substring(adapterStart)
+
         assertTrue(mainActivity.contains("blocksCalculatorInteraction"))
         assertTrue(mainActivity.contains("clearAndSetSemantics"))
         assertTrue(mainActivity.contains("onPreviewKeyEvent"))
@@ -194,14 +203,15 @@ class BrandingResourceContractTest {
         assertTrue(mainActivity.contains("if (!coordinator.isCalculatorInteractionAllowed)"))
         assertTrue(mainActivity.contains("callbackController.installIfObstructed()"))
         assertTrue(mainActivity.contains("if (!updated.blocksCalculatorInteraction)"))
-        assertTrue(mainActivity.contains("windowCallbackController?.detach()"))
+        assertEquals(3, activityBody.split("windowCallbackController?.detach()").size - 1)
         assertTrue(mainActivity.contains("adapter.deactivate()"))
         assertTrue(mainActivity.contains("getWindowCallback() === adapter"))
         assertTrue(mainActivity.contains("setWindowCallback(adapter.originalCallback)"))
-        assertTrue(mainActivity.contains("Build.VERSION.SDK_INT >= Build.VERSION_CODES.O"))
+        assertTrue(adapterBody.contains("Build.VERSION.SDK_INT >= Build.VERSION_CODES.O"))
         assertTrue(mainActivity.contains("resolveIntroAndroidKeyAction("))
         assertTrue(mainActivity.contains("resolveIntroKeyAction("))
-        assertFalse(mainActivity.contains("override fun dispatchKeyEvent("))
+        assertFalse(activityBody.contains("override fun dispatchKeyEvent("))
+        assertTrue(adapterBody.contains("override fun dispatchKeyEvent(event: KeyEvent?): Boolean"))
         assertFalse(mainActivity.contains("super.dispatchKeyEvent("))
         assertFalse(mainActivity.contains("SuppressLint"))
         assertFalse(mainActivity.contains("@Suppress("))
