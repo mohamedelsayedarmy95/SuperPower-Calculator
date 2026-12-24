@@ -305,6 +305,18 @@ This register records foundation, governance, and P02 Android foundation decisio
 
 ---
 
+
+## ADR-0026 — Bounded Scientific Numerical Architecture (P05)
+
+- **Status:** PROPOSED — design authored by GPT-6.2, independent review and Director ratification pending. No implementation authorization.
+- **Context:** P04 exact profiles, source verification and history are independently qualified at Batch 10. Existing approximate types do not carry rigorous enclosures, scientific context or adequate scientific verification constraints.
+- **Decision candidate:** Separate versioned scientific request/outcome and parser semantics; preserve exact rational path; bounded directed decimal interval computation with explicit significant-digit rounding proof; explicit domain/angle/branch, independent accuracy verification and value-free failures; no scientific approximation in existing exact bank/history. Pure JVM numeric module only when first real functionality is authorized. Stage real before complex and UI.
+- **Alternatives:** Double-only (precision/branch risks), arbitrary BigDecimal guard digits without bounds (no justified accuracy), changing legacy profile tuples (replay and authority break), adopting an unreviewed library (dependency/license/budget unresolved).
+- **Consequences:** More rigorous interval/refinement work and potentially INCONCLUSIVE results; precision/size limits require qualification; independent checker and offline oracle plan required. No new dependencies, source, schema or feature claims in design mission.
+- **Specification:** [P05 Scientific Numerical Architecture](../mathematics/P05-SCIENTIFIC-NUMERICAL-ARCHITECTURE.md); [design handoff](../reports/CAL-P05-SOVEREIGN-SCIENTIFIC-ARCHITECTURE-01-REPORT.md).
+
+---
+
 ## Open Architectural Questions (Unresolved)
 
 1. **Exact value architecture:** RESOLVED for exact rationals in P03 (ADR-0020: a small `Rational` over JDK `BigInteger`). Approximate/big-decimal numerics and any library for them remain open; target-device performance is still unmeasured.
