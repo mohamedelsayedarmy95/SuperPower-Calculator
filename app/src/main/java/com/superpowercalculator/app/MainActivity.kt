@@ -6,8 +6,17 @@ import android.content.ClipboardManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.ActionMode
 import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.Menu
+import android.view.MenuItem
+import android.view.MotionEvent
+import android.view.SearchEvent
+import android.view.View
+import android.view.Window
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -41,6 +50,7 @@ import com.superpowercalculator.app.ui.theme.SuperpowerCalculatorTheme
 class MainActivity : ComponentActivity() {
     private lateinit var viewModel: CalculatorViewModel
     private var introCoordinator: IntroHostCoordinator? = null
+    private var windowCallbackController: IntroWindowCallbackController? = null
     private val introSnapshot = mutableStateOf(IntroUiSnapshot.NOT_ADMITTED_SNAPSHOT)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,7 +65,12 @@ class MainActivity : ComponentActivity() {
         val coordinator = IntroHostCoordinator(
             hasSavedInstanceState = savedInstanceState != null,
             reducedMotion = motionPreference.introReducedMotion,
-            onSnapshotChanged = { updated -> introSnapshot.value = updated },
+            onSnapshotChanged = { updated ->
+                introSnapshot.value = updated
+                if (!updated.blocksCalculatorInteraction) {
+                    windowCallbackController?.detach()
+                }
+            },
         )
         introCoordinator = coordinator
         introSnapshot.value = coordinator.initialSnapshot
@@ -203,32 +218,31 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-    }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val coordinator = introCoordinator
-        if (coordinator != null && !coordinator.isCalculatorInteractionAllowed) {
-            when (
-                resolveIntroKeyAction(
-                    blocksCalculatorInteraction = true,
-                    key = mapAndroidKeyCodeToIntroKeyType(event.keyCode),
-                    edge = mapAndroidKeyEventToIntroKeyEdge(event),
-                )
-            ) {
-                IntroKeyAction.DISMISS_SKIP -> {
-                    coordinator.onUserSkip()
-                    return true
-                }
-                IntroKeyAction.CONSUME_ONLY -> return true
-                IntroKeyAction.PASS_THROUGH -> Unit
-            }
+        if (!coordinator.isCalculatorInteractionAllowed) {
+            val callbackController = IntroWindowCallbackController(
+                getWindowCallback = { window.callback },
+                setWindowCallback = { callback -> window.callback = callback },
+                isCalculatorInteractionAllowed = { coordinator.isCalculatorInteractionAllowed },
+                resolveKeyAction = { keyCode, action, isCanceled ->
+                    resolveIntroAndroidKeyAction(
+                        blocksCalculatorInteraction = !coordinator.isCalculatorInteractionAllowed,
+                        keyCode = keyCode,
+                        action = action,
+                        isCanceled = isCanceled,
+                    )
+                },
+                onSkip = coordinator::onUserSkip,
+            )
+            windowCallbackController = callbackController
+            callbackController.installIfObstructed()
         }
-        return super.dispatchKeyEvent(event)
     }
 
     override fun onStop() {
         // Retire any active brand intro overlay before stopping so warm returns open the calculator.
         introCoordinator?.onHostStopped()
+        windowCallbackController?.detach()
         // Retire any in-flight work and close contextual overlays on background/rotation.
         if (::viewModel.isInitialized) {
             viewModel.onHostStoppedOrReplaced()
@@ -238,6 +252,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         introCoordinator?.onHostDestroyed()
+        windowCallbackController?.detach()
+        windowCallbackController = null
         introCoordinator = null
         super.onDestroy()
     }
@@ -280,26 +296,6 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun mapAndroidKeyCodeToIntroKeyType(keyCode: Int): IntroKeyType = when (keyCode) {
-        KeyEvent.KEYCODE_ENTER -> IntroKeyType.ENTER
-        KeyEvent.KEYCODE_NUMPAD_ENTER -> IntroKeyType.NUMPAD_ENTER
-        KeyEvent.KEYCODE_SPACE -> IntroKeyType.SPACE
-        KeyEvent.KEYCODE_DPAD_CENTER -> IntroKeyType.DPAD_CENTER
-        KeyEvent.KEYCODE_ESCAPE -> IntroKeyType.ESCAPE
-        KeyEvent.KEYCODE_BACK -> IntroKeyType.BACK
-        KeyEvent.KEYCODE_VOLUME_UP,
-        KeyEvent.KEYCODE_VOLUME_DOWN,
-        KeyEvent.KEYCODE_VOLUME_MUTE,
-        -> IntroKeyType.SYSTEM_VOLUME
-        else -> IntroKeyType.OTHER
-    }
-
-    private fun mapAndroidKeyEventToIntroKeyEdge(event: KeyEvent): IntroKeyEdge = when (event.action) {
-        KeyEvent.ACTION_DOWN -> IntroKeyEdge.KEY_DOWN
-        KeyEvent.ACTION_UP -> if (event.isCanceled) IntroKeyEdge.OTHER else IntroKeyEdge.KEY_UP
-        else -> IntroKeyEdge.OTHER
-    }
-
     private data class MotionPreference(
         val themeReducedMotion: Boolean,
         val introReducedMotion: Boolean,
@@ -307,5 +303,300 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val CLIPBOARD_LABEL = "exact_result"
+    }
+}
+
+internal fun mapAndroidKeyCodeToIntroKeyType(keyCode: Int): IntroKeyType = when (keyCode) {
+    KeyEvent.KEYCODE_ENTER -> IntroKeyType.ENTER
+    KeyEvent.KEYCODE_NUMPAD_ENTER -> IntroKeyType.NUMPAD_ENTER
+    KeyEvent.KEYCODE_SPACE -> IntroKeyType.SPACE
+    KeyEvent.KEYCODE_DPAD_CENTER -> IntroKeyType.DPAD_CENTER
+    KeyEvent.KEYCODE_ESCAPE -> IntroKeyType.ESCAPE
+    KeyEvent.KEYCODE_BACK -> IntroKeyType.BACK
+    KeyEvent.KEYCODE_VOLUME_UP,
+    KeyEvent.KEYCODE_VOLUME_DOWN,
+    KeyEvent.KEYCODE_VOLUME_MUTE,
+    -> IntroKeyType.SYSTEM_VOLUME
+    else -> IntroKeyType.OTHER
+}
+
+internal fun mapAndroidKeyActionToIntroKeyEdge(
+    action: Int,
+    isCanceled: Boolean,
+): IntroKeyEdge = when (action) {
+    KeyEvent.ACTION_DOWN -> IntroKeyEdge.KEY_DOWN
+    KeyEvent.ACTION_UP -> if (isCanceled) IntroKeyEdge.OTHER else IntroKeyEdge.KEY_UP
+    else -> IntroKeyEdge.OTHER
+}
+
+internal fun resolveIntroAndroidKeyAction(
+    blocksCalculatorInteraction: Boolean,
+    keyCode: Int,
+    action: Int,
+    isCanceled: Boolean,
+): IntroKeyAction = resolveIntroKeyAction(
+    blocksCalculatorInteraction = blocksCalculatorInteraction,
+    key = mapAndroidKeyCodeToIntroKeyType(keyCode),
+    edge = mapAndroidKeyActionToIntroKeyEdge(action = action, isCanceled = isCanceled),
+)
+
+/**
+ * Coordinates installation, single-owner cleanup, and non-clobbering restoration of
+ * [IntroWindowCallbackAdapter] over the public [Window.setCallback] contract.
+ */
+internal class IntroWindowCallbackController(
+    private val getWindowCallback: () -> Window.Callback?,
+    private val setWindowCallback: (Window.Callback?) -> Unit,
+    private val isCalculatorInteractionAllowed: () -> Boolean,
+    private val resolveKeyAction: (keyCode: Int, action: Int, isCanceled: Boolean) -> IntroKeyAction,
+    private val onSkip: () -> Unit,
+) {
+    private var activeAdapter: IntroWindowCallbackAdapter? = null
+    private var detaching: Boolean = false
+
+    val hasActiveAdapter: Boolean
+        get() = activeAdapter != null
+
+    fun installIfObstructed(): Boolean {
+        if (isCalculatorInteractionAllowed()) {
+            return false
+        }
+        val existingAdapter = activeAdapter
+        if (existingAdapter != null) {
+            if (existingAdapter.isActive && getWindowCallback() === existingAdapter) {
+                // Already installed at the head of the Window callback chain; refuse duplicate wrap.
+                return false
+            }
+            // Retire any stale or externally wrapped adapter before re-evaluating the slot.
+            detach()
+            if (isCalculatorInteractionAllowed()) {
+                return false
+            }
+        }
+        val currentCallback = getWindowCallback()
+        if (currentCallback == null) {
+            // Fail open if no Window.Callback slot exists so intro cannot trap keyboard access.
+            onSkip()
+            return false
+        }
+        if (currentCallback is IntroWindowCallbackAdapter) {
+            if (currentCallback.isActive) {
+                // Another active IntroWindowCallbackAdapter already guards the slot; refuse nesting.
+                return false
+            }
+            val unwrapped = currentCallback.originalCallback
+            if (unwrapped is IntroWindowCallbackAdapter) {
+                onSkip()
+                return false
+            }
+            return installOver(unwrapped)
+        }
+        return installOver(currentCallback)
+    }
+
+    private fun installOver(originalCallback: Window.Callback): Boolean {
+        val adapter = IntroWindowCallbackAdapter(
+            originalCallback = originalCallback,
+            shouldInterceptKey = { !isCalculatorInteractionAllowed() },
+            resolveKeyAction = resolveKeyAction,
+            onSkip = onSkip,
+        )
+        activeAdapter = adapter
+        setWindowCallback(adapter)
+        if (activeAdapter !== adapter) {
+            // Synchronous settlement detached the adapter during installation; avoid duplicate cleanup.
+            adapter.deactivate()
+            return false
+        }
+        if (getWindowCallback() !== adapter) {
+            activeAdapter = null
+            adapter.deactivate()
+            onSkip()
+            return false
+        }
+        if (isCalculatorInteractionAllowed()) {
+            detach()
+            return false
+        }
+        return true
+    }
+
+    fun detach() {
+        if (detaching) {
+            activeAdapter?.deactivate()
+            return
+        }
+        detaching = true
+        try {
+            val adapter = activeAdapter ?: return
+            activeAdapter = null
+            adapter.deactivate()
+            if (getWindowCallback() === adapter) {
+                setWindowCallback(adapter.originalCallback)
+            }
+        } finally {
+            detaching = false
+        }
+    }
+}
+
+/**
+ * Non-inner public-[Window.Callback] wrapper active strictly during cold-launch intro
+ * obstruction. Explicitly delegates all 25 platform methods without holding Activity references
+ * and clears its interception closures permanently upon [deactivate].
+ */
+internal class IntroWindowCallbackAdapter(
+    val originalCallback: Window.Callback,
+    shouldInterceptKey: () -> Boolean,
+    resolveKeyAction: (keyCode: Int, action: Int, isCanceled: Boolean) -> IntroKeyAction,
+    onSkip: () -> Unit,
+) : Window.Callback {
+    private var shouldInterceptKeyRef: (() -> Boolean)? = shouldInterceptKey
+    private var resolveKeyActionRef: ((Int, Int, Boolean) -> IntroKeyAction)? = resolveKeyAction
+    private var onSkipRef: (() -> Unit)? = onSkip
+
+    val isActive: Boolean
+        get() = shouldInterceptKeyRef != null &&
+            resolveKeyActionRef != null &&
+            onSkipRef != null
+
+    fun deactivate() {
+        shouldInterceptKeyRef = null
+        resolveKeyActionRef = null
+        onSkipRef = null
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent?): Boolean {
+        if (event == null) {
+            return originalCallback.dispatchKeyEvent(null)
+        }
+        return handleKeyEventPrimitives(
+            keyCode = event.keyCode,
+            action = event.action,
+            isCanceled = event.isCanceled,
+            forwardToOriginal = { originalCallback.dispatchKeyEvent(event) },
+        )
+    }
+
+    internal fun dispatchKeyEventDescriptor(
+        keyCode: Int,
+        action: Int,
+        isCanceled: Boolean,
+        forwardToOriginal: () -> Boolean = { originalCallback.dispatchKeyEvent(null) },
+    ): Boolean = handleKeyEventPrimitives(
+        keyCode = keyCode,
+        action = action,
+        isCanceled = isCanceled,
+        forwardToOriginal = forwardToOriginal,
+    )
+
+    private inline fun handleKeyEventPrimitives(
+        keyCode: Int,
+        action: Int,
+        isCanceled: Boolean,
+        forwardToOriginal: () -> Boolean,
+    ): Boolean {
+        val shouldIntercept = shouldInterceptKeyRef
+        val resolve = resolveKeyActionRef
+        val skip = onSkipRef
+        if (shouldIntercept != null && resolve != null && skip != null && shouldIntercept()) {
+            when (resolve(keyCode, action, isCanceled)) {
+                IntroKeyAction.DISMISS_SKIP -> {
+                    skip()
+                    return true
+                }
+                IntroKeyAction.CONSUME_ONLY -> return true
+                IntroKeyAction.PASS_THROUGH -> Unit
+            }
+        }
+        return forwardToOriginal()
+    }
+
+    override fun dispatchKeyShortcutEvent(event: KeyEvent?): Boolean =
+        originalCallback.dispatchKeyShortcutEvent(event)
+
+    override fun dispatchTouchEvent(event: MotionEvent?): Boolean =
+        originalCallback.dispatchTouchEvent(event)
+
+    override fun dispatchTrackballEvent(event: MotionEvent?): Boolean =
+        originalCallback.dispatchTrackballEvent(event)
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent?): Boolean =
+        originalCallback.dispatchGenericMotionEvent(event)
+
+    override fun dispatchPopulateAccessibilityEvent(event: AccessibilityEvent?): Boolean =
+        originalCallback.dispatchPopulateAccessibilityEvent(event)
+
+    override fun onCreatePanelView(featureId: Int): View? =
+        originalCallback.onCreatePanelView(featureId)
+
+    override fun onCreatePanelMenu(featureId: Int, menu: Menu): Boolean =
+        originalCallback.onCreatePanelMenu(featureId, menu)
+
+    override fun onPreparePanel(featureId: Int, view: View?, menu: Menu): Boolean =
+        originalCallback.onPreparePanel(featureId, view, menu)
+
+    override fun onMenuOpened(featureId: Int, menu: Menu): Boolean =
+        originalCallback.onMenuOpened(featureId, menu)
+
+    override fun onMenuItemSelected(featureId: Int, item: MenuItem): Boolean =
+        originalCallback.onMenuItemSelected(featureId, item)
+
+    override fun onWindowAttributesChanged(attrs: WindowManager.LayoutParams?) {
+        originalCallback.onWindowAttributesChanged(attrs)
+    }
+
+    override fun onContentChanged() {
+        originalCallback.onContentChanged()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        originalCallback.onWindowFocusChanged(hasFocus)
+    }
+
+    override fun onAttachedToWindow() {
+        originalCallback.onAttachedToWindow()
+    }
+
+    override fun onDetachedFromWindow() {
+        originalCallback.onDetachedFromWindow()
+    }
+
+    override fun onPanelClosed(featureId: Int, menu: Menu) {
+        originalCallback.onPanelClosed(featureId, menu)
+    }
+
+    override fun onSearchRequested(): Boolean =
+        originalCallback.onSearchRequested()
+
+    override fun onSearchRequested(searchEvent: SearchEvent?): Boolean =
+        originalCallback.onSearchRequested(searchEvent)
+
+    override fun onWindowStartingActionMode(callback: ActionMode.Callback?): ActionMode? =
+        originalCallback.onWindowStartingActionMode(callback)
+
+    override fun onWindowStartingActionMode(callback: ActionMode.Callback?, type: Int): ActionMode? =
+        originalCallback.onWindowStartingActionMode(callback, type)
+
+    override fun onActionModeStarted(mode: ActionMode?) {
+        originalCallback.onActionModeStarted(mode)
+    }
+
+    override fun onActionModeFinished(mode: ActionMode?) {
+        originalCallback.onActionModeFinished(mode)
+    }
+
+    override fun onProvideKeyboardShortcuts(
+        data: MutableList<KeyboardShortcutGroup>?,
+        menu: Menu?,
+        deviceId: Int,
+    ) {
+        originalCallback.onProvideKeyboardShortcuts(data, menu, deviceId)
+    }
+
+    override fun onPointerCaptureChanged(hasCapture: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            originalCallback.onPointerCaptureChanged(hasCapture)
+        }
     }
 }

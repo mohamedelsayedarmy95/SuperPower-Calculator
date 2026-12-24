@@ -1,13 +1,34 @@
 package com.superpowercalculator.app.branding
 
+import android.view.ActionMode
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.Menu
+import android.view.MenuItem
+import android.view.MotionEvent
+import android.view.SearchEvent
+import android.view.View
+import android.view.Window
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import com.superpowercalculator.app.IntroWindowCallbackAdapter
+import com.superpowercalculator.app.IntroWindowCallbackController
 import com.superpowercalculator.app.ManifestContractTest.Companion.ANDROID_NAMESPACE
 import com.superpowercalculator.app.ManifestContractTest.Companion.parseXml
+import com.superpowercalculator.app.mapAndroidKeyActionToIntroKeyEdge
+import com.superpowercalculator.app.mapAndroidKeyCodeToIntroKeyType
+import com.superpowercalculator.app.resolveIntroAndroidKeyAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.w3c.dom.Element
 import java.io.File
+import java.lang.reflect.Proxy
 import java.security.MessageDigest
 
 /**
@@ -53,26 +74,13 @@ class BrandingResourceContractTest {
         }
 
         for (iconName in listOf("ic_launcher.xml", "ic_launcher_round.xml")) {
-            val v26 = parseXml("src/main/res/mipmap-anydpi-v26/$iconName").documentElement
-            assertEquals("adaptive-icon", v26.tagName)
-            assertEquals(
-                "@drawable/ic_launcher_background",
-                (v26.getElementsByTagName("background").item(0) as Element)
-                    .getAttributeNS(ANDROID_NAMESPACE, "drawable"),
-            )
-            assertEquals(
-                "@mipmap/ic_launcher_foreground",
-                (v26.getElementsByTagName("foreground").item(0) as Element)
-                    .getAttributeNS(ANDROID_NAMESPACE, "drawable"),
-            )
-
-            val v33 = parseXml("src/main/res/mipmap-anydpi-v33/$iconName").documentElement
-            assertEquals("adaptive-icon", v33.tagName)
-            assertEquals(
-                "@drawable/ic_launcher_monochrome",
-                (v33.getElementsByTagName("monochrome").item(0) as Element)
-                    .getAttributeNS(ANDROID_NAMESPACE, "drawable"),
-            )
+            for (qualifier in listOf("mipmap-anydpi-v26", "mipmap-anydpi-v33")) {
+                val adaptiveIcon = parseXml("src/main/res/$qualifier/$iconName").documentElement
+                assertEquals("adaptive-icon", adaptiveIcon.tagName)
+                assertSingleAdaptiveLayer(adaptiveIcon, "background", "@drawable/ic_launcher_background", "$qualifier/$iconName")
+                assertSingleAdaptiveLayer(adaptiveIcon, "foreground", "@mipmap/ic_launcher_foreground", "$qualifier/$iconName")
+                assertSingleAdaptiveLayer(adaptiveIcon, "monochrome", "@drawable/ic_launcher_monochrome", "$qualifier/$iconName")
+            }
         }
 
         assertEquals("vector", parseXml("src/main/res/drawable/ic_launcher_background.xml").documentElement.tagName)
@@ -180,9 +188,24 @@ class BrandingResourceContractTest {
         assertTrue(mainActivity.contains("coordinator.dispatchCalculatorActionOrDefault"))
         assertTrue(mainActivity.contains("coordinator::onHandoffCompleted"))
         assertTrue(mainActivity.contains("viewModel.onHostStoppedOrReplaced()"))
-        assertTrue(mainActivity.contains("override fun dispatchKeyEvent(event: KeyEvent): Boolean"))
-        assertTrue(mainActivity.contains("!coordinator.isCalculatorInteractionAllowed"))
+        assertTrue(mainActivity.contains("IntroWindowCallbackController"))
+        assertTrue(mainActivity.contains("IntroWindowCallbackAdapter"))
+        assertTrue(mainActivity.contains("window.callback"))
+        assertTrue(mainActivity.contains("if (!coordinator.isCalculatorInteractionAllowed)"))
+        assertTrue(mainActivity.contains("callbackController.installIfObstructed()"))
+        assertTrue(mainActivity.contains("if (!updated.blocksCalculatorInteraction)"))
+        assertTrue(mainActivity.contains("windowCallbackController?.detach()"))
+        assertTrue(mainActivity.contains("adapter.deactivate()"))
+        assertTrue(mainActivity.contains("getWindowCallback() === adapter"))
+        assertTrue(mainActivity.contains("setWindowCallback(adapter.originalCallback)"))
+        assertTrue(mainActivity.contains("Build.VERSION.SDK_INT >= Build.VERSION_CODES.O"))
+        assertTrue(mainActivity.contains("resolveIntroAndroidKeyAction("))
         assertTrue(mainActivity.contains("resolveIntroKeyAction("))
+        assertFalse(mainActivity.contains("override fun dispatchKeyEvent("))
+        assertFalse(mainActivity.contains("super.dispatchKeyEvent("))
+        assertFalse(mainActivity.contains("SuppressLint"))
+        assertFalse(mainActivity.contains("@Suppress("))
+        assertFalse(mainActivity.contains("@file:Suppress"))
 
         val brandIntro = File("src/main/java/com/superpowercalculator/app/branding/BrandIntro.kt").readText()
         assertTrue(brandIntro.contains("snapshot.blocksCalculatorInteraction"))
@@ -247,6 +270,868 @@ class BrandingResourceContractTest {
             .map { it.groupValues[1] }
             .toSet()
         assertEquals(setOf("onRecallHistory", "onRecallSavedHistory"), booleanCallbackNames)
+    }
+
+    @Test
+    fun f01_windowCallbackControllerInstallsConditionallyRefusesDuplicatesAndFailsOpenWhenSlotUnavailable() {
+        val original = FakeWindowCallback()
+        var slot: Window.Callback? = original
+        var setCalls = 0
+        var allowed = true
+        var skipCalls = 0
+
+        val unobstructedController = IntroWindowCallbackController(
+            getWindowCallback = { slot },
+            setWindowCallback = { cb ->
+                setCalls += 1
+                slot = cb
+            },
+            isCalculatorInteractionAllowed = { allowed },
+            resolveKeyAction = { _, _, _ -> IntroKeyAction.PASS_THROUGH },
+            onSkip = { skipCalls += 1 },
+        )
+
+        // When calculator interaction is already allowed (warm return, savedState, reduced motion),
+        // no Window.Callback wrapper is installed.
+        assertFalse(unobstructedController.installIfObstructed())
+        assertEquals(0, setCalls)
+        assertSame(original, slot)
+        assertFalse(unobstructedController.hasActiveAdapter)
+        assertEquals(0, skipCalls)
+
+        // When obstructed, the public Window.Callback slot is wrapped exactly once.
+        allowed = false
+        assertTrue(unobstructedController.installIfObstructed())
+        assertEquals(1, setCalls)
+        assertTrue(unobstructedController.hasActiveAdapter)
+        val installed = slot as? IntroWindowCallbackAdapter
+        assertNotNull(installed)
+        assertSame(original, installed!!.originalCallback)
+        assertTrue(installed.isActive)
+
+        // Duplicate installation on the same controller or a second controller is refused without nesting.
+        assertFalse(unobstructedController.installIfObstructed())
+        assertEquals(1, setCalls)
+        assertSame(installed, slot)
+
+        var nestedSetCalls = 0
+        val secondController = IntroWindowCallbackController(
+            getWindowCallback = { slot },
+            setWindowCallback = { cb ->
+                nestedSetCalls += 1
+                slot = cb
+            },
+            isCalculatorInteractionAllowed = { false },
+            resolveKeyAction = { _, _, _ -> IntroKeyAction.CONSUME_ONLY },
+            onSkip = { skipCalls += 1 },
+        )
+        assertFalse(secondController.installIfObstructed())
+        assertEquals(0, nestedSetCalls)
+        assertSame(installed, slot)
+        assertEquals(0, skipCalls)
+
+        // Stale inactive adapter occupying the slot is unwrapped to the real original callback.
+        installed.deactivate()
+        var unwrapSets = 0
+        val unwrapController = IntroWindowCallbackController(
+            getWindowCallback = { slot },
+            setWindowCallback = { cb ->
+                unwrapSets += 1
+                slot = cb
+            },
+            isCalculatorInteractionAllowed = { false },
+            resolveKeyAction = { _, _, _ -> IntroKeyAction.CONSUME_ONLY },
+            onSkip = { skipCalls += 1 },
+        )
+        assertTrue(unwrapController.installIfObstructed())
+        assertEquals(1, unwrapSets)
+        val unwrappedInstalled = slot as IntroWindowCallbackAdapter
+        assertSame(original, unwrappedInstalled.originalCallback)
+        assertEquals(0, skipCalls)
+
+        // Null Window.Callback slot fails open immediately by calling onSkip.
+        var nullSlotSkipCalls = 0
+        val nullSlotController = IntroWindowCallbackController(
+            getWindowCallback = { null },
+            setWindowCallback = { _ -> },
+            isCalculatorInteractionAllowed = { false },
+            resolveKeyAction = { _, _, _ -> IntroKeyAction.CONSUME_ONLY },
+            onSkip = { nullSlotSkipCalls += 1 },
+        )
+        assertFalse(nullSlotController.installIfObstructed())
+        assertEquals(1, nullSlotSkipCalls)
+        assertFalse(nullSlotController.hasActiveAdapter)
+
+        // Rejected slot assignment deactivates the transient adapter and fails open via onSkip.
+        var rejectedSkipCalls = 0
+        var capturedTransient: IntroWindowCallbackAdapter? = null
+        val rejectedController = IntroWindowCallbackController(
+            getWindowCallback = { original },
+            setWindowCallback = { cb -> capturedTransient = cb as? IntroWindowCallbackAdapter },
+            isCalculatorInteractionAllowed = { false },
+            resolveKeyAction = { _, _, _ -> IntroKeyAction.CONSUME_ONLY },
+            onSkip = { rejectedSkipCalls += 1 },
+        )
+        assertFalse(rejectedController.installIfObstructed())
+        assertNotNull(capturedTransient)
+        assertFalse(capturedTransient!!.isActive)
+        assertEquals(1, rejectedSkipCalls)
+        assertFalse(rejectedController.hasActiveAdapter)
+    }
+
+    @Test
+    fun f01_windowCallbackControllerDetachesSafelyAndNeverClobbersExternalReplacement() {
+        // 1. Settlement via IntroSessionStateMachine detaches and restores original callback cleanly.
+        val original = FakeWindowCallback()
+        var slot: Window.Callback? = original
+        var setCalls = 0
+        var controller: IntroWindowCallbackController? = null
+        var currentTimeMs = 0L
+        val machine = IntroSessionStateMachine(
+            monotonicNowMs = { currentTimeMs },
+            scheduler = IntroDeadlineScheduler { _, _ -> IntroCancellable {} },
+            onStateChanged = { updated ->
+                if (!updated.blocksCalculatorInteraction) {
+                    controller?.detach()
+                }
+            },
+        )
+        assertNotNull(machine.admit())
+        val host = StartupInteractionHost(machine)
+        controller = IntroWindowCallbackController(
+            getWindowCallback = { slot },
+            setWindowCallback = { cb ->
+                setCalls += 1
+                slot = cb
+            },
+            isCalculatorInteractionAllowed = { host.isCalculatorInteractionAllowed },
+            resolveKeyAction = { keyCode, action, isCanceled ->
+                resolveIntroAndroidKeyAction(!host.isCalculatorInteractionAllowed, keyCode, action, isCanceled)
+            },
+            onSkip = host::onUserSkip,
+        )
+        assertTrue(controller.installIfObstructed())
+        val adapter = slot as IntroWindowCallbackAdapter
+        assertTrue(adapter.isActive)
+
+        host.onUserSkip()
+        assertFalse(controller.hasActiveAdapter)
+        assertFalse(adapter.isActive)
+        assertSame(original, slot)
+        assertEquals(2, setCalls)
+
+        // Idempotent extra detach does not re-write the slot.
+        controller.detach()
+        assertEquals(2, setCalls)
+
+        // 2. Host stop and host destroy both retire active controller ownership cleanly.
+        for (destroyPath in listOf(false, true)) {
+            val lifecycleOriginal = FakeWindowCallback()
+            var lifecycleSlot: Window.Callback? = lifecycleOriginal
+            var lifecycleController: IntroWindowCallbackController? = null
+            val lifecycleMachine = IntroSessionStateMachine(
+                monotonicNowMs = { 0L },
+                scheduler = IntroDeadlineScheduler { _, _ -> IntroCancellable {} },
+                onStateChanged = { updated ->
+                    if (!updated.blocksCalculatorInteraction) {
+                        lifecycleController?.detach()
+                    }
+                },
+            )
+            requireNotNull(lifecycleMachine.admit())
+            val lifecycleHost = StartupInteractionHost(lifecycleMachine)
+            lifecycleController = IntroWindowCallbackController(
+                getWindowCallback = { lifecycleSlot },
+                setWindowCallback = { cb -> lifecycleSlot = cb },
+                isCalculatorInteractionAllowed = { lifecycleHost.isCalculatorInteractionAllowed },
+                resolveKeyAction = { keyCode, action, isCanceled ->
+                    resolveIntroAndroidKeyAction(!lifecycleHost.isCalculatorInteractionAllowed, keyCode, action, isCanceled)
+                },
+                onSkip = lifecycleHost::onUserSkip,
+            )
+            assertTrue(lifecycleController.installIfObstructed())
+            val installed = lifecycleSlot as IntroWindowCallbackAdapter
+            if (destroyPath) {
+                lifecycleHost.onHostDestroyed()
+            } else {
+                lifecycleHost.onHostStopped()
+            }
+            lifecycleController.detach()
+            assertFalse(lifecycleController.hasActiveAdapter)
+            assertFalse(installed.isActive)
+            assertSame(lifecycleOriginal, lifecycleSlot)
+        }
+
+        // 3. External wrapper replacing the slot is never clobbered, while retained adapter is deactivated.
+        val externalBase = FakeWindowCallback(dispatchKeyEventResult = true)
+        var externalSlot: Window.Callback? = externalBase
+        var externalSetCalls = 0
+        var wrappedMachineController: IntroWindowCallbackController? = null
+        val externalMachine = IntroSessionStateMachine(
+            monotonicNowMs = { 0L },
+            scheduler = IntroDeadlineScheduler { _, _ -> IntroCancellable {} },
+            onStateChanged = { updated ->
+                if (!updated.blocksCalculatorInteraction) {
+                    wrappedMachineController?.detach()
+                }
+            },
+        )
+        requireNotNull(externalMachine.admit())
+        val externalHost = StartupInteractionHost(externalMachine)
+        wrappedMachineController = IntroWindowCallbackController(
+            getWindowCallback = { externalSlot },
+            setWindowCallback = { cb ->
+                externalSetCalls += 1
+                externalSlot = cb
+            },
+            isCalculatorInteractionAllowed = { externalHost.isCalculatorInteractionAllowed },
+            resolveKeyAction = { keyCode, action, isCanceled ->
+                resolveIntroAndroidKeyAction(!externalHost.isCalculatorInteractionAllowed, keyCode, action, isCanceled)
+            },
+            onSkip = externalHost::onUserSkip,
+        )
+        assertTrue(wrappedMachineController.installIfObstructed())
+        val innerAdapter = externalSlot as IntroWindowCallbackAdapter
+        val thirdPartyWrapper = FakeWindowCallback(delegate = innerAdapter)
+        externalSlot = thirdPartyWrapper
+
+        externalHost.onUserSkip()
+        assertFalse(wrappedMachineController.hasActiveAdapter)
+        assertFalse(innerAdapter.isActive)
+        assertSame(thirdPartyWrapper, externalSlot)
+        assertEquals(1, externalSetCalls)
+
+        // Even when called through the third-party wrapper after settlement, deactivated adapter
+        // delegates straight to externalBase without intercepting or invoking skip.
+        assertTrue(innerAdapter.dispatchKeyEventDescriptor(KeyEvent.KEYCODE_ENTER, KeyEvent.ACTION_UP, false))
+        assertEquals(1, externalBase.dispatchKeyEventCalls)
+
+        // 4. Synchronous dismissal triggered during setWindowCallback cleans up once without duplicate skip.
+        val syncOriginal = FakeWindowCallback()
+        var syncSlot: Window.Callback? = syncOriginal
+        var syncSetCalls = 0
+        var syncSkipNotifications = 0
+        lateinit var syncController: IntroWindowCallbackController
+        val syncMachine = IntroSessionStateMachine(
+            monotonicNowMs = { 0L },
+            scheduler = IntroDeadlineScheduler { _, _ -> IntroCancellable {} },
+            onStateChanged = { updated ->
+                if (!updated.blocksCalculatorInteraction) {
+                    syncSkipNotifications += 1
+                    syncController.detach()
+                }
+            },
+        )
+        requireNotNull(syncMachine.admit())
+        val syncHost = StartupInteractionHost(syncMachine)
+        var capturedAdapterDuringInstall: IntroWindowCallbackAdapter? = null
+        syncController = IntroWindowCallbackController(
+            getWindowCallback = { syncSlot },
+            setWindowCallback = { cb ->
+                syncSetCalls += 1
+                syncSlot = cb
+                if (cb is IntroWindowCallbackAdapter) {
+                    capturedAdapterDuringInstall = cb
+                    syncHost.onUserSkip()
+                }
+            },
+            isCalculatorInteractionAllowed = { syncHost.isCalculatorInteractionAllowed },
+            resolveKeyAction = { keyCode, action, isCanceled ->
+                resolveIntroAndroidKeyAction(!syncHost.isCalculatorInteractionAllowed, keyCode, action, isCanceled)
+            },
+            onSkip = syncHost::onUserSkip,
+        )
+        assertFalse(syncController.installIfObstructed())
+        assertEquals(1, syncSkipNotifications)
+        assertEquals(2, syncSetCalls)
+        assertSame(syncOriginal, syncSlot)
+        assertFalse(syncController.hasActiveAdapter)
+        assertNotNull(capturedAdapterDuringInstall)
+        assertFalse(capturedAdapterDuringInstall!!.isActive)
+        assertEquals(IntroStage.SETTLED, syncHost.currentSnapshot.stage)
+
+        // 5. Reentrant detach() while setWindowCallback is restoring the slot executes restore exactly once.
+        val reentrantOriginal = FakeWindowCallback()
+        var reentrantSlot: Window.Callback? = reentrantOriginal
+        var reentrantRestoreCalls = 0
+        lateinit var reentrantController: IntroWindowCallbackController
+        reentrantController = IntroWindowCallbackController(
+            getWindowCallback = { reentrantSlot },
+            setWindowCallback = { cb ->
+                reentrantSlot = cb
+                if (cb === reentrantOriginal) {
+                    reentrantRestoreCalls += 1
+                    reentrantController.detach()
+                }
+            },
+            isCalculatorInteractionAllowed = { false },
+            resolveKeyAction = { _, _, _ -> IntroKeyAction.CONSUME_ONLY },
+            onSkip = {},
+        )
+        assertTrue(reentrantController.installIfObstructed())
+        reentrantController.detach()
+        assertEquals(1, reentrantRestoreCalls)
+        assertSame(reentrantOriginal, reentrantSlot)
+        assertFalse(reentrantController.hasActiveAdapter)
+    }
+
+    @Test
+    fun f01_windowCallbackAdapterForwardsAllPlatformCallbacksAndGuardsApi26PointerCapture() {
+        val original = FakeWindowCallback(
+            dispatchKeyEventResult = true,
+            dispatchKeyShortcutResult = true,
+            dispatchTouchResult = false,
+            dispatchTrackballResult = true,
+            dispatchGenericMotionResult = false,
+            dispatchPopulateAccessibilityResult = true,
+            onCreatePanelMenuResult = true,
+            onPreparePanelResult = false,
+            onMenuOpenedResult = true,
+            onMenuItemSelectedResult = true,
+            onSearchRequestedNoArgsResult = false,
+            onSearchRequestedWithEventResult = true,
+        )
+        val adapter = IntroWindowCallbackAdapter(
+            originalCallback = original,
+            shouldInterceptKey = { false },
+            resolveKeyAction = { _, _, _ -> IntroKeyAction.PASS_THROUGH },
+            onSkip = {},
+        )
+        val fakeMenu = stubInterface<Menu>()
+        val fakeMenuItem = stubInterface<MenuItem>()
+        val fakeActionModeCallback = stubInterface<ActionMode.Callback>()
+        val shortcutList = mutableListOf<KeyboardShortcutGroup>()
+
+        assertTrue(adapter.dispatchKeyEvent(null))
+        assertNull(original.lastNullKeyEventForwarded)
+        assertEquals(1, original.dispatchKeyEventCalls)
+
+        assertTrue(adapter.dispatchKeyShortcutEvent(null))
+        assertFalse(adapter.dispatchTouchEvent(null))
+        assertTrue(adapter.dispatchTrackballEvent(null))
+        assertFalse(adapter.dispatchGenericMotionEvent(null))
+        assertTrue(adapter.dispatchPopulateAccessibilityEvent(null))
+
+        assertNull(adapter.onCreatePanelView(3))
+        assertEquals(3, original.lastPanelFeatureId)
+
+        assertTrue(adapter.onCreatePanelMenu(4, fakeMenu))
+        assertSame(fakeMenu, original.lastMenu)
+
+        assertFalse(adapter.onPreparePanel(5, null, fakeMenu))
+        assertSame(fakeMenu, original.lastMenu)
+
+        assertTrue(adapter.onMenuOpened(6, fakeMenu))
+        assertSame(fakeMenu, original.lastMenu)
+
+        assertTrue(adapter.onMenuItemSelected(7, fakeMenuItem))
+        assertSame(fakeMenuItem, original.lastMenuItem)
+
+        adapter.onWindowAttributesChanged(null)
+        adapter.onContentChanged()
+        adapter.onWindowFocusChanged(true)
+        assertEquals(true, original.lastWindowFocus)
+        adapter.onAttachedToWindow()
+        adapter.onDetachedFromWindow()
+        adapter.onPanelClosed(8, fakeMenu)
+        assertEquals(8, original.lastClosedPanelFeatureId)
+
+        assertFalse(adapter.onSearchRequested())
+        assertTrue(adapter.onSearchRequested(null))
+
+        assertNull(adapter.onWindowStartingActionMode(null))
+        assertNull(adapter.onWindowStartingActionMode(fakeActionModeCallback, 2))
+        assertSame(fakeActionModeCallback, original.lastActionModeCallback)
+        assertEquals(2, original.lastActionModeType)
+
+        adapter.onActionModeStarted(null)
+        adapter.onActionModeFinished(null)
+
+        // API 24 method must forward exact list, nullable/non-null Menu?, and deviceId unconditionally.
+        adapter.onProvideKeyboardShortcuts(shortcutList, null, 9)
+        assertSame(shortcutList, original.lastKeyboardShortcutList)
+        assertNull(original.lastKeyboardShortcutMenu)
+        assertEquals(9, original.lastKeyboardShortcutDeviceId)
+
+        adapter.onProvideKeyboardShortcuts(shortcutList, fakeMenu, 12)
+        assertSame(fakeMenu, original.lastKeyboardShortcutMenu)
+        assertEquals(12, original.lastKeyboardShortcutDeviceId)
+
+        // API 26 method must be guarded at runtime when SDK_INT < 26 (host-JVM Android stub SDK_INT == 0).
+        adapter.onPointerCaptureChanged(true)
+        adapter.onPointerCaptureChanged(false)
+        assertEquals(0, original.pointerCaptureChangedCalls)
+
+        // Original callback exceptions propagate directly rather than being swallowed.
+        original.throwOnContentChanged = IllegalStateException("panel observer failure")
+        try {
+            adapter.onContentChanged()
+            fail("Expected exception from original callback to propagate")
+        } catch (expected: IllegalStateException) {
+            assertEquals("panel observer failure", expected.message)
+        }
+
+        assertEquals(1, original.dispatchKeyShortcutCalls)
+        assertEquals(1, original.dispatchTouchCalls)
+        assertEquals(1, original.dispatchTrackballCalls)
+        assertEquals(1, original.dispatchGenericMotionCalls)
+        assertEquals(1, original.dispatchPopulateAccessibilityCalls)
+        assertEquals(1, original.createPanelViewCalls)
+        assertEquals(1, original.createPanelMenuCalls)
+        assertEquals(1, original.preparePanelCalls)
+        assertEquals(1, original.menuOpenedCalls)
+        assertEquals(1, original.menuItemSelectedCalls)
+        assertEquals(1, original.windowAttributesChangedCalls)
+        assertEquals(2, original.contentChangedCalls)
+        assertEquals(1, original.windowFocusChangedCalls)
+        assertEquals(1, original.attachedToWindowCalls)
+        assertEquals(1, original.detachedFromWindowCalls)
+        assertEquals(1, original.panelClosedCalls)
+        assertEquals(1, original.searchRequestedNoArgsCalls)
+        assertEquals(1, original.searchRequestedWithEventCalls)
+        assertEquals(1, original.startingActionModeCalls)
+        assertEquals(1, original.startingActionModeWithTypeCalls)
+        assertEquals(1, original.actionModeStartedCalls)
+        assertEquals(1, original.actionModeFinishedCalls)
+        assertEquals(2, original.provideKeyboardShortcutsCalls)
+
+        // Verify opposite Boolean return values on all 12 Boolean-returning callbacks so hardcoded
+        // return literals cannot pass.
+        val inverted = FakeWindowCallback(
+            dispatchKeyEventResult = false,
+            dispatchKeyShortcutResult = false,
+            dispatchTouchResult = true,
+            dispatchTrackballResult = false,
+            dispatchGenericMotionResult = true,
+            dispatchPopulateAccessibilityResult = false,
+            onCreatePanelMenuResult = false,
+            onPreparePanelResult = true,
+            onMenuOpenedResult = false,
+            onMenuItemSelectedResult = false,
+            onSearchRequestedNoArgsResult = true,
+            onSearchRequestedWithEventResult = false,
+        )
+        val invertedAdapter = IntroWindowCallbackAdapter(
+            originalCallback = inverted,
+            shouldInterceptKey = { false },
+            resolveKeyAction = { _, _, _ -> IntroKeyAction.PASS_THROUGH },
+            onSkip = {},
+        )
+        assertFalse(invertedAdapter.dispatchKeyEvent(null))
+        assertFalse(invertedAdapter.dispatchKeyShortcutEvent(null))
+        assertTrue(invertedAdapter.dispatchTouchEvent(null))
+        assertFalse(invertedAdapter.dispatchTrackballEvent(null))
+        assertTrue(invertedAdapter.dispatchGenericMotionEvent(null))
+        assertFalse(invertedAdapter.dispatchPopulateAccessibilityEvent(null))
+        assertFalse(invertedAdapter.onCreatePanelMenu(1, fakeMenu))
+        assertTrue(invertedAdapter.onPreparePanel(1, null, fakeMenu))
+        assertFalse(invertedAdapter.onMenuOpened(1, fakeMenu))
+        assertFalse(invertedAdapter.onMenuItemSelected(1, fakeMenuItem))
+        assertTrue(invertedAdapter.onSearchRequested())
+        assertFalse(invertedAdapter.onSearchRequested(null))
+    }
+
+    @Test
+    fun f01_windowCallbackAdapterAndAndroidKeyMappersPreserveProductionKeyPolicyAndPostTeardownRouting() {
+        val dismissalKeyCodes = listOf(
+            KeyEvent.KEYCODE_ENTER to IntroKeyType.ENTER,
+            KeyEvent.KEYCODE_NUMPAD_ENTER to IntroKeyType.NUMPAD_ENTER,
+            KeyEvent.KEYCODE_SPACE to IntroKeyType.SPACE,
+            KeyEvent.KEYCODE_DPAD_CENTER to IntroKeyType.DPAD_CENTER,
+            KeyEvent.KEYCODE_ESCAPE to IntroKeyType.ESCAPE,
+        )
+        val passThroughKeyCodes = listOf(
+            KeyEvent.KEYCODE_BACK to IntroKeyType.BACK,
+            KeyEvent.KEYCODE_VOLUME_UP to IntroKeyType.SYSTEM_VOLUME,
+            KeyEvent.KEYCODE_VOLUME_DOWN to IntroKeyType.SYSTEM_VOLUME,
+            KeyEvent.KEYCODE_VOLUME_MUTE to IntroKeyType.SYSTEM_VOLUME,
+        )
+
+        for ((keyCode, expectedType) in dismissalKeyCodes + passThroughKeyCodes) {
+            assertEquals(expectedType, mapAndroidKeyCodeToIntroKeyType(keyCode))
+        }
+        assertEquals(IntroKeyType.OTHER, mapAndroidKeyCodeToIntroKeyType(KeyEvent.KEYCODE_1))
+        assertEquals(IntroKeyType.OTHER, mapAndroidKeyCodeToIntroKeyType(KeyEvent.KEYCODE_PLUS))
+
+        assertEquals(IntroKeyEdge.KEY_DOWN, mapAndroidKeyActionToIntroKeyEdge(KeyEvent.ACTION_DOWN, isCanceled = false))
+        assertEquals(IntroKeyEdge.KEY_UP, mapAndroidKeyActionToIntroKeyEdge(KeyEvent.ACTION_UP, isCanceled = false))
+        assertEquals(IntroKeyEdge.OTHER, mapAndroidKeyActionToIntroKeyEdge(KeyEvent.ACTION_UP, isCanceled = true))
+        assertEquals(IntroKeyEdge.OTHER, mapAndroidKeyActionToIntroKeyEdge(KeyEvent.ACTION_MULTIPLE, isCanceled = false))
+
+        for ((keyCode, _) in dismissalKeyCodes) {
+            assertEquals(
+                IntroKeyAction.CONSUME_ONLY,
+                resolveIntroAndroidKeyAction(true, keyCode, KeyEvent.ACTION_DOWN, isCanceled = false),
+            )
+            assertEquals(
+                IntroKeyAction.CONSUME_ONLY,
+                resolveIntroAndroidKeyAction(true, keyCode, KeyEvent.ACTION_UP, isCanceled = true),
+            )
+            assertEquals(
+                IntroKeyAction.DISMISS_SKIP,
+                resolveIntroAndroidKeyAction(true, keyCode, KeyEvent.ACTION_UP, isCanceled = false),
+            )
+            assertEquals(
+                IntroKeyAction.PASS_THROUGH,
+                resolveIntroAndroidKeyAction(false, keyCode, KeyEvent.ACTION_UP, isCanceled = false),
+            )
+        }
+
+        // Exercise full controller + adapter + state machine across PREPARING, PLAYING, and HANDING_OFF.
+        val stages = listOf(IntroStage.PREPARING, IntroStage.PLAYING, IntroStage.HANDING_OFF)
+        for (stage in stages) {
+            for ((keyCode, _) in dismissalKeyCodes) {
+                val original = FakeWindowCallback(dispatchKeyEventResult = false)
+                var slot: Window.Callback? = original
+                var controller: IntroWindowCallbackController? = null
+                var nowMs = 0L
+                val snapshots = mutableListOf<IntroUiSnapshot>()
+                val machine = IntroSessionStateMachine(
+                    monotonicNowMs = { nowMs },
+                    scheduler = IntroDeadlineScheduler { _, _ -> IntroCancellable {} },
+                    onStateChanged = { updated ->
+                        snapshots += updated
+                        if (!updated.blocksCalculatorInteraction) {
+                            controller?.detach()
+                        }
+                    },
+                )
+                val token = requireNotNull(machine.admit())
+                if (stage == IntroStage.PLAYING || stage == IntroStage.HANDING_OFF) {
+                    nowMs = 100L
+                    assertTrue(machine.onPrepared(token))
+                    machine.onFirstFrameRendered(token)
+                }
+                if (stage == IntroStage.HANDING_OFF) {
+                    nowMs = 3_500L
+                    machine.onPlaybackCompleted(token)
+                }
+                assertEquals(stage, machine.currentSnapshot().stage)
+                val host = StartupInteractionHost(machine)
+                controller = IntroWindowCallbackController(
+                    getWindowCallback = { slot },
+                    setWindowCallback = { cb -> slot = cb },
+                    isCalculatorInteractionAllowed = { host.isCalculatorInteractionAllowed },
+                    resolveKeyAction = { code, action, canceled ->
+                        resolveIntroAndroidKeyAction(!host.isCalculatorInteractionAllowed, code, action, canceled)
+                    },
+                    onSkip = host::onUserSkip,
+                )
+                assertTrue(controller.installIfObstructed())
+                val adapter = slot as IntroWindowCallbackAdapter
+
+                // Key down, repeat/multiple, canceled up, and calculator keys are consumed without forwarding.
+                assertTrue(adapter.dispatchKeyEventDescriptor(keyCode, KeyEvent.ACTION_DOWN, false))
+                assertTrue(adapter.dispatchKeyEventDescriptor(keyCode, KeyEvent.ACTION_MULTIPLE, false))
+                assertTrue(adapter.dispatchKeyEventDescriptor(keyCode, KeyEvent.ACTION_UP, true))
+                assertTrue(adapter.dispatchKeyEventDescriptor(KeyEvent.KEYCODE_1, KeyEvent.ACTION_DOWN, false))
+                assertTrue(adapter.dispatchKeyEventDescriptor(KeyEvent.KEYCODE_1, KeyEvent.ACTION_UP, false))
+                assertEquals(0, original.dispatchKeyEventCalls)
+                assertEquals(stage, host.currentSnapshot.stage)
+
+                // Back and volume keys pass through exactly once while preserving return values.
+                original.dispatchKeyEventResult = true
+                assertTrue(adapter.dispatchKeyEventDescriptor(KeyEvent.KEYCODE_BACK, KeyEvent.ACTION_DOWN, false))
+                original.dispatchKeyEventResult = false
+                assertFalse(adapter.dispatchKeyEventDescriptor(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.ACTION_DOWN, false))
+                assertEquals(2, original.dispatchKeyEventCalls)
+                assertEquals(stage, host.currentSnapshot.stage)
+
+                // Intended non-canceled key-up dismisses once, detaches/restores slot, and is consumed.
+                assertTrue(adapter.dispatchKeyEventDescriptor(keyCode, KeyEvent.ACTION_UP, false))
+                val settledSnapshots = snapshots.size
+                assertEquals(IntroStage.SETTLED, host.currentSnapshot.stage)
+                assertEquals(IntroSettlementReason.USER_SKIP, host.currentSnapshot.settlementReason)
+                assertSame(original, slot)
+                assertFalse(adapter.isActive)
+                assertEquals(2, original.dispatchKeyEventCalls)
+
+                // Post-settlement forwarding through any retained adapter passes through once with no duplicate skip.
+                original.dispatchKeyEventResult = true
+                assertTrue(adapter.dispatchKeyEventDescriptor(keyCode, KeyEvent.ACTION_DOWN, false))
+                assertTrue(adapter.dispatchKeyEventDescriptor(keyCode, KeyEvent.ACTION_UP, false))
+                assertEquals(4, original.dispatchKeyEventCalls)
+                assertEquals(settledSnapshots, snapshots.size)
+            }
+        }
+
+        // Dismissal occurring between key-down and key-up releases subsequent key-up cleanly to original.
+        val original = FakeWindowCallback(dispatchKeyEventResult = false)
+        var slot: Window.Callback? = original
+        var controller: IntroWindowCallbackController? = null
+        val machine = IntroSessionStateMachine(
+            monotonicNowMs = { 0L },
+            scheduler = IntroDeadlineScheduler { _, _ -> IntroCancellable {} },
+            onStateChanged = { updated ->
+                if (!updated.blocksCalculatorInteraction) {
+                    controller?.detach()
+                }
+            },
+        )
+        requireNotNull(machine.admit())
+        val host = StartupInteractionHost(machine)
+        controller = IntroWindowCallbackController(
+            getWindowCallback = { slot },
+            setWindowCallback = { cb -> slot = cb },
+            isCalculatorInteractionAllowed = { host.isCalculatorInteractionAllowed },
+            resolveKeyAction = { code, action, canceled ->
+                resolveIntroAndroidKeyAction(!host.isCalculatorInteractionAllowed, code, action, canceled)
+            },
+            onSkip = host::onUserSkip,
+        )
+        assertTrue(controller.installIfObstructed())
+        val adapter = slot as IntroWindowCallbackAdapter
+
+        assertTrue(adapter.dispatchKeyEventDescriptor(KeyEvent.KEYCODE_ENTER, KeyEvent.ACTION_DOWN, false))
+        assertEquals(0, original.dispatchKeyEventCalls)
+        host.onUserSkip()
+        assertSame(original, slot)
+        assertFalse(adapter.isActive)
+
+        original.dispatchKeyEventResult = true
+        assertTrue(adapter.dispatchKeyEventDescriptor(KeyEvent.KEYCODE_ENTER, KeyEvent.ACTION_UP, false))
+        assertEquals(1, original.dispatchKeyEventCalls)
+    }
+
+    private fun assertSingleAdaptiveLayer(
+        adaptiveIconRoot: Element,
+        tagName: String,
+        expectedDrawable: String,
+        resourceLabel: String,
+    ) {
+        val nodes = adaptiveIconRoot.getElementsByTagName(tagName)
+        assertEquals("Expected exactly one <$tagName> element in $resourceLabel", 1, nodes.length)
+        val layer = nodes.item(0) as Element
+        assertEquals(
+            "Unexpected android:drawable on <$tagName> in $resourceLabel",
+            expectedDrawable,
+            layer.getAttributeNS(ANDROID_NAMESPACE, "drawable"),
+        )
+    }
+
+    private inline fun <reified T : Any> stubInterface(): T {
+        val clazz = T::class.java
+        return clazz.cast(
+            Proxy.newProxyInstance(clazz.classLoader, arrayOf(clazz)) { proxy, method, args ->
+                when (method.name) {
+                    "equals" -> proxy === args?.firstOrNull()
+                    "hashCode" -> System.identityHashCode(proxy)
+                    "toString" -> "${clazz.simpleName}@${System.identityHashCode(proxy)}"
+                    else -> when (method.returnType) {
+                        java.lang.Boolean.TYPE -> false
+                        java.lang.Integer.TYPE -> 0
+                        java.lang.Long.TYPE -> 0L
+                        java.lang.Float.TYPE -> 0f
+                        java.lang.Double.TYPE -> 0.0
+                        java.lang.Short.TYPE -> 0.toShort()
+                        java.lang.Byte.TYPE -> 0.toByte()
+                        java.lang.Character.TYPE -> '\u0000'
+                        Void.TYPE -> Unit
+                        else -> null
+                    }
+                }
+            },
+        )
+    }
+
+    private class FakeWindowCallback(
+        var dispatchKeyEventResult: Boolean = false,
+        private val dispatchKeyShortcutResult: Boolean = false,
+        private val dispatchTouchResult: Boolean = false,
+        private val dispatchTrackballResult: Boolean = false,
+        private val dispatchGenericMotionResult: Boolean = false,
+        private val dispatchPopulateAccessibilityResult: Boolean = false,
+        private val onCreatePanelMenuResult: Boolean = false,
+        private val onPreparePanelResult: Boolean = false,
+        private val onMenuOpenedResult: Boolean = false,
+        private val onMenuItemSelectedResult: Boolean = false,
+        private val onSearchRequestedNoArgsResult: Boolean = false,
+        private val onSearchRequestedWithEventResult: Boolean = false,
+        private val delegate: Window.Callback? = null,
+    ) : Window.Callback {
+        var dispatchKeyEventCalls: Int = 0
+        var lastNullKeyEventForwarded: KeyEvent? = null
+        var dispatchKeyShortcutCalls: Int = 0
+        var dispatchTouchCalls: Int = 0
+        var dispatchTrackballCalls: Int = 0
+        var dispatchGenericMotionCalls: Int = 0
+        var dispatchPopulateAccessibilityCalls: Int = 0
+        var createPanelViewCalls: Int = 0
+        var createPanelMenuCalls: Int = 0
+        var preparePanelCalls: Int = 0
+        var menuOpenedCalls: Int = 0
+        var menuItemSelectedCalls: Int = 0
+        var windowAttributesChangedCalls: Int = 0
+        var contentChangedCalls: Int = 0
+        var windowFocusChangedCalls: Int = 0
+        var attachedToWindowCalls: Int = 0
+        var detachedFromWindowCalls: Int = 0
+        var panelClosedCalls: Int = 0
+        var searchRequestedNoArgsCalls: Int = 0
+        var searchRequestedWithEventCalls: Int = 0
+        var startingActionModeCalls: Int = 0
+        var startingActionModeWithTypeCalls: Int = 0
+        var actionModeStartedCalls: Int = 0
+        var actionModeFinishedCalls: Int = 0
+        var provideKeyboardShortcutsCalls: Int = 0
+        var pointerCaptureChangedCalls: Int = 0
+
+        var lastPanelFeatureId: Int = -1
+        var lastClosedPanelFeatureId: Int = -1
+        var lastMenu: Menu? = null
+        var lastMenuItem: MenuItem? = null
+        var lastWindowFocus: Boolean? = null
+        var lastActionModeCallback: ActionMode.Callback? = null
+        var lastActionModeType: Int = -1
+        var lastKeyboardShortcutList: MutableList<KeyboardShortcutGroup>? = null
+        var lastKeyboardShortcutMenu: Menu? = null
+        var lastKeyboardShortcutDeviceId: Int = -1
+        var throwOnContentChanged: RuntimeException? = null
+
+        override fun dispatchKeyEvent(event: KeyEvent?): Boolean {
+            dispatchKeyEventCalls += 1
+            lastNullKeyEventForwarded = event
+            return delegate?.dispatchKeyEvent(event) ?: dispatchKeyEventResult
+        }
+
+        override fun dispatchKeyShortcutEvent(event: KeyEvent?): Boolean {
+            dispatchKeyShortcutCalls += 1
+            return delegate?.dispatchKeyShortcutEvent(event) ?: dispatchKeyShortcutResult
+        }
+
+        override fun dispatchTouchEvent(event: MotionEvent?): Boolean {
+            dispatchTouchCalls += 1
+            return delegate?.dispatchTouchEvent(event) ?: dispatchTouchResult
+        }
+
+        override fun dispatchTrackballEvent(event: MotionEvent?): Boolean {
+            dispatchTrackballCalls += 1
+            return delegate?.dispatchTrackballEvent(event) ?: dispatchTrackballResult
+        }
+
+        override fun dispatchGenericMotionEvent(event: MotionEvent?): Boolean {
+            dispatchGenericMotionCalls += 1
+            return delegate?.dispatchGenericMotionEvent(event) ?: dispatchGenericMotionResult
+        }
+
+        override fun dispatchPopulateAccessibilityEvent(event: AccessibilityEvent?): Boolean {
+            dispatchPopulateAccessibilityCalls += 1
+            return delegate?.dispatchPopulateAccessibilityEvent(event) ?: dispatchPopulateAccessibilityResult
+        }
+
+        override fun onCreatePanelView(featureId: Int): View? {
+            createPanelViewCalls += 1
+            lastPanelFeatureId = featureId
+            return delegate?.onCreatePanelView(featureId)
+        }
+
+        override fun onCreatePanelMenu(featureId: Int, menu: Menu): Boolean {
+            createPanelMenuCalls += 1
+            lastMenu = menu
+            return delegate?.onCreatePanelMenu(featureId, menu) ?: onCreatePanelMenuResult
+        }
+
+        override fun onPreparePanel(featureId: Int, view: View?, menu: Menu): Boolean {
+            preparePanelCalls += 1
+            lastMenu = menu
+            return delegate?.onPreparePanel(featureId, view, menu) ?: onPreparePanelResult
+        }
+
+        override fun onMenuOpened(featureId: Int, menu: Menu): Boolean {
+            menuOpenedCalls += 1
+            lastMenu = menu
+            return delegate?.onMenuOpened(featureId, menu) ?: onMenuOpenedResult
+        }
+
+        override fun onMenuItemSelected(featureId: Int, item: MenuItem): Boolean {
+            menuItemSelectedCalls += 1
+            lastMenuItem = item
+            return delegate?.onMenuItemSelected(featureId, item) ?: onMenuItemSelectedResult
+        }
+
+        override fun onWindowAttributesChanged(attrs: WindowManager.LayoutParams?) {
+            windowAttributesChangedCalls += 1
+            delegate?.onWindowAttributesChanged(attrs)
+        }
+
+        override fun onContentChanged() {
+            contentChangedCalls += 1
+            throwOnContentChanged?.let { throw it }
+            delegate?.onContentChanged()
+        }
+
+        override fun onWindowFocusChanged(hasFocus: Boolean) {
+            windowFocusChangedCalls += 1
+            lastWindowFocus = hasFocus
+            delegate?.onWindowFocusChanged(hasFocus)
+        }
+
+        override fun onAttachedToWindow() {
+            attachedToWindowCalls += 1
+            delegate?.onAttachedToWindow()
+        }
+
+        override fun onDetachedFromWindow() {
+            detachedFromWindowCalls += 1
+            delegate?.onDetachedFromWindow()
+        }
+
+        override fun onPanelClosed(featureId: Int, menu: Menu) {
+            panelClosedCalls += 1
+            lastClosedPanelFeatureId = featureId
+            lastMenu = menu
+            delegate?.onPanelClosed(featureId, menu)
+        }
+
+        override fun onSearchRequested(): Boolean {
+            searchRequestedNoArgsCalls += 1
+            return delegate?.onSearchRequested() ?: onSearchRequestedNoArgsResult
+        }
+
+        override fun onSearchRequested(searchEvent: SearchEvent?): Boolean {
+            searchRequestedWithEventCalls += 1
+            return delegate?.onSearchRequested(searchEvent) ?: onSearchRequestedWithEventResult
+        }
+
+        override fun onWindowStartingActionMode(callback: ActionMode.Callback?): ActionMode? {
+            startingActionModeCalls += 1
+            lastActionModeCallback = callback
+            return delegate?.onWindowStartingActionMode(callback)
+        }
+
+        override fun onWindowStartingActionMode(callback: ActionMode.Callback?, type: Int): ActionMode? {
+            startingActionModeWithTypeCalls += 1
+            lastActionModeCallback = callback
+            lastActionModeType = type
+            return delegate?.onWindowStartingActionMode(callback, type)
+        }
+
+        override fun onActionModeStarted(mode: ActionMode?) {
+            actionModeStartedCalls += 1
+            delegate?.onActionModeStarted(mode)
+        }
+
+        override fun onActionModeFinished(mode: ActionMode?) {
+            actionModeFinishedCalls += 1
+            delegate?.onActionModeFinished(mode)
+        }
+
+        override fun onProvideKeyboardShortcuts(
+            data: MutableList<KeyboardShortcutGroup>?,
+            menu: Menu?,
+            deviceId: Int,
+        ) {
+            provideKeyboardShortcutsCalls += 1
+            lastKeyboardShortcutList = data
+            lastKeyboardShortcutMenu = menu
+            lastKeyboardShortcutDeviceId = deviceId
+            delegate?.onProvideKeyboardShortcuts(data, menu, deviceId)
+        }
+
+        override fun onPointerCaptureChanged(hasCapture: Boolean) {
+            pointerCaptureChangedCalls += 1
+            delegate?.onPointerCaptureChanged(hasCapture)
+        }
     }
 
     private fun extractCallbackLambdaBlock(source: String, parameterName: String): String {
