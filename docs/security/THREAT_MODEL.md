@@ -123,11 +123,11 @@ Source `9e59744dd2a0e16db32c7fc8ee47063094304653` / `ccb53146329146a76e29d4b2976
 |---|---|---|---|
 | TM-H01 | A changed or crafted history file with a recomputed SHA-256 is accepted | Every field and every rule between fields is checked again; one violation rejects the whole file | Someone who can write private app storage can still store a well-formed false record |
 | TM-H02 | A saved value or answer gains live authority | Saved premises get their own unverified origin; a replay calculates afresh and never becomes Ans; the live bank refuses the origin | An explicit store from a replay result is allowed and marked unchecked. The mark is not carried beyond that value |
-| TM-H03 | Declared lengths or counts exhaust memory | Caps and remaining bytes are checked before allocation; the larger read limit applies only to a schema-2 header | A valid file can reach 7,210,748 bytes and is read whole on the storage worker |
+| TM-H03 | Declared lengths or counts exhaust memory | Caps and remaining minimum-frame bytes are checked before allocation. Only a schema-2 prefix earns the larger read limit | Schema 2 is read whole on the storage worker under a conservative 7,210,748-byte framing ceiling |
 | TM-H04 | An upgrade loses records or reports false success | Confirmed action, read-back check, atomic replacement, visible failure, no automatic retry | Behavior on power loss depends on the platform and is `NOT RUN` |
-| TM-H05 | A late completion restores cleared history | Permit at dispatch, check at completion, and a second check after publication | Android lifecycle timing is `NOT RUN` |
+| TM-H05 | A late completion or refresh restores cleared history | Original logical-intent permit, post-publication authority check, and UUID-bound update of an existing record | Android lifecycle timing is `NOT RUN` |
 | TM-H06 | Look-alike numerals or format characters change what is calculated | Closed digit range, verifier with its own digit table, all other characters refused | Similar-looking digits inside the accepted range are ordinary input |
-| TM-H07 | Bidirectional layout shows a different calculation from the one evaluated | Expressions with Arabic-Indic digits are drawn left to right; the override never enters stored, copied or evaluated text | Drawing on a real device is `NOT RUN` |
+| TM-H07 | Bidirectional layout shows a different calculation from the one evaluated | Expressions with Arabic-Indic digits are drawn left to right. Raw text supplies evaluation, storage, clipboard, and accessibility text and selection | Drawing and accessibility on a real device are `NOT RUN` |
 | TM-H08 | Saving named values keeps more personal data than expected | Opt-in or confirmed upgrade under a disclosure; only the named values are stored; clear and delete stay available; backups stay excluded | The file is not encrypted |
 
 ---

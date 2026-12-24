@@ -498,6 +498,7 @@ Two profiles accept the Arabic-Indic digits U+0660–U+0669 beside ASCII `0`–`
 - Tokens keep the raw spelling. Offsets, line, column and `sourceId` count raw UTF-16 units. Each digit is one unit, so the raw and converted offsets are the same.
 - `LITERAL` and `BOUND` refuse these digits exactly as before. A stored or published tuple keeps its meaning.
 - The independent verifier has its own digit table and takes the digit policy from the request, not from the tree or a token. It reads each digit from the raw source. A wrong value from the parser therefore fails verification.
+- R1 requires the independent checker to verify raw start and end offsets, source identity, line, column, and grouping spans for both localized profiles. Name permission remains separate. The legacy literal metadata policy is unchanged.
 - Budgets, arithmetic, cancellation and the trace rules are unchanged. The localized bound profile follows the bound trace and scope rules.
 
 `BindingOriginKind` gains `HISTORICAL_UNTRUSTED`, for a premise read from saved history. The contract accepts it only with a bound version tuple, `NOT_CHECKED` and scope `NONE`. When a calculation uses such a premise, the result carries a limitation saying that the origin is unverified. The check still covers the arithmetic relative to the captured premises, and nothing more.

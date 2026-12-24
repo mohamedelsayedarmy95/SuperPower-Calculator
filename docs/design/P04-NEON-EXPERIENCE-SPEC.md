@@ -437,3 +437,9 @@ See [canonical continuity](../continuity/CALCULATOR_CONTINUE_CHAT.md) for the ne
 - **Saved history:** the enable control has its disclosure directly above it. An older file offers an upgrade with a disclosure and a confirmation.
 
 The Arabic wording still needs a fluent reviewer. Device rendering, keyboards, large text, focus order and TalkBack are `NOT RUN`.
+
+### R1 drawing, accessibility, and saved eligibility
+
+The editor keeps Compose's ordinary input and clipboard integration. When a drawing override is needed, the editor node exposes raw editable text and raw selection bounds. Accessibility selection uses those raw UTF-16 boundaries through the same editor event path. History previews expose the raw preview on the same node as the drawn text. The override keeps CRLF together and both sides of a synthetic mark map to the same raw boundary. Transformed nodes withhold the drawing-relative layout result from raw accessibility consumers. Validate actual traversal, line and page behavior, character geometry, focus, and IME on a device.
+
+Recall restores the draft, options, and authorized captured premises. Calculate evaluates the draft. Edit opens a new draft using live values and preserves the original observation. A separate authorized refresh can update an existing observation. Saved eligibility reflects the same gate that grants new creation permits, including during an ordinary save or a control operation. It describes eligibility at dispatch. IO can still fail and reports that failure explicitly. [R1 report](../reports/CAL-P04-SOVEREIGN-INTEGRATED-CLOSURE-01-R1-REPORT.md)
