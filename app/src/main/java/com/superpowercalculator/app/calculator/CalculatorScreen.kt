@@ -69,6 +69,7 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -76,7 +77,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -97,7 +100,7 @@ import com.superpowercalculator.designsystem.InstrumentTextAction
 import com.superpowercalculator.designsystem.InstrumentTheme
 import com.superpowercalculator.math.contracts.BindingSlot
 import com.superpowercalculator.math.contracts.ExactRepresentation
-import com.superpowercalculator.math.contracts.ContractVersions
+import com.superpowercalculator.math.contracts.ExactRequestProfile
 import com.superpowercalculator.math.contracts.VerificationScope
 
 private enum class WorkspaceLayoutClass {
@@ -150,11 +153,11 @@ internal fun CalculatorRoute(
     onCalculateWithOptionalCheck: () -> Unit,
     onRetry: () -> Unit,
     onCopyResult: (RequestIdentity) -> Unit,
-    onRecallHistory: (Long) -> Boolean,
+    onRecallHistory: (Long, HistoryReuse) -> Boolean,
     onClearHistory: () -> Unit,
     historyPersistence: HistoryPersistenceUi,
     onHistoryPersistenceAction: (HistoryPersistenceAction, HistoryPersistenceUi) -> Unit,
-    onRecallSavedHistory: (java.util.UUID, HistoryPersistenceUi) -> Boolean,
+    onRecallSavedHistory: (java.util.UUID, HistoryPersistenceUi, HistoryReuse) -> Boolean,
     onOpenOverlay: (ContextualView) -> Unit,
     onCloseOverlay: () -> Unit,
     modifier: Modifier = Modifier,
@@ -211,7 +214,7 @@ internal fun CalculatorRoute(
             when (state.activeOverlay) {
                 ContextualView.NONE -> CalculatorWorkspace(
                     state = state,
-                    historySavingFailed = historyPersistence.operationFailed,
+                    storage = historyPersistence,
                     editorFocusRequester = editorFocusRequester,
                     rulesOpenerFocusRequester = rulesOpenerFocusRequester,
                     historyOpenerFocusRequester = historyOpenerFocusRequester,
@@ -246,16 +249,16 @@ internal fun CalculatorRoute(
                 ContextualView.HISTORY -> SessionHistoryView(
                     entries = state.historyEntries,
                     hasPendingCalculation = state.isRunning,
-                    onRecall = { id ->
-                        if (onRecallHistory(id)) {
+                    onRecall = { id, reuse ->
+                        if (onRecallHistory(id, reuse)) {
                             lastOpener = OverlayOpener.EDITOR
                         }
                     },
                     onClear = onClearHistory,
                     storage = historyPersistence,
                     onStorageAction = onHistoryPersistenceAction,
-                    onRecallSaved = { id, expected ->
-                        if (onRecallSavedHistory(id, expected)) lastOpener = OverlayOpener.EDITOR
+                    onRecallSaved = { id, expected, reuse ->
+                        if (onRecallSavedHistory(id, expected, reuse)) lastOpener = OverlayOpener.EDITOR
                     },
                     onBack = onCloseOverlay,
                 )
@@ -265,6 +268,7 @@ internal fun CalculatorRoute(
                     if (exact != null) {
                         CheckDetailsView(
                             summary = exact.display.checkSummary,
+                            restsOnSavedPremise = exact.restsOnSavedPremise,
                             capturedValues = state.capturedValues,
                             canRequireCheck = state.recoveryAvailable,
                             onRequireCheck = {
@@ -306,6 +310,7 @@ internal fun CalculatorRoute(
 
                 ContextualView.VARIABLES -> VariablesView(
                     state = state,
+                    storage = historyPersistence,
                     actions = liveValueActions,
                     onRecall = { slot ->
                         // An accepted recall edits the expression and closes this view.
@@ -379,7 +384,7 @@ private fun memoryNoticeText(notice: MemoryNotice): String {
 @Composable
 private fun CalculatorWorkspace(
     state: CalculationUiState,
-    historySavingFailed: Boolean,
+    storage: HistoryPersistenceUi,
     editorFocusRequester: FocusRequester,
     rulesOpenerFocusRequester: FocusRequester,
     historyOpenerFocusRequester: FocusRequester,
@@ -451,7 +456,7 @@ private fun CalculatorWorkspace(
                     onOpenRules = { onOpenOverlay(ContextualView.INPUT_RULES, OverlayOpener.INPUT_RULES) },
                 )
                 InstrumentTextAction(
-                    label = stringResource(if (historySavingFailed) R.string.calc_history_issue else R.string.calc_history_title),
+                    label = stringResource(if (storage.operationFailed) R.string.calc_history_issue else R.string.calc_history_title),
                     onClick = { onOpenOverlay(ContextualView.HISTORY, OverlayOpener.HISTORY) },
                     modifier = Modifier.focusRequester(historyOpenerFocusRequester),
                 )
@@ -517,6 +522,7 @@ private fun CalculatorWorkspace(
                         ) {
                             KeypadAndActionPane(
                                 state = state,
+                                storage = storage,
                                 compactShort = isShortLandscape,
                                 variablesOpenerFocusRequester = variablesOpenerFocusRequester,
                                 onKeypadPress = onKeypadPress,
@@ -552,6 +558,7 @@ private fun CalculatorWorkspace(
 
                     KeypadAndActionPane(
                         state = state,
+                        storage = storage,
                         compactShort = usableHeight < 640.dp,
                         variablesOpenerFocusRequester = variablesOpenerFocusRequester,
                         onKeypadPress = onKeypadPress,
@@ -783,6 +790,21 @@ private fun MemoryNoticeCard(notice: MemoryNotice) {
     )
 }
 
+/** Changes only how the expression is drawn. Editing and selection keep the raw offsets. */
+private object LeftToRightTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val expression = LeftToRightExpression(text.text)
+        if (expression.text == text.text) return TransformedText(text, OffsetMapping.Identity)
+        return TransformedText(
+            AnnotatedString(expression.text),
+            object : OffsetMapping {
+                override fun originalToTransformed(offset: Int): Int = expression.toDrawn(offset)
+                override fun transformedToOriginal(offset: Int): Int = expression.toRaw(offset)
+            },
+        )
+    }
+}
+
 @Composable
 private fun ExpressionEditorSection(
     state: CalculationUiState,
@@ -807,6 +829,7 @@ private fun ExpressionEditorSection(
 
     var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
     var spokenReadoutText by remember { mutableStateOf<String?>(null) }
+    val drawnExpression = remember(draft.text) { LeftToRightExpression(draft.text) }
     val diagnosticSpan = state.activeDiagnosticSpan
     val errorSummary = (state.outcome as? CalculationOutcome.Failure)?.let {
         stringResource(CalculatorUiText.messageRes(it.failure.messageKey))
@@ -973,9 +996,11 @@ private fun ExpressionEditorSection(
                             if (span.start !in 0..draft.text.length || span.end !in span.start..draft.text.length) {
                                 return@drawBehind
                             }
+                            val spanStart = drawnExpression.toDrawn(span.start)
+                            val spanEnd = drawnExpression.toDrawn(span.end)
                             val strokePx = 2.5.dp.toPx()
                             if (span.isEmpty) {
-                                val cursorRect = layout.getCursorRect(span.start)
+                                val cursorRect = layout.getCursorRect(spanStart)
                                 drawLine(
                                     color = colors.errorInk,
                                     start = Offset(cursorRect.left, cursorRect.bottom + 2.dp.toPx()),
@@ -989,11 +1014,11 @@ private fun ExpressionEditorSection(
                                     strokeWidth = strokePx,
                                 )
                             } else {
-                                val startLine = layout.getLineForOffset(span.start)
-                                val endLine = layout.getLineForOffset((span.end - 1).coerceAtLeast(span.start))
+                                val startLine = layout.getLineForOffset(spanStart)
+                                val endLine = layout.getLineForOffset((spanEnd - 1).coerceAtLeast(spanStart))
                                 for (line in startLine..endLine) {
-                                    val segStart = if (line == startLine) span.start else layout.getLineStart(line)
-                                    val segEnd = if (line == endLine) span.end else layout.getLineEnd(line, visibleEnd = true)
+                                    val segStart = if (line == startLine) spanStart else layout.getLineStart(line)
+                                    val segEnd = if (line == endLine) spanEnd else layout.getLineEnd(line, visibleEnd = true)
                                     val left = layout.getHorizontalPosition(segStart, usePrimaryDirection = true)
                                     val right = layout.getHorizontalPosition(segEnd, usePrimaryDirection = true)
                                         .coerceAtLeast(left + 8.dp.toPx())
@@ -1023,9 +1048,10 @@ private fun ExpressionEditorSection(
                         },
                     textStyle = typography.expression.copy(color = colors.ink),
                     cursorBrush = SolidColor(colors.focus),
-                    visualTransformation = VisualTransformation.None,
+                    visualTransformation = LeftToRightTransformation,
                     keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Ascii,
+                        // An ASCII-only keyboard would keep Arabic-Indic digits out of reach.
+                        keyboardType = KeyboardType.Text,
                         autoCorrectEnabled = false,
                         imeAction = ImeAction.Done,
                     ),
@@ -1058,7 +1084,7 @@ private fun ExpressionEditorSection(
 
         if (isRtlShell && draft.isEmpty) {
             Text(
-                text = stringResource(R.string.calc_ascii_digit_guidance),
+                text = stringResource(R.string.calc_digit_guidance),
                 style = typography.helper,
                 color = colors.secondary,
             )
@@ -1172,10 +1198,12 @@ private fun ExactResultSection(
 
                 // Check disclosure row: separate exactness from verification evidence.
                 val checkLabel = when {
+                    checkSummary.isChecked && accepted.restsOnSavedPremise ->
+                        stringResource(R.string.calc_saved_premises_checked_details)
                     checkSummary.scope == VerificationScope.FULL_EXPRESSION_WITH_BINDINGS ->
                         stringResource(R.string.calc_bound_checked_details)
                     checkSummary.isChecked -> stringResource(R.string.calc_checked_with_details)
-                    checkSummary.versions == ContractVersions.BOUND ->
+                    checkSummary.versions.acceptsBindings ->
                         stringResource(R.string.calc_bound_unchecked_details)
                     else -> stringResource(R.string.calc_not_checked_with_details)
                 }
@@ -1504,6 +1532,7 @@ private fun RecoveryActionButton(
 @Composable
 private fun KeypadAndActionPane(
     state: CalculationUiState,
+    storage: HistoryPersistenceUi,
     compactShort: Boolean,
     variablesOpenerFocusRequester: FocusRequester,
     onKeypadPress: (KeypadKey) -> Unit,
@@ -1577,9 +1606,11 @@ private fun KeypadAndActionPane(
                 style = InstrumentTheme.typography.helper,
                 color = InstrumentTheme.colors.secondary,
             )
-            if (state.boundDraft) {
-                Text(stringResource(R.string.calc_bound_session_only),
+            CalculatorUiText.draftSavingRes(requestProfileFor(state.draft.text), storage)?.let { saving ->
+                Text(stringResource(saving),
                     style = InstrumentTheme.typography.diagnosticProse, color = InstrumentTheme.colors.secondary)
+            }
+            if (state.boundDraft) {
                 // Until a result establishes which names it used, only Ans is previewed here.
                 val disclosed = state.capturedValues.ifEmpty {
                     listOfNotNull(state.capturedAns?.let { CapturedValue(it.binding, it.displayText) })
@@ -1857,11 +1888,11 @@ private fun ContextualScreenScaffold(
 private fun SessionHistoryView(
     entries: List<CalculationHistoryEntry>,
     hasPendingCalculation: Boolean,
-    onRecall: (Long) -> Unit,
+    onRecall: (Long, HistoryReuse) -> Unit,
     onClear: () -> Unit,
     storage: HistoryPersistenceUi,
     onStorageAction: (HistoryPersistenceAction, HistoryPersistenceUi) -> Unit,
-    onRecallSaved: (java.util.UUID, HistoryPersistenceUi) -> Unit,
+    onRecallSaved: (java.util.UUID, HistoryPersistenceUi, HistoryReuse) -> Unit,
     onBack: () -> Unit,
 ) {
     val colors = InstrumentTheme.colors
@@ -1902,17 +1933,8 @@ private fun SessionHistoryView(
                     }
                 }
                 items(storage.entries, key = { "saved-${it.id}" }) { entry ->
-                    InstrumentSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.calc_saved_record), style = typography.sectionLabel, color = colors.secondary)
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            Text(entry.expression, style = typography.longResultReader, color = colors.ink)
-                            Text(entry.value, style = typography.longResultReader, color = colors.ink)
-                        }
-                        InstrumentTextAction(
-                            label = stringResource(R.string.calc_history_recall),
-                            enabled = storage.canRecall,
-                            onClick = { onRecallSaved(entry.id, storage) },
-                        )
+                    SavedRecordCard(entry, enabled = storage.canRecall) { reuse ->
+                        onRecallSaved(entry.id, storage, reuse)
                     }
                 }
             } else {
@@ -1953,7 +1975,7 @@ private fun SessionHistoryView(
                             )
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 Text(
-                                    text = historyPreview(entry.rawExpression),
+                                    text = LeftToRightExpression(historyPreview(entry.rawExpression)).text,
                                     style = typography.longResultReader,
                                     color = colors.ink,
                                 )
@@ -1973,14 +1995,63 @@ private fun SessionHistoryView(
                             for (value in entry.capturedValues) {
                                 CapturedValueDisclosure(value, previewOnly = true)
                             }
+                            if (entry.capturedValues.isNotEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.calc_history_reuse_values),
+                                    style = typography.diagnosticProse,
+                                    color = colors.secondary,
+                                )
+                            }
                             InstrumentTextAction(
                                 label = stringResource(R.string.calc_history_replay),
-                                onClick = { onRecall(entry.id) },
+                                onClick = { onRecall(entry.id, HistoryReuse.REPLAY) },
+                            )
+                            InstrumentTextAction(
+                                label = stringResource(R.string.calc_history_edit),
+                                onClick = { onRecall(entry.id, HistoryReuse.EDIT) },
                             )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SavedRecordCard(entry: SavedHistoryPreview, enabled: Boolean, onReuse: (HistoryReuse) -> Unit) {
+    val colors = InstrumentTheme.colors
+    val typography = InstrumentTheme.typography
+    InstrumentSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space8),
+        ) {
+            Text(stringResource(R.string.calc_saved_record), style = typography.sectionLabel, color = colors.secondary)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(
+                    LeftToRightExpression(entry.expression).text,
+                    style = typography.longResultReader, color = colors.ink,
+                )
+                Text(entry.value, style = typography.longResultReader, color = colors.ink)
+            }
+            for (premise in entry.premises) SavedPremiseDisclosure(premise)
+            if (entry.premises.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.calc_saved_reuse_values),
+                    style = typography.diagnosticProse, color = colors.secondary,
+                )
+            }
+            InstrumentTextAction(
+                label = stringResource(R.string.calc_history_recall),
+                enabled = enabled,
+                onClick = { onReuse(HistoryReuse.REPLAY) },
+            )
+            InstrumentTextAction(
+                label = stringResource(R.string.calc_saved_edit),
+                enabled = enabled,
+                onClick = { onReuse(HistoryReuse.EDIT) },
+            )
         }
     }
 }
@@ -1997,13 +2068,17 @@ private fun HistoryStorageControls(
         Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space8)) {
             Text(stringResource(R.string.calc_saved_title), style = typography.sectionLabel, color = colors.ink)
             Text(stringResource(R.string.calc_saved_scope), style = typography.diagnosticProse, color = colors.secondary)
-            Text(stringResource(R.string.calc_bound_session_only), style = typography.diagnosticProse, color = colors.secondary)
+            Text(
+                stringResource(CalculatorUiText.namedValueSavingRes(storage)),
+                style = typography.diagnosticProse, color = colors.secondary,
+            )
             val status = when (storage.work) {
                 HistoryPersistenceWork.LOAD -> R.string.calc_saved_loading
                 HistoryPersistenceWork.ENABLE -> R.string.calc_saved_enabling
                 HistoryPersistenceWork.SAVE -> R.string.calc_saved_saving
                 HistoryPersistenceWork.CLEAR -> R.string.calc_saved_clearing
                 HistoryPersistenceWork.DISABLE -> R.string.calc_saved_deleting
+                HistoryPersistenceWork.UPGRADE -> R.string.calc_saved_upgrading
                 null -> when {
                     storage.operationFailed -> R.string.calc_saved_failed
                     storage.mode == HistoryPersistenceMode.ENABLED -> R.string.calc_saved_enabled
@@ -2030,10 +2105,26 @@ private fun HistoryStorageControls(
                 label = stringResource(R.string.calc_saved_reload),
                 onClick = { onAction(HistoryPersistenceAction.RELOAD, storage) },
             )
-            if (storage.canEnable) InstrumentTextAction(
-                label = stringResource(R.string.calc_saved_enable),
-                onClick = { onAction(HistoryPersistenceAction.ENABLE, storage) },
-            )
+            if (storage.canEnable) {
+                Text(
+                    stringResource(R.string.calc_saved_enable_scope),
+                    style = typography.diagnosticProse, color = colors.ink,
+                )
+                InstrumentTextAction(
+                    label = stringResource(R.string.calc_saved_enable),
+                    onClick = { onAction(HistoryPersistenceAction.ENABLE, storage) },
+                )
+            }
+            if (storage.canUpgrade) {
+                Text(
+                    stringResource(R.string.calc_saved_upgrade_scope),
+                    style = typography.diagnosticProse, color = colors.ink,
+                )
+                InstrumentTextAction(
+                    label = stringResource(R.string.calc_saved_upgrade),
+                    onClick = { confirmation = HistoryPersistenceAction.UPGRADE },
+                )
+            }
             if (storage.canClear && storage.entries.isNotEmpty()) InstrumentTextAction(
                 label = stringResource(R.string.calc_saved_clear),
                 onClick = { confirmation = HistoryPersistenceAction.CLEAR },
@@ -2043,11 +2134,15 @@ private fun HistoryStorageControls(
                 onClick = { confirmation = HistoryPersistenceAction.DISABLE },
             )
             confirmation?.let { action ->
-                Text(
-                    stringResource(if (action == HistoryPersistenceAction.CLEAR) R.string.calc_saved_confirm_clear else R.string.calc_saved_confirm_delete),
-                    style = typography.diagnosticProse, color = colors.ink,
-                )
-                InstrumentTextAction(label = stringResource(R.string.calc_saved_confirm), onClick = {
+                val upgrade = action == HistoryPersistenceAction.UPGRADE
+                val question = when {
+                    upgrade -> R.string.calc_saved_confirm_upgrade
+                    action == HistoryPersistenceAction.CLEAR -> R.string.calc_saved_confirm_clear
+                    else -> R.string.calc_saved_confirm_delete
+                }
+                val answer = if (upgrade) R.string.calc_saved_confirm_upgrade_action else R.string.calc_saved_confirm
+                Text(stringResource(question), style = typography.diagnosticProse, color = colors.ink)
+                InstrumentTextAction(label = stringResource(answer), onClick = {
                     confirmation = null
                     onAction(action, storage)
                 })
@@ -2092,13 +2187,11 @@ private fun InputRulesView(onBack: () -> Unit) {
                 body = stringResource(R.string.rules_keyboard_body),
             )
             Text(
-                text = CalculatorUiText.isolateLtrForDisplay(
-                    "${ExactEngineAdapter.SUPPORTED_VERSIONS.grammar} · " +
-                        "${ExactEngineAdapter.SUPPORTED_VERSIONS.engine} · " +
-                        ExactEngineAdapter.SUPPORTED_VERSIONS.contract + "\n" +
-                        ContractVersions.BOUND.grammar + " · " + ContractVersions.BOUND.engine + " · " +
-                        ContractVersions.BOUND.contract,
-                ),
+                text = ExactRequestProfile.entries.joinToString("\n") { profile ->
+                    CalculatorUiText.isolateLtrForDisplay(
+                        "${profile.versions.grammar} · ${profile.versions.engine} · ${profile.versions.contract}",
+                    )
+                },
                 style = typography.helper,
                 color = colors.secondary,
             )
@@ -2147,7 +2240,7 @@ private fun CapturedValueDisclosure(
                 color = InstrumentTheme.colors.ink)
         }
         Text(
-            stringResource(if (capture.originChecked) R.string.calc_ans_origin_checked else R.string.calc_ans_origin_unchecked),
+            stringResource(CalculatorUiText.valueOriginRes(capture)),
             style = InstrumentTheme.typography.diagnosticProse,
             color = InstrumentTheme.colors.secondary,
         )
@@ -2159,6 +2252,24 @@ private fun CapturedValueDisclosure(
     }
 }
 
+/** A value listed with a saved record. It is a preview and never an operand. */
+@Composable
+private fun SavedPremiseDisclosure(premise: SavedPremisePreview) {
+    val name = CalculatorUiText.isolateLtrForDisplay(premise.slot.spelling)
+    Text(
+        stringResource(R.string.calc_saved_value_preview, name),
+        style = InstrumentTheme.typography.sectionLabel,
+        color = InstrumentTheme.colors.secondary,
+    )
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Text(
+            premise.value,
+            style = InstrumentTheme.typography.longResultReader,
+            color = InstrumentTheme.colors.ink,
+        )
+    }
+}
+
 private val VARIABLE_SLOTS: List<BindingSlot> =
     BindingSlot.entries.filter { it != BindingSlot.ANS && it != BindingSlot.MEM }
 
@@ -2166,6 +2277,7 @@ private val VARIABLE_SLOTS: List<BindingSlot> =
 @Composable
 private fun VariablesView(
     state: CalculationUiState,
+    storage: HistoryPersistenceUi,
     actions: LiveValueActions,
     onRecall: (BindingSlot) -> Unit,
     onBack: () -> Unit,
@@ -2187,7 +2299,7 @@ private fun VariablesView(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space4)) {
                     Text(
-                        stringResource(R.string.calc_bound_session_only),
+                        stringResource(CalculatorUiText.namedValueSavingRes(storage)),
                         style = typography.diagnosticProse,
                         color = colors.secondary,
                     )
@@ -2276,6 +2388,7 @@ private fun VariableCard(
 @Composable
 private fun CheckDetailsView(
     summary: CheckSummary,
+    restsOnSavedPremise: Boolean,
     capturedValues: List<CapturedValue>,
     canRequireCheck: Boolean,
     onRequireCheck: () -> Unit,
@@ -2294,17 +2407,21 @@ private fun CheckDetailsView(
             InstrumentStatusCard(
                 tone = if (summary.isChecked) InstrumentStatusTone.Positive else InstrumentStatusTone.Warning,
                 title = when {
+                    summary.isChecked && restsOnSavedPremise ->
+                        stringResource(R.string.calc_saved_premises_checked_details)
                     summary.scope == VerificationScope.FULL_EXPRESSION_WITH_BINDINGS ->
                         stringResource(R.string.calc_bound_checked_details)
                     summary.isChecked -> stringResource(R.string.check_details_status_checked)
-                    summary.versions == ContractVersions.BOUND ->
+                    summary.versions.acceptsBindings ->
                         stringResource(R.string.calc_bound_unchecked_details)
                     else -> stringResource(R.string.check_details_status_unchecked)
                 },
                 body = when {
+                    summary.isChecked && restsOnSavedPremise ->
+                        stringResource(R.string.check_details_saved_premise_limitation)
                     summary.scope == VerificationScope.FULL_EXPRESSION_WITH_BINDINGS ->
                         stringResource(R.string.check_details_bound_limitation)
-                    summary.versions == ContractVersions.BOUND ->
+                    summary.versions.acceptsBindings ->
                         stringResource(R.string.check_details_bound_unchecked_limitation)
                     summary.isChecked -> stringResource(R.string.check_details_limitation_checked)
                     else -> stringResource(R.string.check_details_limitation_unchecked)
@@ -2342,7 +2459,7 @@ private fun CheckDetailsView(
                     stringResource(R.string.check_details_method_none)
                 },
             )
-            if (summary.versions == ContractVersions.BOUND) {
+            if (summary.versions.acceptsBindings) {
                 for (value in capturedValues) CapturedValueDisclosure(value)
             }
             DetailRowCard(

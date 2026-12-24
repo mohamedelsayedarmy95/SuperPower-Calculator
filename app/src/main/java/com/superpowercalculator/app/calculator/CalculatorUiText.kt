@@ -2,6 +2,8 @@ package com.superpowercalculator.app.calculator
 
 import androidx.annotation.StringRes
 import com.superpowercalculator.app.R
+import com.superpowercalculator.math.contracts.BindingOriginKind
+import com.superpowercalculator.math.contracts.ExactRequestProfile
 import com.superpowercalculator.math.contracts.LimitKind
 import com.superpowercalculator.math.contracts.Measurement
 import com.superpowercalculator.math.contracts.Stage
@@ -134,6 +136,26 @@ object CalculatorUiText {
         KeypadKey.ANS -> R.string.calc_insert_ans
         KeypadKey.MEM -> R.string.calc_memory_recall
         else -> null
+    }
+
+    /** What the editor must say about saving the current draft, or null when nothing differs. */
+    @StringRes
+    internal fun draftSavingRes(profile: ExactRequestProfile, storage: HistoryPersistenceUi): Int? = when {
+        profile.acceptsBindings -> namedValueSavingRes(storage)
+        profile == ExactRequestProfile.LITERAL_LOCALIZED && storage.schema == HistorySchema.LITERAL ->
+            R.string.calc_localized_not_saved
+        else -> null
+    }
+
+    @StringRes
+    internal fun namedValueSavingRes(storage: HistoryPersistenceUi): Int =
+        if (storage.savesExactValues) R.string.calc_bound_saved else R.string.calc_bound_session_only
+
+    @StringRes
+    fun valueOriginRes(value: CapturedValue): Int = when {
+        value.binding.origin.kind == BindingOriginKind.HISTORICAL_UNTRUSTED -> R.string.calc_origin_saved_history
+        value.originChecked -> R.string.calc_ans_origin_checked
+        else -> R.string.calc_ans_origin_unchecked
     }
 
     /**

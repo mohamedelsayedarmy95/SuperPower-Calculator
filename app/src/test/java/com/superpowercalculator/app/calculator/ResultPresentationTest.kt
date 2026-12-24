@@ -166,6 +166,19 @@ class ResultPresentationTest {
         }.map { it.raw })
     }
 
+    /** Rejects speaking Arabic-Indic digits one by one, or reading Ans out of a longer name. */
+    @Test
+    fun speechKeepsArabicIndicNumbersWholeAndUnrewritten() {
+        val raw = "\u0661\u0662.5+Ans\u0662+Ans"
+        val tokens = ResultPresentation.tokenizeExpressionForSpeech(raw)
+        assertEquals(raw, tokens.joinToString("") { it.raw })
+        assertEquals(
+            listOf("\u0661\u0662", "5", "\u0662"),
+            tokens.filter { it.kind == ExpressionSpeechTokenKind.NUMBER }.map { it.raw },
+        )
+        assertEquals(1, tokens.count { it.kind == ExpressionSpeechTokenKind.ANS })
+    }
+
     @Test
     fun longValueSpeechSegmentationPreservesAllCharactersAndPositions() {
         val text = "-9876543210/123456789"

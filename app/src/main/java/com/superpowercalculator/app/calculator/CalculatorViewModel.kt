@@ -23,6 +23,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         mainPoster = MainThreadPoster { action -> mainHandler.post(action) },
         persistencePermit = persistence::admissionPermit,
         onPersistableHistory = persistence::accept,
+        extendedPersistencePermit = persistence::extendedAdmissionPermit,
     )
 
     private val _uiState = mutableStateOf(controller.currentState)
@@ -74,7 +75,10 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
 
     fun onRedo() = controller.onRedo()
 
-    fun onRecallHistory(id: Long) = controller.onRecallHistory(id)
+    internal fun onRecallHistory(id: Long, reuse: HistoryReuse): Boolean = when (reuse) {
+        HistoryReuse.REPLAY -> controller.onRecallHistory(id)
+        HistoryReuse.EDIT -> controller.onEditHistory(id)
+    }
 
     fun onClearHistory() = controller.onClearHistory()
 
@@ -82,9 +86,16 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
         if (controller.currentState.activeOverlay == ContextualView.HISTORY) persistence.action(action, expected)
     }
 
-    internal fun onRecallSavedHistory(id: java.util.UUID, expected: HistoryPersistenceUi): Boolean {
+    internal fun onRecallSavedHistory(
+        id: java.util.UUID,
+        expected: HistoryPersistenceUi,
+        reuse: HistoryReuse,
+    ): Boolean {
         val record = persistence.recall(id, expected) ?: return false
-        return controller.onRecallStoredHistory(record)
+        return when (reuse) {
+            HistoryReuse.REPLAY -> controller.onRecallStoredHistory(record)
+            HistoryReuse.EDIT -> controller.onEditStoredHistory(record)
+        }
     }
 
     fun onCalculate() = controller.onCalculate()

@@ -154,9 +154,9 @@ class MainActivity : ComponentActivity() {
                             onRedo = {
                                 coordinator.dispatchCalculatorAction { viewModel.onRedo() }
                             },
-                            onRecallHistory = { entryId ->
+                            onRecallHistory = { entryId, reuse ->
                                 coordinator.dispatchCalculatorActionOrDefault(defaultValue = false) {
-                                    viewModel.onRecallHistory(entryId)
+                                    viewModel.onRecallHistory(entryId, reuse)
                                 }
                             },
                             onClearHistory = {
@@ -168,9 +168,9 @@ class MainActivity : ComponentActivity() {
                                     viewModel.onHistoryPersistenceAction(action, expected)
                                 }
                             },
-                            onRecallSavedHistory = { id, expected ->
+                            onRecallSavedHistory = { id, expected, reuse ->
                                 coordinator.dispatchCalculatorActionOrDefault(defaultValue = false) {
-                                    viewModel.onRecallSavedHistory(id, expected)
+                                    viewModel.onRecallSavedHistory(id, expected, reuse)
                                 }
                             },
                             onCalculate = {

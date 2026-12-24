@@ -121,14 +121,14 @@ object ResultPresentation {
         while (i < raw.length) {
             val ch = raw[i]
             when {
-                ch in '0'..'9' -> {
+                isDigit(ch) -> {
                     val start = i
-                    while (i < raw.length && raw[i] in '0'..'9') i++
+                    while (i < raw.length && isDigit(raw[i])) i++
                     tokens.add(ExpressionSpeechToken(ExpressionSpeechTokenKind.NUMBER, raw.substring(start, i)))
                 }
                 ch == 'A' && raw.startsWith("Ans", i) &&
-                    (i == 0 || !isAsciiNamePart(raw[i - 1])) &&
-                    (i + 3 == raw.length || !isAsciiNamePart(raw[i + 3])) -> {
+                    (i == 0 || !isNamePart(raw[i - 1])) &&
+                    (i + 3 == raw.length || !isNamePart(raw[i + 3])) -> {
                     tokens.add(ExpressionSpeechToken(ExpressionSpeechTokenKind.ANS, "Ans"))
                     i += 3
                 }
@@ -181,8 +181,10 @@ object ResultPresentation {
         return tokens
     }
 
-    private fun isAsciiNamePart(ch: Char): Boolean =
-        ch in 'A'..'Z' || ch in 'a'..'z' || ch in '0'..'9' || ch == '_'
+    private fun isDigit(ch: Char): Boolean = ch in '0'..'9' || ch in '\u0660'..'\u0669'
+
+    private fun isNamePart(ch: Char): Boolean =
+        ch in 'A'..'Z' || ch in 'a'..'z' || isDigit(ch) || ch == '_'
 
     /**
      * Breaks long canonical results into bounded, numbered spoken segments with explicit

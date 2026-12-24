@@ -9,7 +9,7 @@
     <string name="calc_expression_label">Expression</string>
     <string name="calc_edit_expression_action">Edit expression</string>
     <string name="calc_expression_placeholder">Enter an expression</string>
-    <string name="calc_ascii_digit_guidance">Use digits 0–9 and a decimal point (.)</string>
+    <string name="calc_digit_guidance">Use digits 0–9 or ٠ to ٩ and a decimal point (.)</string>
     <string name="calc_clear">Clear</string>
     <string name="calc_calculate">Calculate</string>
     <string name="calc_calculating">Calculating…</string>
@@ -63,7 +63,7 @@
 
     <!-- Typed engine diagnostics and limits -->
     <string name="diag_lex_empty_input">Enter an expression.</string>
-    <string name="diag_lex_unsupported_char">This character is unsupported. Use digits 0–9 and supported symbols.</string>
+    <string name="diag_lex_unsupported_char">This character is unsupported. Use digits 0–9 or ٠ to ٩ and supported symbols.</string>
     <string name="diag_lex_invalid_decimal">Use digits on both sides of the decimal point.</string>
     <string name="diag_parse_revise">Revise the highlighted part of the expression.</string>
     <string name="diag_parse_unclosed_paren">Close the open parenthesis.</string>
@@ -160,7 +160,7 @@
     <string name="rules_supported_heading">Supported operations</string>
     <string name="rules_supported_body">Addition (+), subtraction (− or -), multiplication (× or *), division (÷ or /), integer powers (^), unary signs (+ and −), and parentheses ( ).</string>
     <string name="rules_numbers_heading">Numbers and decimals</string>
-    <string name="rules_numbers_body">Use ASCII digits 0–9 and a dot (.) with digits on both sides, such as 0.5. Grouping commas, Arabic-Indic digits, percent, functions, constants, and implicit multiplication are not supported in this version.</string>
+    <string name="rules_numbers_body">Use digits 0–9 or Arabic-Indic digits ٠ to ٩, and a dot (.) with digits on both sides, such as 0.5. One number may mix both kinds of digit. Results always use 0–9. Grouping commas, Arabic decimal and thousands separators, Persian digits, percent, functions, constants, and implicit multiplication are not supported in this version.</string>
     <string name="rules_exact_heading">Exact results and checking</string>
     <string name="rules_exact_body">Results appear as exact integers or reduced fractions first. Use Show decimal to request an exact finite decimal when one exists. Checked means an independent check verified the current expression; tap Details to inspect its scope and limits.</string>
     <string name="rules_keyboard_heading">Editing and keyboard</string>
@@ -184,14 +184,14 @@
     <string name="calc_undo_edit">Undo</string>
     <string name="calc_redo_edit">Redo</string>
     <string name="calc_history_title">Calculation history</string>
-    <string name="calc_history_scope">Up to 100 successful calculations in this session. Separate from optional saved history. Recall restores the expression and calculation options; calculate again for a current result. Clearing session history does not clear the editor, undo history or saved history.</string>
+    <string name="calc_history_scope">Up to 100 successful calculations in this session. Separate from optional saved history. A past calculation never changes: recalling or editing it copies its expression and calculation options to the editor; calculate again for a current result. Clearing session history does not clear the editor, undo history or saved history.</string>
     <string name="calc_history_clear">Clear session history</string>
     <string name="calc_history_empty">No calculations in session history.</string>
     <string name="calc_history_expression_preview">Expression preview</string>
     <string name="calc_history_result_preview">Previous result preview</string>
     <string name="calc_history_recall">Recall saved expression for fresh calculation</string>
     <string name="calc_saved_title">Saved history</string>
-    <string name="calc_saved_scope">Optional local history, up to 100 saved calculations. Only calculations started while saving is enabled are eligible. During loading, enabling, clearing or disabling, calculations stay in the session only. Saved values are historical, not rechecked. Clearing saved history does not clear the editor or session history.</string>
+    <string name="calc_saved_scope">Optional local history, up to 100 saved calculations. Only calculations started while saving is enabled are eligible. During loading, enabling, upgrading, clearing or disabling, calculations stay in the session only. Saved values are historical, not rechecked. Clearing saved history does not clear the editor or session history.</string>
     <string name="calc_saved_record">Saved expression and value previews (not rechecked)</string>
     <string name="calc_saved_loading">Loading saved history…</string>
     <string name="calc_saved_enabling">Enabling saving…</string>
@@ -247,11 +247,27 @@
     </plurals>
     <string name="calc_history_replay">Recall for fresh calculation</string>
     <string name="rules_ans_heading">Reuse exact results</string>
-    <string name="rules_ans_body">Ans is the last accepted result, Mem is the memory, and A to Z are variables you store yourself. Names are case-sensitive exact operands, for example Ans×3 or Mem+A. A name that has not been set is not zero. You can add the current result to memory or subtract it, starting from 0 when memory is empty. Named values are session-only. Checking is relative to the captured values, not a proof of their earlier derivation.</string>
+    <string name="rules_ans_body">Ans is the last accepted result, Mem is the memory, and A to Z are variables you store yourself. Names are case-sensitive exact operands, for example Ans×3 or Mem+A. A name that has not been set is not zero. You can add the current result to memory or subtract it, starting from 0 when memory is empty. Ans, memory and variables last for this session only; saved history, when it is on, can also keep the exact values a calculation used. Checking is relative to the captured values, not a proof of their earlier derivation.</string>
     <string name="calc_live_value_preview">Current %1$s preview (captured when you calculate)</string>
     <string name="calc_captured_value_preview">Captured %1$s preview</string>
     <string name="calc_replay_discarded">The pending replay was discarded. Calculate will use live values.</string>
     <string name="calc_ans_operand_spoken">Ans, previous result</string>
+    <string name="calc_history_edit">Edit as a new calculation</string>
+    <string name="calc_history_reuse_values">Recall calculates with the values captured then. Edit uses the current values of Ans, Mem and variables.</string>
+    <string name="calc_saved_edit">Edit saved expression as a new calculation</string>
+    <string name="calc_saved_reuse_values">Recall calculates with the saved values exactly as stored; where they came from is not verified. Edit uses the current values of Ans, Mem and variables.</string>
+    <string name="calc_saved_value_preview">Saved %1$s value preview</string>
+    <string name="calc_origin_saved_history">Read from saved history. Its origin is not verified.</string>
+    <string name="calc_saved_premises_checked_details">Arithmetic checked · Saved values not verified · Details</string>
+    <string name="check_details_saved_premise_limitation">The arithmetic was independently checked using values read from saved history. The values themselves and where they came from are not verified. Both routes use the platform BigInteger implementation.</string>
+    <string name="calc_bound_saved">Memory and variables stay in this session only. Saved history also keeps the exact values that a saved calculation used.</string>
+    <string name="calc_localized_not_saved">Saved history uses the older format, so calculations typed with digits ٠ to ٩ stay in this session only. Upgrade saved history to keep them.</string>
+    <string name="calc_saved_enable_scope">Turning on saving stores each new calculation on this device: its expression, exact result and check status, and the exact value of any Ans, Mem or variable it used. Older versions of this app cannot read this history.</string>
+    <string name="calc_saved_upgrade_scope">This saved history uses the older format. It cannot hold calculations that use Ans, Mem, variables or digits ٠ to ٩, so those stay in the session only. Upgrading keeps every saved calculation and also stores the exact values that later calculations use. Older versions of this app will not be able to read it.</string>
+    <string name="calc_saved_upgrade">Upgrade saved history</string>
+    <string name="calc_saved_upgrading">Upgrading saved history…</string>
+    <string name="calc_saved_confirm_upgrade">Upgrade the saved history file now? Every saved calculation is kept. This cannot be undone.</string>
+    <string name="calc_saved_confirm_upgrade_action">Confirm upgrade</string>
 
     <!-- Memory and variable action status -->
     <string name="calc_memory_stored">Result stored in memory.</string>

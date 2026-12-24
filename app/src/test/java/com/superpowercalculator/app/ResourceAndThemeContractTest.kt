@@ -287,6 +287,64 @@ class ResourceAndThemeContractTest {
         assertFalse(ar["calc_history_recall"] == ar["calc_history_replay"])
     }
 
+    /** Rejects an edit label that could be read as a recall, or as changing the past calculation. */
+    @Test
+    fun editingAPastCalculationIsLabelledAsANewCalculation() {
+        val en = parseStringResources("src/main/res/values/strings.xml")
+        val ar = parseStringResources("src/main/res/values-ar/strings.xml")
+        assertEquals("Edit as a new calculation", en["calc_history_edit"])
+        assertEquals("Edit saved expression as a new calculation", en["calc_saved_edit"])
+        assertEquals("عدّله كعملية حسابية جديدة", ar["calc_history_edit"])
+        assertEquals("عدّل التعبير المحفوظ كعملية حسابية جديدة", ar["calc_saved_edit"])
+        val labels = listOf("calc_history_edit", "calc_saved_edit", "calc_history_recall", "calc_history_replay")
+        for (strings in listOf(en, ar)) assertEquals(labels.size, labels.map { strings[it] }.toSet().size)
+        assertTrue("A past calculation never changes" in en.getValue("calc_history_scope"))
+        for (key in listOf("calc_history_reuse_values", "calc_saved_reuse_values")) {
+            assertTrue(key, "Edit uses the current values of Ans, Mem and variables." in en.getValue(key))
+        }
+    }
+
+    /** Rejects copy that omits what is stored, what stops working, or that saved values are unproved. */
+    @Test
+    fun savedHistoryCopyDisclosesStoredValuesIncompatibilityAndUnverifiedOrigins() {
+        val en = parseStringResources("src/main/res/values/strings.xml")
+        val ar = parseStringResources("src/main/res/values-ar/strings.xml")
+        val enable = en.getValue("calc_saved_enable_scope")
+        assertTrue("the exact value of any Ans, Mem or variable it used" in enable)
+        assertTrue("Older versions of this app cannot read this history." in enable)
+        val upgrade = en.getValue("calc_saved_upgrade_scope")
+        assertTrue("Upgrading keeps every saved calculation" in upgrade)
+        assertTrue("also stores the exact values that later calculations use" in upgrade)
+        assertTrue("Older versions of this app will not be able to read it." in upgrade)
+        assertEquals(
+            "Upgrade the saved history file now? Every saved calculation is kept. This cannot be undone.",
+            en["calc_saved_confirm_upgrade"],
+        )
+        assertEquals(
+            "هل تريد ترقية ملف السجل المحفوظ الآن؟ ستبقى كل العمليات المحفوظة. لا يمكن التراجع عن ذلك.",
+            ar["calc_saved_confirm_upgrade"],
+        )
+        assertEquals("Read from saved history. Its origin is not verified.", en["calc_origin_saved_history"])
+        assertEquals("قُرئت من السجل المحفوظ. لم يُتحقق من مصدرها.", ar["calc_origin_saved_history"])
+        assertEquals("Arithmetic checked · Saved values not verified · Details", en["calc_saved_premises_checked_details"])
+    }
+
+    /** Rejects input rules that still refuse the digits, or that promise separators the parser refuses. */
+    @Test
+    fun digitGuidanceMatchesTheAcceptedInput() {
+        for (path in listOf("src/main/res/values/strings.xml", "src/main/res/values-ar/strings.xml")) {
+            val strings = parseStringResources(path)
+            for (key in listOf("calc_digit_guidance", "diag_lex_unsupported_char", "rules_numbers_body")) {
+                val text = strings.getValue(key)
+                assertTrue("$path $key", "0–9" in text && '\u0660' in text && '\u0669' in text)
+            }
+        }
+        val rules = parseStringResources("src/main/res/values/strings.xml").getValue("rules_numbers_body")
+        assertTrue("One number may mix both kinds of digit. Results always use 0–9." in rules)
+        assertTrue("Arabic decimal and thousands separators, Persian digits" in rules)
+        assertTrue(rules.endsWith("are not supported in this version."))
+    }
+
     @Test
     fun manifestResourceReferencesResolve() {
         val manifest = parseXml("src/main/AndroidManifest.xml")

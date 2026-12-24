@@ -9,7 +9,7 @@
     <string name="calc_expression_label">التعبير</string>
     <string name="calc_edit_expression_action">عدّل التعبير</string>
     <string name="calc_expression_placeholder">أدخل تعبيرًا</string>
-    <string name="calc_ascii_digit_guidance">استخدم الأرقام 0–9 والنقطة العشرية (.)</string>
+    <string name="calc_digit_guidance">استخدم الأرقام 0–9 أو ٠–٩ والنقطة العشرية (.)</string>
     <string name="calc_clear">مسح</string>
     <string name="calc_calculate">احسب</string>
     <string name="calc_calculating">جارٍ الحساب…</string>
@@ -75,7 +75,7 @@
 
     <!-- Typed engine diagnostics and limits -->
     <string name="diag_lex_empty_input">أدخل تعبيرًا.</string>
-    <string name="diag_lex_unsupported_char">هذا المحرف غير مدعوم. استخدم الأرقام 0–9 والرموز المدعومة.</string>
+    <string name="diag_lex_unsupported_char">هذا المحرف غير مدعوم. استخدم الأرقام 0–9 أو ٠–٩ والرموز المدعومة.</string>
     <string name="diag_lex_invalid_decimal">استخدم أرقامًا على جانبي النقطة العشرية.</string>
     <string name="diag_parse_revise">عدّل الجزء المحدد من التعبير.</string>
     <string name="diag_parse_unclosed_paren">أغلق القوس المفتوح.</string>
@@ -176,7 +176,7 @@
     <string name="rules_supported_heading">العمليات المدعومة</string>
     <string name="rules_supported_body">الجمع (+) والطرح (− أو -) والضرب (× أو *) والقسمة (÷ أو /) والأسس الصحيحة (^) وإشارات التوقيع (+ و−) والأقواس ( ).</string>
     <string name="rules_numbers_heading">الأرقام والكسور العشرية</string>
-    <string name="rules_numbers_body">استخدم الأرقام 0–9 والنقطة (.) مع وجود أرقام على جانبيها مثل 0.5. فواصل التجميع والأرقام العربية المشرقية والنسبة المئوية والدوال والثوابت والضرب الضمني غير مدعومة في هذا الإصدار.</string>
+    <string name="rules_numbers_body">استخدم الأرقام 0–9 أو الأرقام العربية المشرقية ٠–٩، والنقطة (.) مع وجود أرقام على جانبيها مثل 0.5. يمكن أن يجمع العدد الواحد بين النوعين، وتُعرض النتائج دائمًا بالأرقام 0–9. فواصل التجميع والفاصلة العشرية العربية وفاصلة الآلاف العربية والأرقام الفارسية والنسبة المئوية والدوال والثوابت والضرب الضمني غير مدعومة في هذا الإصدار.</string>
     <string name="rules_exact_heading">النتائج الدقيقة والتحقق</string>
     <string name="rules_exact_body">تُعرض النتائج كأعداد صحيحة دقيقة أو كسور مختزلة أولًا. استخدم اعرض كعدد عشري لطلب تمثيل عشري دقيق منتهٍ عند توفره. يعني تحقّق مستقل أن فحصًا مستقلًا راجع التعبير الحالي؛ افتح التفاصيل لمعرفة النطاق والقيود.</string>
     <string name="rules_keyboard_heading">التعديل ولوحة المفاتيح</string>
@@ -200,14 +200,14 @@
     <string name="calc_undo_edit">تراجع</string>
     <string name="calc_redo_edit">إعادة</string>
     <string name="calc_history_title">سجل الحسابات</string>
-    <string name="calc_history_scope">حتى 100 عملية حسابية ناجحة في هذه الجلسة، منفصلة عن السجل المحفوظ الاختياري. يعيد الاستدعاء التعبير وخيارات الحساب؛ احسب مجددًا للحصول على نتيجة حالية. مسح سجل الجلسة لا يمسح المحرر أو سجل التراجع أو السجل المحفوظ.</string>
+    <string name="calc_history_scope">حتى 100 عملية حسابية ناجحة في هذه الجلسة، منفصلة عن السجل المحفوظ الاختياري. لا تتغير العمليات السابقة أبدًا: استدعاء إحداها أو تعديلها ينسخ تعبيرها وخيارات حسابها إلى المحرر؛ احسب مجددًا للحصول على نتيجة حالية. مسح سجل الجلسة لا يمسح المحرر أو سجل التراجع أو السجل المحفوظ.</string>
     <string name="calc_history_clear">مسح سجل الجلسة</string>
     <string name="calc_history_empty">لا توجد عمليات حسابية في سجل الجلسة.</string>
     <string name="calc_history_expression_preview">معاينة التعبير</string>
     <string name="calc_history_result_preview">معاينة النتيجة السابقة</string>
     <string name="calc_history_recall">استدعِ التعبير المحفوظ لإعادة الحساب</string>
     <string name="calc_saved_title">السجل المحفوظ</string>
-    <string name="calc_saved_scope">سجل محلي اختياري، حتى 100 عملية محفوظة. يمكن حفظ العمليات التي تبدأ أثناء تفعيل الحفظ فقط. أثناء التحميل أو التفعيل أو المسح أو إيقاف الحفظ، تبقى العمليات في الجلسة فقط. القيم المحفوظة تاريخية ولم يُعَد التحقق منها. مسح السجل المحفوظ لا يمسح المحرر أو سجل الجلسة.</string>
+    <string name="calc_saved_scope">سجل محلي اختياري، حتى 100 عملية محفوظة. يمكن حفظ العمليات التي تبدأ أثناء تفعيل الحفظ فقط. أثناء التحميل أو التفعيل أو الترقية أو المسح أو إيقاف الحفظ، تبقى العمليات في الجلسة فقط. القيم المحفوظة تاريخية ولم يُعَد التحقق منها. مسح السجل المحفوظ لا يمسح المحرر أو سجل الجلسة.</string>
     <string name="calc_saved_record">معاينة التعبير والقيمة المحفوظين (لم يُعَد التحقق منهما)</string>
     <string name="calc_saved_loading">جارٍ تحميل السجل المحفوظ…</string>
     <string name="calc_saved_enabling">جارٍ تفعيل الحفظ…</string>
@@ -267,11 +267,27 @@
     </plurals>
     <string name="calc_history_replay">استدعِ لإعادة الحساب</string>
     <string name="rules_ans_heading">إعادة استخدام النتائج الدقيقة</string>
-    <string name="rules_ans_body">Ans هي آخر نتيجة مقبولة، وMem هي الذاكرة، والأسماء من A إلى Z متغيرات تخزّن قيمها بنفسك. الأسماء معاملات دقيقة تُراعى فيها حالة الأحرف، مثل Ans×3 أو Mem+A. الاسم الذي لم تُعيَّن له قيمة لا يساوي صفرًا. يمكنك إضافة النتيجة الحالية إلى الذاكرة أو طرحها منها، بدءًا من 0 إذا كانت الذاكرة فارغة. القيم ذات الأسماء خاصة بالجلسة. يُجرى التحقق بالنسبة إلى القيم الملتقطة، وليس إثباتًا لاشتقاقها السابق.</string>
+    <string name="rules_ans_body">Ans هي آخر نتيجة مقبولة، وMem هي الذاكرة، والأسماء من A إلى Z متغيرات تخزّن قيمها بنفسك. الأسماء معاملات دقيقة تُراعى فيها حالة الأحرف، مثل Ans×3 أو Mem+A. الاسم الذي لم تُعيَّن له قيمة لا يساوي صفرًا. يمكنك إضافة النتيجة الحالية إلى الذاكرة أو طرحها منها، بدءًا من 0 إذا كانت الذاكرة فارغة. تبقى Ans والذاكرة والمتغيرات لهذه الجلسة فقط؛ ويمكن للسجل المحفوظ عند تفعيله أن يحتفظ أيضًا بالقيم الدقيقة التي استخدمتها العملية. يُجرى التحقق بالنسبة إلى القيم الملتقطة، وليس إثباتًا لاشتقاقها السابق.</string>
     <string name="calc_live_value_preview">معاينة قيمة %1$s الحالية (تُلتقط عند الحساب)</string>
     <string name="calc_captured_value_preview">معاينة قيمة %1$s الملتقطة</string>
     <string name="calc_replay_discarded">أُلغيت إعادة الحساب المعلّقة. سيستخدم الحساب القيم الحالية.</string>
     <string name="calc_ans_operand_spoken">Ans، النتيجة السابقة</string>
+    <string name="calc_history_edit">عدّله كعملية حسابية جديدة</string>
+    <string name="calc_history_reuse_values">يحسب الاستدعاء بالقيم الملتقطة وقتها. ويستخدم التعديل القيم الحالية لكل من Ans وMem والمتغيرات.</string>
+    <string name="calc_saved_edit">عدّل التعبير المحفوظ كعملية حسابية جديدة</string>
+    <string name="calc_saved_reuse_values">يحسب الاستدعاء بالقيم المحفوظة كما خُزنت تمامًا؛ ولم يُتحقق من مصدرها. ويستخدم التعديل القيم الحالية لكل من Ans وMem والمتغيرات.</string>
+    <string name="calc_saved_value_preview">معاينة قيمة %1$s المحفوظة</string>
+    <string name="calc_origin_saved_history">قُرئت من السجل المحفوظ. لم يُتحقق من مصدرها.</string>
+    <string name="calc_saved_premises_checked_details">تم التحقق من الحساب · لم يُتحقق من القيم المحفوظة · التفاصيل</string>
+    <string name="check_details_saved_premise_limitation">تم التحقق من الحساب بشكل مستقل باستخدام قيم قُرئت من السجل المحفوظ. لم يُتحقق من القيم نفسها ولا من مصدرها. ويعتمد المساران على تنفيذ BigInteger في المنصة.</string>
+    <string name="calc_bound_saved">تبقى الذاكرة والمتغيرات في هذه الجلسة فقط. ويحتفظ السجل المحفوظ أيضًا بالقيم الدقيقة التي استخدمتها كل عملية محفوظة.</string>
+    <string name="calc_localized_not_saved">يستخدم السجل المحفوظ التنسيق الأقدم، لذلك تبقى العمليات المكتوبة بالأرقام ٠–٩ في هذه الجلسة فقط. نفّذ ترقية السجل المحفوظ للاحتفاظ بها.</string>
+    <string name="calc_saved_enable_scope">يؤدي تفعيل الحفظ إلى تخزين كل عملية جديدة على هذا الجهاز: تعبيرها ونتيجتها الدقيقة وحالة التحقق منها، والقيمة الدقيقة لأي من Ans أو Mem أو المتغيرات التي استخدمتها. لا تستطيع الإصدارات الأقدم من هذا التطبيق قراءة هذا السجل.</string>
+    <string name="calc_saved_upgrade_scope">يستخدم هذا السجل المحفوظ التنسيق الأقدم. لا يمكنه حفظ العمليات التي تستخدم Ans أو Mem أو المتغيرات أو الأرقام ٠–٩، لذلك تبقى تلك العمليات في الجلسة فقط. تُبقي الترقية كل العمليات المحفوظة وتخزّن أيضًا القيم الدقيقة التي تستخدمها العمليات اللاحقة. لن تستطيع الإصدارات الأقدم من هذا التطبيق قراءته.</string>
+    <string name="calc_saved_upgrade">ترقية السجل المحفوظ</string>
+    <string name="calc_saved_upgrading">جارٍ ترقية السجل المحفوظ…</string>
+    <string name="calc_saved_confirm_upgrade">هل تريد ترقية ملف السجل المحفوظ الآن؟ ستبقى كل العمليات المحفوظة. لا يمكن التراجع عن ذلك.</string>
+    <string name="calc_saved_confirm_upgrade_action">تأكيد الترقية</string>
 
     <!-- Memory and variable action status -->
     <string name="calc_memory_stored">خُزّنت النتيجة في الذاكرة.</string>
