@@ -993,11 +993,11 @@ private fun ExpressionEditorSection(
                         .drawBehind {
                             val layout = textLayoutResult ?: return@drawBehind
                             val span = diagnosticSpan ?: return@drawBehind
+                            if (layout.layoutInput.text.text != drawnExpression.text) return@drawBehind
                             if (span.start !in 0..draft.text.length || span.end !in span.start..draft.text.length) {
                                 return@drawBehind
                             }
                             val spanStart = drawnExpression.toDrawn(span.start)
-                            val spanEnd = drawnExpression.toDrawn(span.end)
                             val strokePx = 2.5.dp.toPx()
                             if (span.isEmpty) {
                                 val cursorRect = layout.getCursorRect(spanStart)
@@ -1014,6 +1014,7 @@ private fun ExpressionEditorSection(
                                     strokeWidth = strokePx,
                                 )
                             } else {
+                                val spanEnd = drawnExpression.endOfDrawnRange(span.end)
                                 val startLine = layout.getLineForOffset(spanStart)
                                 val endLine = layout.getLineForOffset((spanEnd - 1).coerceAtLeast(spanStart))
                                 for (line in startLine..endLine) {
@@ -1033,7 +1034,13 @@ private fun ExpressionEditorSection(
                             }
                         }
                         .semantics {
-                            contentDescription = editExpressionLabel
+                            if (drawnExpression.isTransformed) {
+                                // The Compose accessibility delegate traverses contentDescription
+                                // instead of editable text when both are set on this node.
+                                rawExpressionEditor(draft, state.editorInputEpoch, state.revision, onExternalTextChange)
+                            } else {
+                                contentDescription = editExpressionLabel
+                            }
                             if (errorSummary != null) {
                                 error(errorSummary)
                             }
@@ -1973,13 +1980,7 @@ private fun SessionHistoryView(
                                 style = typography.sectionLabel,
                                 color = colors.secondary,
                             )
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                Text(
-                                    text = LeftToRightExpression(historyPreview(entry.rawExpression)).text,
-                                    style = typography.longResultReader,
-                                    color = colors.ink,
-                                )
-                            }
+                            HistoryExpressionPreview(historyPreview(entry.rawExpression))
                             Text(
                                 text = stringResource(R.string.calc_history_result_preview),
                                 style = typography.sectionLabel,
@@ -2028,11 +2029,8 @@ private fun SavedRecordCard(entry: SavedHistoryPreview, enabled: Boolean, onReus
             verticalArrangement = Arrangement.spacedBy(InstrumentMetrics.space8),
         ) {
             Text(stringResource(R.string.calc_saved_record), style = typography.sectionLabel, color = colors.secondary)
+            HistoryExpressionPreview(entry.expression)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(
-                    LeftToRightExpression(entry.expression).text,
-                    style = typography.longResultReader, color = colors.ink,
-                )
                 Text(entry.value, style = typography.longResultReader, color = colors.ink)
             }
             for (premise in entry.premises) SavedPremiseDisclosure(premise)
@@ -2053,6 +2051,21 @@ private fun SavedRecordCard(entry: SavedHistoryPreview, enabled: Boolean, onReus
                 onClick = { onReuse(HistoryReuse.EDIT) },
             )
         }
+    }
+}
+
+@Composable
+private fun HistoryExpressionPreview(source: String) {
+    val expression = remember(source) { LeftToRightExpression(source) }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Text(
+            text = expression.text,
+            modifier = if (expression.isTransformed) {
+                Modifier.semantics { rawExpressionPreview(expression.source) }
+            } else Modifier,
+            style = InstrumentTheme.typography.longResultReader,
+            color = InstrumentTheme.colors.ink,
+        )
     }
 }
 

@@ -67,6 +67,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
             selectionEnd = input.selectionEnd,
             inputEpoch = input.epoch,
             composition = input.composition,
+            selectionRevision = input.selectionRevision,
         )
 
     fun onClear() = controller.onClear()
