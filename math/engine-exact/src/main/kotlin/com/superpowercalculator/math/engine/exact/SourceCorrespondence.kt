@@ -18,8 +18,9 @@ import com.superpowercalculator.math.parser.UnaryOperator
 internal class SourceCorrespondence(
     private val source: String,
     private val work: VerifierWork,
-    private val boundSourceId: String? = null,
-    private val arabicIndicDigits: Boolean = false,
+    private val expectedSourceId: String?,
+    private val allowNames: Boolean,
+    private val arabicIndicDigits: Boolean,
 ) {
     private sealed class Step(val node: Expr) {
         /** [node] must be at least as tight-binding as [minimum] where it stands. */
@@ -141,11 +142,11 @@ internal class SourceCorrespondence(
     }
 
     private fun matchesStart(span: SourceSpan): Boolean =
-        position == span.start && (boundSourceId == null ||
-            (span.sourceId == boundSourceId && span.line == line && span.column == position - lineStart + 1))
+        position == span.start && (expectedSourceId == null ||
+            (span.sourceId == expectedSourceId && span.line == line && span.column == position - lineStart + 1))
 
     private fun matchesSourceIdentity(node: Expr): Boolean {
-        val id = boundSourceId ?: return node !is Expr.BindingReference
+        val id = expectedSourceId ?: return true
         if (node.span.sourceId != id) return false
         for (group in node.groupingSpans) {
             work.iterate()
@@ -156,11 +157,10 @@ internal class SourceCorrespondence(
 
     /** Independent maximal-name scan and spelling-to-slot mapping; never calls the lexer. */
     private fun readName(node: Expr.BindingReference): Boolean {
-        if (boundSourceId == null) return false
+        if (!allowNames) return false
         skipWhitespace()
         val start = position
-        val startLine = line
-        val column = start - lineStart + 1
+        if (!matchesStart(node.span)) return false
         while (position < source.length) {
             val ch = source[position]
             if (ch !in 'A'..'Z' && ch !in 'a'..'z' && !isDigit(ch) && ch != '_') break
@@ -177,8 +177,7 @@ internal class SourceCorrespondence(
             length == 1 && node.raw[0] in 'A'..'Z' -> BindingSlot.valueOf(node.raw)
             else -> return false
         }
-        return node.slot == expected && node.span.start == start && node.span.end == position &&
-            node.span.sourceId == boundSourceId && node.span.line == startLine && node.span.column == column
+        return node.slot == expected && node.span.end == position
     }
 
     private fun skipWhitespace() {

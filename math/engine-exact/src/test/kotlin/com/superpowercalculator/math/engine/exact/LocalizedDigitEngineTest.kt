@@ -181,11 +181,72 @@ class LocalizedDigitEngineTest {
         }
     }
 
+    /** Rejects a localized literal check that trusts any coordinate supplied by the AST. */
+    @Test
+    fun localizedLiteralChecksTheEntireRawSpan() {
+        val source = "\r\n \u0667"
+        val correct = SourceSpan(3, 4, 2, 2, "localized-1")
+        assertTrue(verify(source, number("\u0667", 7, correct), 7) is VerificationOutcome.Passed)
+        for (span in listOf(
+            correct.copy(start = 2),
+            correct.copy(end = 5),
+            correct.copy(sourceId = "other"),
+            correct.copy(line = 1),
+            correct.copy(column = 1),
+        )) {
+            assertSourceMismatch(verify(source, number("\u0667", 7, span), 7))
+        }
+
+        // The legacy literal check still accepts correct raw offsets with its historical metadata policy.
+        val legacy = correct.copy(sourceId = "other", line = 1, column = 1)
+        assertTrue(verify("\r\n 7", number("7", 7, legacy), 7, localized = false) is VerificationOutcome.Passed)
+    }
+
+    /** Rejects accepting incorrect grouping metadata around an otherwise valid localized literal. */
+    @Test
+    fun localizedLiteralChecksGroupingIdentityAndBothBoundaries() {
+        val source = "\r\n  (\u0667)"
+        val leaf = SourceSpan(5, 6, 2, 4, "localized-1")
+        val group = SourceSpan(4, 7, 2, 3, "localized-1")
+        assertTrue(verify(source, number("\u0667", 7, leaf, listOf(group)), 7) is VerificationOutcome.Passed)
+        for (badGroup in listOf(
+            group.copy(sourceId = "other"),
+            group.copy(start = 3),
+            group.copy(end = 6),
+            group.copy(line = 1),
+            group.copy(column = 2),
+        )) {
+            assertSourceMismatch(verify(source, number("\u0667", 7, leaf, listOf(badGroup)), 7))
+        }
+    }
+
+    /** Rejects using strict source-coordinate verification as permission to read a bound name. */
+    @Test
+    fun localizedLiteralStillRejectsAWellMappedBoundNameNode() {
+        val constructor = Expr.BindingReference::class.java.declaredConstructors.single { it.parameterCount == 5 }
+        val reference = constructor.newInstance(
+            0, BindingSlot.ANS, "Ans", SourceSpan(0, 3, 1, 1, "localized-1"), emptyList<SourceSpan>(),
+        ) as Expr
+        assertSourceMismatch(verify("Ans", reference, 7))
+        val bound = ExactBindingSnapshot.of(binding(BindingSlot.ANS, Rational.of(7), BindingOriginKind.ACCEPTED_RESULT))
+        assertTrue(verify("Ans", reference, 7, bindings = bound) is VerificationOutcome.Passed)
+    }
+
+    private fun assertSourceMismatch(outcome: VerificationOutcome) {
+        assertTrue(outcome is VerificationOutcome.Mismatch)
+        assertEquals(Operation.SOURCE_CORRESPONDENCE, outcome.checks.single { !it.passed }.operation)
+    }
+
     /** A literal node the parser would not build; its constructor is internal to the parser. */
-    private fun number(raw: String, value: Long): Expr {
+    private fun number(
+        raw: String,
+        value: Long,
+        span: SourceSpan = SourceSpan(0, raw.length, 1, 1, "localized-1"),
+        groups: List<SourceSpan> = emptyList(),
+    ): Expr {
         val constructor = Expr.IntegerLiteral::class.java.declaredConstructors.single { it.parameterCount == 5 }
         return constructor.newInstance(
-            0, raw, BigInteger.valueOf(value), SourceSpan(0, raw.length, 1, 1, "localized-1"), emptyList<SourceSpan>(),
+            0, raw, BigInteger.valueOf(value), span, groups,
         ) as Expr
     }
 

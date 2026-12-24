@@ -45,8 +45,9 @@ private class Verification(
         val discrepancy = SourceCorrespondence(
             input.source,
             work,
-            input.sourceId.takeIf { input.bindings != null },
-            input.arabicIndicDigits,
+            expectedSourceId = input.sourceId.takeIf { input.bindings != null || input.arabicIndicDigits },
+            allowNames = input.bindings != null,
+            arabicIndicDigits = input.arabicIndicDigits,
         ).firstDiscrepancy(input.root)
         record(
             VerificationMethod.STRUCTURAL_CHECK,
