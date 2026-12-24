@@ -421,4 +421,69 @@ class ExactHistoryCodecTest {
         assertArrayEquals(HistoryCodec.encode(listOf(literal)), older)
         assertEquals(HistoryDecodeResult.Loaded(listOf(literal), HistorySchema.LITERAL), HistoryCodec.decode(older))
     }
+
+    /** Counts must fail before a profile tag in an incomplete frame can be interpreted. */
+    @Test
+    fun impossibleCountsTakePrecedenceOverUnknownProfileTags() {
+        val record = wireRecord(profile = 255, expression = "0".toByteArray(), premises = emptyList())
+        assertEquals(36, record.size)
+        rejected(seal(wireBody(listOf(record), count = 2)))
+        rejectedRecord(record, HistoryDecodeError.UNSUPPORTED_ENGINE)
+
+        val premise = wirePremise(profile = 255)
+        assertEquals(14, premise.size)
+        rejectedRecord(wireRecord(premises = listOf(premise), premiseCount = 2))
+        rejectedRecord(wireRecord(premises = listOf(premise)), HistoryDecodeError.UNSUPPORTED_ENGINE)
+    }
+
+    /** Rejects an overestimated minimum that would drop the shortest valid records or premises. */
+    @Test
+    fun minimumFramesCanExactlyFillTheRemainingBytes() {
+        val literal = wireRecord(
+            profile = 1, expression = "0".toByteArray(), numerator = integer(raw(0)),
+            denominator = integer(raw(1)), premises = emptyList(),
+        )
+        assertEquals(36, literal.size)
+        assertEquals(Rational.ZERO, loaded(seal(wireBody(listOf(literal)))).single().value)
+
+        val bound = wireRecord(
+            profile = 2, expression = "A".toByteArray(), premises = listOf(wirePremise(slot = 3, origin = 2)),
+        )
+        assertEquals(36 + 14, bound.size)
+        assertEquals(
+            Rational.of(1, 3), loaded(seal(wireBody(listOf(bound)))).single().premises.single().value,
+        )
+    }
+
+    /** Rejects trusting a typed premise merely because its slot and profile are valid. */
+    @Test
+    fun typedObservationsRejectNonExactPremiseDispositionsBeforeWireProcessing() {
+        val observations = listOf(
+            record(),
+            record(
+                expression = "Mem/\u0662",
+                premises = listOf(premise(BindingSlot.MEM, kind = BindingOriginKind.EXPLICIT_STORE_ACTION)),
+            ),
+            record(
+                premises = listOf(premise(
+                    kind = BindingOriginKind.HISTORICAL_UNTRUSTED,
+                    verification = VerificationDisposition.NOT_CHECKED,
+                    versions = ContractVersions.BOUND_LOCALIZED,
+                )),
+            ),
+        )
+        for (observation in observations) {
+            assertTrue(ExactHistoryCodec.isValid(observation))
+            for (disposition in VerificationDisposition.entries) {
+                val origin = observation.premises.single().copy(originVerification = disposition)
+                val accepted = disposition == VerificationDisposition.NOT_CHECKED ||
+                    (disposition == VerificationDisposition.VERIFIED_EXACT &&
+                        origin.originKind != BindingOriginKind.HISTORICAL_UNTRUSTED)
+                assertEquals(
+                    "${origin.originKind} with $disposition", accepted,
+                    ExactHistoryCodec.isValid(observation.copy(premises = listOf(origin))),
+                )
+            }
+        }
+    }
 }

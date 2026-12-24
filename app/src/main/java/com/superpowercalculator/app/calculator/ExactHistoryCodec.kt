@@ -50,7 +50,7 @@ internal data class StoredPremise(
  * accidental damage; it is not authentication or encryption, and a hostile file may recompute it.
  * Decoding therefore checks every field again and rejects the whole file rather than repair it.
  *
- * [MAX_FILE_BYTES] is the size of the largest file these rules allow, so a valid history always fits.
+ * [MAX_FILE_BYTES] bounds the framing conservatively, including space for all referenced slots.
  */
 internal object ExactHistoryCodec {
     // A schema-1 count can never have this value, so a relabelled schema-1 body is not read as one.
@@ -62,6 +62,10 @@ internal object ExactHistoryCodec {
     private const val MAX_COMPONENT_BYTES = Rational.MAX_COMPONENT_BITS / 8 + 1
     private const val RATIONAL_BYTES = 2 * (4 + MAX_COMPONENT_BYTES)
     private const val PREMISE_BYTES = 4 + RATIONAL_BYTES
+    // Minimum: one byte per signed integer and one UTF-8 byte in the expression.
+    private const val MIN_RATIONAL_BYTES = 2 * (Int.SIZE_BYTES + 1)
+    private const val MIN_PREMISE_BYTES = 4 + MIN_RATIONAL_BYTES
+    private const val MIN_RECORD_BYTES = 16 + 4 + Int.SIZE_BYTES + 1 + MIN_RATIONAL_BYTES + 1
     private const val RECORD_BYTES = 16 + 4 + 4 + HistoryCodec.MAX_EXPRESSION_BYTES + RATIONAL_BYTES +
         1 + ExactBindingSnapshot.CAPACITY * PREMISE_BYTES
     const val MAX_FILE_BYTES = HEADER_BYTES +
@@ -105,7 +109,10 @@ internal object ExactHistoryCodec {
                     return HistoryDecodeResult.Rejected(HistoryDecodeError.UNSUPPORTED_SCHEMA)
                 }
                 val count = input.readInt()
-                require(count in 0..SessionCalculationHistory.MAX_ENTRIES)
+                require(
+                    count in 0..SessionCalculationHistory.MAX_ENTRIES &&
+                        count <= input.available() / MIN_RECORD_BYTES
+                )
                 val records = ArrayList<StoredHistoryRecord>(count)
                 val ids = HashSet<UUID>()
                 repeat(count) {
@@ -177,7 +184,9 @@ internal object ExactHistoryCodec {
         val expression = readText(HistoryCodec.MAX_EXPRESSION_BYTES)
         val value = readRational()
         val premiseCount = readUnsignedByte()
-        require(premiseCount <= ExactBindingSnapshot.CAPACITY)
+        require(
+            premiseCount <= ExactBindingSnapshot.CAPACITY && premiseCount <= available() / MIN_PREMISE_BYTES
+        )
         val premises = ArrayList<StoredPremise>(premiseCount)
         repeat(premiseCount) { premises.add(readPremise()) }
         return StoredHistoryRecord(
@@ -281,6 +290,9 @@ internal object ExactHistoryCodec {
     /** The same origin rules a live premise obeys; a zero baseline is never a stored value. */
     private fun validPremise(premise: StoredPremise): Boolean {
         if (ExactRequestProfile.of(premise.originVersions) == null) return false
+        if (premise.originVerification != VerificationDisposition.VERIFIED_EXACT &&
+            premise.originVerification != VerificationDisposition.NOT_CHECKED
+        ) return false
         return when (premise.originKind) {
             BindingOriginKind.ACCEPTED_RESULT -> premise.slot == BindingSlot.ANS
             BindingOriginKind.EXPLICIT_STORE_ACTION -> premise.slot != BindingSlot.ANS
