@@ -167,3 +167,7 @@ Physical-device qualification is deferred to integrated P13 qualification (and t
 ## Batch 09 final source acceptance and prospective D-45 renewal — 2026-12-24 Cairo
 
 GPT-6.2 verified exact B08C-F01 test-only delta at `7dcece61712f335d47f39f00ebef72380d0e8ad2`; SOURCE ACCEPTED. Director assigned Helium and prospectively renewed D-45/B09 for one guarded offline invocation, unused. 1296 expected / 78 XML, NOT RUN. `--continue` permitted only with verified unchanged guard semantics and exact nine tasks; no retry or source edits. P04 PARTIAL; release NO-GO. [Binding record](../reports/CAL-P04-B09-SOURCE-ACCEPTANCE-D45-RENEWAL.md).
+
+## Batch 09 local qualification — 2026-12-24 Cairo
+
+Batch 09 executed once (`D-45/B09` **`CONSUMED`**) at `8e8df90c8690c88869606a480324e63d49f5d390` (`exit 0`, `1,296/1,296` PASS across `78` fresh XML, `1,082/1,082` B07 + `278` app recovered + `808/808` B08 preserved, Debug & Release lint `0` errors / `0` fatals with only historical `OldTargetApi`). Strict disposition **`FAIL` (zero-compiler-warning gate only)** on `4` test-only `KeyEvent.ACTION_MULTIPLE` deprecation warnings (`BrandingResourceContractTest.kt:769,835` × 2 variants). Awaiting independent evidence reconciliation (`110` rows, manifest `60e24da5...`) and GPT-6.2/Director disposition. P04 `PARTIAL`; release `NO-GO`; P13/P14 and proposed Opus/Neon mission remain separate/unauthorized. [Qualification report](../reports/CAL-P04-DIRECT-BATCH-09-LOCAL-QUALIFICATION.md).
