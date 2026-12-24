@@ -7,7 +7,6 @@ import androidx.compose.ui.semantics.copyText
 import androidx.compose.ui.semantics.editableText
 import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.setSelection
-import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import java.text.Bidi
@@ -166,12 +165,9 @@ class LeftToRightExpressionTest {
         val source = "\u0661\u0662\u2212\u0663"
         val expression = LeftToRightExpression(source)
         assertTrue(expression.isTransformed)
-        val semantics = SemanticsConfiguration().apply {
-            text = AnnotatedString(expression.text)
-            rawExpressionPreview(expression.source)
-        }
+        val semantics = SemanticsConfiguration().apply { rawExpressionPreview(expression.source) }
         assertEquals(source, semantics[SemanticsProperties.Text].single().text)
-        assertFalse(requireNotNull(semantics[SemanticsActions.GetTextLayoutResult].action)(mutableListOf()))
+        assertFalse(semantics.contains(SemanticsActions.GetTextLayoutResult))
     }
 
     private fun assertMapping(source: String, drawn: String, forward: List<Int>, inverse: List<Int>): LeftToRightExpression {

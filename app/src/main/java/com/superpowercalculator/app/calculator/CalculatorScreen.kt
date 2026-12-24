@@ -63,6 +63,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.error
@@ -2061,7 +2062,7 @@ private fun HistoryExpressionPreview(source: String) {
         Text(
             text = expression.text,
             modifier = if (expression.isTransformed) {
-                Modifier.semantics { rawExpressionPreview(expression.source) }
+                Modifier.clearAndSetSemantics { rawExpressionPreview(expression.source) }
             } else Modifier,
             style = InstrumentTheme.typography.longResultReader,
             color = InstrumentTheme.colors.ink,

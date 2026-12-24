@@ -39,8 +39,7 @@ internal fun SemanticsPropertyReceiver.rawExpressionEditor(
     getTextLayoutResult { false }
 }
 
-/** The visible preview and its raw semantic text are peers on one node. */
+/** Supplies the preview node's text after the decorated Text semantics have been cleared. */
 internal fun SemanticsPropertyReceiver.rawExpressionPreview(source: String) {
     text = AnnotatedString(source)
-    getTextLayoutResult { false }
 }
