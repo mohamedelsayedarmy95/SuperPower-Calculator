@@ -52,7 +52,7 @@ This roadmap maps the Director's product vision to bounded, evidence-gated phase
 **Prerequisites:** P03 accepted; branding/trademark working-title decision (ADR-0015); design tokens approved.
 
 ### P05 — Advanced Scientific Calculation
-**Status:** ARCHITECTURE CANDIDATE — PROPOSED, independent review and Director ratification pending. Implementation NOT STARTED. [Candidate contract](../mathematics/P05-SCIENTIFIC-NUMERICAL-ARCHITECTURE.md).  
+**Status:** ARCHITECTURE DIRECTION independently supported with eight pre-B1 conditions; [proposed amendment](../mathematics/P05-SCIENTIFIC-NUMERICAL-ARCHITECTURE-B1-AMENDMENT.md) awaits focused non-author review and Director ratification. Implementation NOT STARTED. [Candidate contract](../mathematics/P05-SCIENTIFIC-NUMERICAL-ARCHITECTURE.md).  
 **Scope:** Complete scientific functions with explicit domains/branches: trig + inverse/hyperbolic, DEG/RAD/GRAD control & provenance, logs/exponentials/roots, powers, high-precision settings, exact/symbolic special-angle handling where specified, complex numbers, constants with provenance, domain validation and approximation labeling, precision/rounding UI, scientific error diagnostics.
 **Acceptance criteria:** Feature-by-feature correctness evidence against independent oracles/hand-derived cases (e.g., `tan(90°)` undefined, `cos(90°)` exact 0 or labeled approximation; domain errors structured; precision limits enforced); numerical stability & property tests pass; accuracy/precision documented with tolerances; UI exposes only verified capabilities; performance benchmarks within budgets.  
 **Prerequisites:** P04 accepted; precision/engine decisions; dependency approvals for any high-precision library.
