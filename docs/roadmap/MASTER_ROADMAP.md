@@ -163,3 +163,7 @@ P04 direct engineering remains on private `engineering/p04-direct-batch-01`, mai
 ### Director scheduling decision — 2026-12-20
 
 Physical-device qualification is deferred to integrated P13 qualification (and the P14 signed-candidate smoke remains mandatory). The 07C order is retained but not launched. Source/host-JVM engineering may continue under separate phase/slice authorization, with physical-only criteria carried explicitly as NOT RUN, not accepted. For sequencing purposes only this permits dependent source work where non-device prerequisites are met and no unresolved physical-dependent safety/correctness blocker prevents it. Full phase/release acceptance still requires actual applicable device evidence. No emulator substitute, new build authorization or product-scope change is implied. Refresh the complete device matrix and bind it to the actual final candidate, not the historical 07B APK.
+
+## Batch 09 final source acceptance and prospective D-45 renewal — 2026-12-24 Cairo
+
+GPT-6.2 verified exact B08C-F01 test-only delta at `7dcece61712f335d47f39f00ebef72380d0e8ad2`; SOURCE ACCEPTED. Director assigned Helium and prospectively renewed D-45/B09 for one guarded offline invocation, unused. 1296 expected / 78 XML, NOT RUN. `--continue` permitted only with verified unchanged guard semantics and exact nine tasks; no retry or source edits. P04 PARTIAL; release NO-GO. [Binding record](../reports/CAL-P04-B09-SOURCE-ACCEPTANCE-D45-RENEWAL.md).
