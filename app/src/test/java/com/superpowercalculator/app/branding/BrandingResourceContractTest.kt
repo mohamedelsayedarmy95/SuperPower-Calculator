@@ -32,6 +32,13 @@ import java.lang.reflect.Proxy
 import java.security.MessageDigest
 
 /**
+ * The value of the platform's deprecated `KeyEvent.ACTION_MULTIPLE`, which older devices can still
+ * deliver. Written out here so that these tests keep covering that action without referring to the
+ * deprecated symbol.
+ */
+private const val LEGACY_KEY_EVENT_ACTION_MULTIPLE = 2
+
+/**
  * Structural resource, manifest-security, localization, and canonical asset integrity
  * contract tests for the SuperPower Calculator brand identity (falsification matrix B-17..B-20).
  */
@@ -766,7 +773,7 @@ class BrandingResourceContractTest {
         assertEquals(IntroKeyEdge.KEY_DOWN, mapAndroidKeyActionToIntroKeyEdge(KeyEvent.ACTION_DOWN, isCanceled = false))
         assertEquals(IntroKeyEdge.KEY_UP, mapAndroidKeyActionToIntroKeyEdge(KeyEvent.ACTION_UP, isCanceled = false))
         assertEquals(IntroKeyEdge.OTHER, mapAndroidKeyActionToIntroKeyEdge(KeyEvent.ACTION_UP, isCanceled = true))
-        assertEquals(IntroKeyEdge.OTHER, mapAndroidKeyActionToIntroKeyEdge(KeyEvent.ACTION_MULTIPLE, isCanceled = false))
+        assertEquals(IntroKeyEdge.OTHER, mapAndroidKeyActionToIntroKeyEdge(LEGACY_KEY_EVENT_ACTION_MULTIPLE, isCanceled = false))
 
         for ((keyCode, _) in dismissalKeyCodes) {
             assertEquals(
@@ -832,7 +839,7 @@ class BrandingResourceContractTest {
 
                 // Key down, repeat/multiple, canceled up, and calculator keys are consumed without forwarding.
                 assertTrue(adapter.dispatchKeyEventDescriptor(keyCode, KeyEvent.ACTION_DOWN, false))
-                assertTrue(adapter.dispatchKeyEventDescriptor(keyCode, KeyEvent.ACTION_MULTIPLE, false))
+                assertTrue(adapter.dispatchKeyEventDescriptor(keyCode, LEGACY_KEY_EVENT_ACTION_MULTIPLE, false))
                 assertTrue(adapter.dispatchKeyEventDescriptor(keyCode, KeyEvent.ACTION_UP, true))
                 assertTrue(adapter.dispatchKeyEventDescriptor(KeyEvent.KEYCODE_1, KeyEvent.ACTION_DOWN, false))
                 assertTrue(adapter.dispatchKeyEventDescriptor(KeyEvent.KEYCODE_1, KeyEvent.ACTION_UP, false))
