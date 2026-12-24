@@ -125,6 +125,8 @@ data class EditorInput(
     val selectionStart: Int,
     val selectionEnd: Int,
     val composition: EditorComposition?,
+    /** Non-null for a selection-only action against a particular displayed draft. */
+    val selectionRevision: Long? = null,
 )
 
 private data class CalculationIntent(
@@ -201,6 +203,8 @@ private class LogicalCalculation(
     val id: Long,
     val input: CapturedInput,
     val replay: Boolean,
+    // Null records a denied admission. Retry and refresh must never ask again for this intent.
+    val originalPersistencePermit: Any?,
 ) {
     var accepted = false
     var historyRevoked = false
@@ -377,7 +381,7 @@ class CalculationSessionController(
     private val budgetProvider: () -> Budget = { Budget() },
     sessionId: Long = NEXT_SESSION_ID.getAndIncrement(),
     private val persistencePermit: () -> Any? = { null },
-    private val onPersistableHistory: (Any, CalculationHistoryEntry) -> Unit = { _, _ -> },
+    private val onPersistableHistory: (Any, CalculationHistoryEntry, DurableHistoryWrite) -> Unit = { _, _, _ -> },
     /** Admission for calculations that only the newer saved-history format can hold. */
     private val extendedPersistencePermit: () -> Any? = { null },
 ) {
@@ -391,7 +395,6 @@ class CalculationSessionController(
     private var logical: LogicalCalculation? = null
     private var nextLogicalId: Long = 1L
     private var activeHistoryRequest: RequestIdentity? = null
-    private var activePersistencePermit: Any? = null
     private var nextRequestId: Long = 1L
     private var nextEventId: Long = 1L
     private var activeToken: AtomicCancellationToken? = null
@@ -455,8 +458,14 @@ class CalculationSessionController(
         selectionEnd: Int,
         inputEpoch: Long = state.editorInputEpoch,
         composition: EditorComposition? = null,
+        selectionRevision: Long? = null,
     ) {
         if (disposed || inputEpoch != state.editorInputEpoch) return
+        // An IME edit can change the text within the same editor epoch. A semantic selection
+        // action for an older draft must never restore that text as an edit.
+        if (selectionRevision != null &&
+            (selectionRevision != state.revision || candidateText != state.draft.text)
+        ) return
         val outcome = ExpressionEdit.applyExternalEdit(
             current = state.draft,
             candidateText = candidateText,
@@ -522,9 +531,18 @@ class CalculationSessionController(
         // Busy, cancelled, failed and host-retired attempts keep their original capture.
         // An intent whose authority ended captures live values again.
         if (logical?.authorityRevoked != false || state.outcome is CalculationOutcome.Exact) {
+            val startingState = state
+            val previousCalculation = logical
             val replayInput = pendingReplay
-            val input = replayInput ?: liveInput(state.draft.text)
-            logical = LogicalCalculation(nextLogicalId++, input, replayInput != null)
+            val input = replayInput ?: liveInput(startingState.draft.text)
+            val permit = if (input.profile == ExactRequestProfile.LITERAL) {
+                persistencePermit()
+            } else {
+                extendedPersistencePermit()
+            }
+            // Settling storage can publish synchronously. Do not replace work started in that callback.
+            if (disposed || state !== startingState || logical !== previousCalculation) return
+            logical = LogicalCalculation(nextLogicalId++, input, replayInput != null, permit)
             pendingReplay = null
         }
         dispatchEvaluation(
@@ -823,7 +841,6 @@ class CalculationSessionController(
         pendingReplay = null
         logical?.historyRevoked = true
         activeHistoryRequest = null
-        activePersistencePermit = null
         publish(state.copy(announcement = null, replayDiscarded = state.replayDiscarded || discarded))
     }
 
@@ -1221,11 +1238,6 @@ class CalculationSessionController(
         activeToken = token
         activeIdentity = identity
         activeHistoryRequest = identity.takeUnless { calculation.historyRevoked }
-        activePersistencePermit = when {
-            calculation.historyRevoked -> null
-            snapshot.profile == ExactRequestProfile.LITERAL -> persistencePermit()
-            else -> extendedPersistencePermit()
-        }
         publish(
             state.copy(
                 editorInputEpoch = state.editorInputEpoch + 1L,
@@ -1298,7 +1310,7 @@ class CalculationSessionController(
         if (!isCurrent) return
 
         val recordHistory = activeHistoryRequest == incoming
-        val permit = activePersistencePermit
+        val permit = calculation.originalPersistencePermit
         releaseActive()
 
         val eventId = nextEventId++
@@ -1352,16 +1364,23 @@ class CalculationSessionController(
                         ),
                     ),
                 )
-                // A listener may clear history or retire the session during publication.
-                // Recheck admission immediately before handing the record to durable IO. The permit
-                // was issued for this profile, and the entry holds exactly the accepted premises.
+                // A synchronous listener can retire this host, revoke ordinary authority, or start
+                // another attempt (even one that restores this result). Check the issued request
+                // sequence as well as the published outcome before handing off the original permit.
                 if (permit != null && savedEntry != null && !disposed &&
-                    logical === calculation && !calculation.historyRevoked &&
+                    state.sessionId == incoming.sessionId && state.hostEpoch == incoming.hostEpoch &&
+                    state.revision == incoming.revision &&
+                    (state.outcome as? CalculationOutcome.Exact)?.result === accepted &&
+                    nextRequestId == incoming.requestId + 1L && activeIdentity == null &&
+                    logical === calculation && !calculation.authorityRevoked && !calculation.historyRevoked &&
                     history.find(calculation.id) === savedEntry &&
                     savedEntry.latestIdentity == incoming &&
                     savedEntry.versions == snapshot.profile.versions &&
                     savedEntry.capturedValues == referenced
-                ) onPersistableHistory(permit, savedEntry)
+                ) {
+                    val write = if (firstAcceptance) DurableHistoryWrite.CREATE else DurableHistoryWrite.UPDATE_EXISTING
+                    onPersistableHistory(permit, savedEntry, write)
+                }
             }
             is WorkerEvaluationOutcome.Failure -> {
                 publish(
@@ -1451,7 +1470,6 @@ class CalculationSessionController(
         activeToken = null
         activeIdentity = null
         activeHistoryRequest = null
-        activePersistencePermit = null
         pendingMemory = null
     }
 

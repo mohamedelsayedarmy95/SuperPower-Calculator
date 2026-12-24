@@ -70,7 +70,7 @@ class MemorySessionTest {
             budgetProvider = { budget },
             sessionId = 1L,
             persistencePermit = { permitCalls++; this },
-            onPersistableHistory = { _, entry -> saved.add(entry) },
+            onPersistableHistory = { _, entry, _ -> saved.add(entry) },
         )
         val state get() = controller.currentState
         val context get() = requireNotNull(state.visibleResultContext) { "no admissible visible result" }

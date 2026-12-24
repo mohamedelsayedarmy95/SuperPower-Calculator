@@ -12,6 +12,9 @@ internal enum class HistoryPersistenceMode { UNLOADED, DISABLED, ENABLED, BLOCKE
 internal enum class HistoryPersistenceWork { LOAD, ENABLE, SAVE, CLEAR, DISABLE, UPGRADE }
 internal enum class HistoryPersistenceAction { RELOAD, ENABLE, CLEAR, DISABLE, UPGRADE }
 
+/** Only the first acceptance of a deliberate intent can create a durable observation. */
+enum class DurableHistoryWrite { CREATE, UPDATE_EXISTING }
+
 /** Shortened text for the list only, never an operand. */
 internal data class SavedPremisePreview(val slot: BindingSlot, val value: String)
 internal data class SavedHistoryPreview(
@@ -30,8 +33,10 @@ internal class HistoryPersistenceUi(
     val entries: List<SavedHistoryPreview> = emptyList(),
     val schema: HistorySchema? = null,
 ) {
-    /** False while history is off, unreadable, or still in the format without named values. */
-    val savesExactValues: Boolean get() = !operationFailed && schema == HistorySchema.EXACT_VALUES
+    /** Admission remains open during an ordinary save, including a coalesced save. */
+    val admitsCalculations: Boolean get() = mode == HistoryPersistenceMode.ENABLED && schema != null &&
+        !operationFailed && (work == null || work == HistoryPersistenceWork.SAVE)
+    val savesExactValues: Boolean get() = admitsCalculations && schema == HistorySchema.EXACT_VALUES
     val canUpgrade: Boolean get() = canClear && schema == HistorySchema.LITERAL
     val canReload: Boolean get() = work == null && (mode == HistoryPersistenceMode.UNLOADED ||
         mode == HistoryPersistenceMode.BLOCKED || operationFailed)
@@ -56,8 +61,9 @@ internal interface HistoryCompletionDelivery {
 /**
  * Main-thread-confined process persistence coordinator, separate from math state.
  * Exactly one logical IO operation plus at most 100 coalesced pending live records.
- * Only successful computations dispatched during the same enabled admission epoch
- * can enter the saved history. A destructive operation or reload rotates that epoch.
+ * Only an accepted calculation with a current original permit can create a record.
+ * A refresh can update its mapped UUID, including one retained by a confirmed upgrade.
+ * Controls and failures revoke creation permits by rotating the admission epoch.
  *
  * The IO task captures the exact originating store snapshot. Pending live events are
  * not pre-authorized store writes: after a successful save the same admission epoch
@@ -72,9 +78,16 @@ internal class HistoryPersistenceController(
 ) {
     private val store by lazy(LazyThreadSafetyMode.NONE, storeFactory)
     private data class LiveKey(val sessionId: Long, val calculationId: Long)
+    private data class MappedRecord(val id: UUID, val originalPermit: Any)
+    private data class PendingWrite(
+        val entry: CalculationHistoryEntry,
+        val originalPermit: Any,
+        val write: DurableHistoryWrite,
+    )
+
     private data class Completion(
         val snapshot: HistoryStoreSnapshot,
-        val mapping: Map<LiveKey, UUID>,
+        val mapping: Map<LiveKey, MappedRecord>,
         val previews: List<SavedHistoryPreview>,
         val applied: Boolean,
     )
@@ -90,9 +103,9 @@ internal class HistoryPersistenceController(
     }
 
     private var committed: HistoryStoreSnapshot? = null
-    private var mapping: Map<LiveKey, UUID> = emptyMap()
+    private var mapping: Map<LiveKey, MappedRecord> = emptyMap()
     private var previews: List<SavedHistoryPreview> = emptyList()
-    private val pending = LinkedHashMap<LiveKey, CalculationHistoryEntry>()
+    private val pending = LinkedHashMap<LiveKey, PendingWrite>()
     private var admissionEpoch: Any = Any()
     private var active: Operation? = null
     private var operationFailed = false
@@ -117,23 +130,38 @@ internal class HistoryPersistenceController(
 
     fun admissionPermit(): Any? {
         recoverUndeliveredCompletion()
-        return if (
-            !operationFailed && committed?.state is HistoryStoreState.Enabled &&
-            (ui.work == null || ui.work == HistoryPersistenceWork.SAVE)
-        ) admissionEpoch else null
+        return admissionEpoch.takeIf { ui.admitsCalculations }
     }
 
     /** [admissionPermit] for named values and localized digits, which only schema 2 can hold. */
-    fun extendedAdmissionPermit(): Any? = admissionPermit()?.takeIf { committedSchema() == HistorySchema.EXACT_VALUES }
+    fun extendedAdmissionPermit(): Any? = admissionPermit()?.takeIf { ui.savesExactValues }
 
-    private fun committedSchema(): HistorySchema? = (committed?.state as? HistoryStoreState.Enabled)?.schema
-
-    fun accept(permit: Any, entry: CalculationHistoryEntry) {
-        if (permit !== admissionPermit()) return
-        if (entry.versions != ContractVersions.CURRENT && committedSchema() != HistorySchema.EXACT_VALUES) return
+    fun accept(permit: Any, entry: CalculationHistoryEntry, write: DurableHistoryWrite) {
+        val currentPermit = admissionPermit() ?: return
+        if (entry.versions != ContractVersions.CURRENT && !ui.savesExactValues) return
         val key = LiveKey(entry.latestIdentity.sessionId, entry.id)
+        val mapped = mapping[key]
+        val queued = pending[key]
+        if (queued != null && queued.originalPermit !== permit) return
+        when (write) {
+            DurableHistoryWrite.CREATE -> {
+                if (permit !== currentPermit || mapped != null || queued != null) return
+            }
+            DurableHistoryWrite.UPDATE_EXISTING -> {
+                if (mapped != null) {
+                    // Across upgrade, only the original intent still mapped to this UUID may update it.
+                    if (mapped.originalPermit !== permit) return
+                } else if (active == null || permit !== currentPermit) {
+                    // An in-flight save may commit a creation before this update reaches the worker.
+                    return
+                }
+            }
+        }
+        // An update can coalesce into a creation already queued under the same permit. It cannot
+        // itself create authority if the original insert never commits or has been evicted.
+        val queuedWrite = queued?.write ?: write
         pending.remove(key)
-        pending[key] = entry
+        pending[key] = PendingWrite(entry, permit, queuedWrite)
         if (pending.size > SessionCalculationHistory.MAX_ENTRIES) {
             pending.remove(pending.keys.first())
         }
@@ -195,26 +223,43 @@ internal class HistoryPersistenceController(
         val batch = pending.toList()
         pending.clear()
         val priorMapping = mapping
+        val priorPreviews = previews
+        val epoch = admissionEpoch
         begin(HistoryPersistenceWork.SAVE) {
             // All BigInteger formatting, UUID generation, codec work and disk IO are on this worker.
             val records = enabled.records.toMutableList()
             val ids = priorMapping.toMutableMap()
-            for ((key, entry) in batch) {
-                val prior = ids[key]?.takeIf { id -> records.any { it.id == id } }
-                val id = prior ?: allocateId(records, ids.values)
-                if (prior != null) records.removeAll { it.id == prior }
+            var changed = false
+            for ((key, pendingWrite) in batch) {
+                val (entry, permit, write) = pendingWrite
+                val mapped = ids[key]
+                val id = when (write) {
+                    DurableHistoryWrite.CREATE -> {
+                        if (permit !== epoch || mapped != null) continue
+                        allocateId(records, ids.values)
+                    }
+                    DurableHistoryWrite.UPDATE_EXISTING -> {
+                        if (mapped == null || mapped.originalPermit !== permit) continue
+                        val index = records.indexOfFirst { it.id == mapped.id }
+                        if (index < 0) continue
+                        records.removeAt(index)
+                        mapped.id
+                    }
+                }
                 records.add(0, StoredHistoryRecord(
                     id, entry.rawExpression, entry.value, entry.representation,
                     entry.verificationRequirement, entry.historicalVerification, entry.versions,
                     entry.capturedValues.map { storedPremise(it.binding) },
                 ))
-                ids[key] = id
+                ids[key] = MappedRecord(id, permit)
+                changed = true
             }
+            if (!changed) return@begin Completion(token, priorMapping, priorPreviews, true)
             // Trim once, after every refresh has had access to its original UUID.
             // At most 100 committed plus 100 pending records are staged on the IO worker.
             while (records.size > SessionCalculationHistory.MAX_ENTRIES) records.removeAt(records.lastIndex)
             val retained = records.mapTo(HashSet()) { it.id }
-            ids.entries.removeAll { it.value !in retained }
+            ids.entries.removeAll { it.value.id !in retained }
             fromResult(store.save(token, records), ids.toMap())
         }
     }
@@ -224,20 +269,22 @@ internal class HistoryPersistenceController(
         binding.slot, binding.value, binding.origin.kind, binding.origin.disposition, binding.origin.versions,
     )
 
-    private fun allocateId(records: List<StoredHistoryRecord>, reserved: Collection<UUID>): UUID {
+    private fun allocateId(records: List<StoredHistoryRecord>, reserved: Collection<MappedRecord>): UUID {
         repeat(16) {
             val candidate = newId()
-            if (candidate != UUID(0, 0) && candidate !in reserved && records.none { it.id == candidate }) return candidate
+            if (candidate != UUID(0, 0) && reserved.none { it.id == candidate } &&
+                records.none { it.id == candidate }
+            ) return candidate
         }
         throw IllegalStateException("History identifier allocation failed")
     }
 
-    private fun fromResult(result: HistoryOperationResult, ids: Map<LiveKey, UUID>): Completion = when (result) {
+    private fun fromResult(result: HistoryOperationResult, ids: Map<LiveKey, MappedRecord>): Completion = when (result) {
         is HistoryOperationResult.Applied -> completion(result.snapshot, ids, true)
         is HistoryOperationResult.Rejected -> completion(result.snapshot, emptyMap(), false)
     }
 
-    private fun completion(snapshot: HistoryStoreSnapshot, ids: Map<LiveKey, UUID>, applied: Boolean): Completion {
+    private fun completion(snapshot: HistoryStoreSnapshot, ids: Map<LiveKey, MappedRecord>, applied: Boolean): Completion {
         val records = (snapshot.state as? HistoryStoreState.Enabled)?.records.orEmpty()
         val items = records.map { record ->
             SavedHistoryPreview(

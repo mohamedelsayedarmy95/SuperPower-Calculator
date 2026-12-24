@@ -47,7 +47,7 @@ class AnsSessionTest {
             mainPoster = MainThreadPoster { it.run() },
             budgetProvider = { budget },
             persistencePermit = { permitCalls++; permit },
-            onPersistableHistory = { observed, entry ->
+            onPersistableHistory = { observed, entry, _ ->
                 assertTrue(observed === permit)
                 saved.add(entry)
             },

@@ -2,6 +2,7 @@ package com.superpowercalculator.app.calculator
 
 import com.superpowercalculator.math.contracts.BindingOriginKind
 import com.superpowercalculator.math.contracts.BindingSlot
+import com.superpowercalculator.math.contracts.Budget
 import com.superpowercalculator.math.contracts.ContractVersions
 import com.superpowercalculator.math.contracts.ExactRepresentation
 import com.superpowercalculator.math.contracts.Rational
@@ -119,9 +120,13 @@ class HistoryPersistenceControllerTest {
         fun stored(): List<StoredHistoryRecord> =
             (HistoryCodec.decode(requireNotNull(file.bytes)) as HistoryDecodeResult.Loaded).records
 
-        fun calculation(worker: ManualWorker = ManualWorker()) = CalculationSessionController(
+        fun calculation(
+            worker: ManualWorker = ManualWorker(),
+            budgetProvider: () -> Budget = { Budget() },
+        ) = CalculationSessionController(
             dispatcher = worker,
             mainPoster = MainThreadPoster { it.run() },
+            budgetProvider = budgetProvider,
             persistencePermit = owner::admissionPermit,
             onPersistableHistory = owner::accept,
             extendedPersistencePermit = owner::extendedAdmissionPermit,
@@ -209,7 +214,7 @@ class HistoryPersistenceControllerTest {
         val f = Fixture()
         f.enable()
         val permit = requireNotNull(f.owner.admissionPermit())
-        f.owner.accept(permit, entry(1))
+        f.owner.accept(permit, entry(1), DurableHistoryWrite.CREATE)
         f.drain()
         val before = f.owner.ui
         f.action(HistoryPersistenceAction.DISABLE)
@@ -218,11 +223,11 @@ class HistoryPersistenceControllerTest {
         assertEquals(1, f.file.deletes)
         f.action(HistoryPersistenceAction.ENABLE)
         f.drain()
-        f.owner.accept(permit, entry(2))
+        f.owner.accept(permit, entry(2), DurableHistoryWrite.CREATE)
         f.owner.action(HistoryPersistenceAction.DISABLE, before)
         assertTrue(f.worker.tasks.isEmpty())
         assertTrue(f.stored().isEmpty())
-        f.owner.accept(requireNotNull(f.owner.admissionPermit()), entry(3))
+        f.owner.accept(requireNotNull(f.owner.admissionPermit()), entry(3), DurableHistoryWrite.CREATE)
         f.drain()
         assertEquals("3+1", f.stored().single().expression)
     }
@@ -232,10 +237,10 @@ class HistoryPersistenceControllerTest {
         val f = Fixture()
         f.enable()
         val permit = requireNotNull(f.owner.admissionPermit())
-        f.owner.accept(permit, entry(1))
-        f.owner.accept(permit, entry(2))
-        f.owner.accept(permit, entry(2, revision = 3))
-        f.owner.accept(permit, entry(1, session = 2))
+        f.owner.accept(permit, entry(1), DurableHistoryWrite.CREATE)
+        f.owner.accept(permit, entry(2), DurableHistoryWrite.CREATE)
+        f.owner.accept(permit, entry(2, revision = 3), DurableHistoryWrite.UPDATE_EXISTING)
+        f.owner.accept(permit, entry(1, session = 2), DurableHistoryWrite.CREATE)
         assertEquals(1, f.worker.tasks.size)
         f.step()
         assertEquals(1, f.worker.tasks.size)
@@ -243,7 +248,7 @@ class HistoryPersistenceControllerTest {
         f.step()
         assertEquals(3, f.stored().size)
         assertEquals(3, f.stored().map { it.id }.toSet().size)
-        f.owner.accept(permit, entry(1, revision = 4))
+        f.owner.accept(permit, entry(1, revision = 4), DurableHistoryWrite.UPDATE_EXISTING)
         f.drain()
         assertEquals(3, f.stored().size)
         assertEquals(firstId, f.stored().first().id)
@@ -254,7 +259,7 @@ class HistoryPersistenceControllerTest {
         val f = Fixture()
         f.enable()
         val permit = requireNotNull(f.owner.admissionPermit())
-        for (id in 1L..150L) f.owner.accept(permit, entry(id))
+        for (id in 1L..150L) f.owner.accept(permit, entry(id), DurableHistoryWrite.CREATE)
         assertEquals(1, f.worker.tasks.size)
         f.drain()
         assertEquals(100, f.stored().size)
@@ -266,12 +271,12 @@ class HistoryPersistenceControllerTest {
         val f = Fixture()
         f.enable()
         val permit = requireNotNull(f.owner.admissionPermit())
-        f.owner.accept(permit, entry(1))
+        f.owner.accept(permit, entry(1), DurableHistoryWrite.CREATE)
         f.drain()
         val old = f.owner.ui
         val id = old.entries.single().id
         assertNotNull(f.owner.recall(id, old))
-        f.owner.accept(permit, entry(2))
+        f.owner.accept(permit, entry(2), DurableHistoryWrite.CREATE)
         val busy = f.owner.ui
         f.owner.action(HistoryPersistenceAction.CLEAR, old)
         f.owner.action(HistoryPersistenceAction.DISABLE, busy)
@@ -291,8 +296,8 @@ class HistoryPersistenceControllerTest {
         val original = f.file.bytes!!.copyOf()
         val permit = requireNotNull(f.owner.admissionPermit())
         f.file.failWrite = true
-        f.owner.accept(permit, entry(1))
-        f.owner.accept(permit, entry(2))
+        f.owner.accept(permit, entry(1), DurableHistoryWrite.CREATE)
+        f.owner.accept(permit, entry(2), DurableHistoryWrite.CREATE)
         f.step()
         assertTrue(f.owner.ui.operationFailed)
         assertEquals(HistoryStoreFailure.WRITE, f.owner.ui.failure)
@@ -303,9 +308,9 @@ class HistoryPersistenceControllerTest {
         f.action(HistoryPersistenceAction.RELOAD)
         f.drain()
         assertTrue(f.stored().isEmpty())
-        f.owner.accept(permit, entry(3))
+        f.owner.accept(permit, entry(3), DurableHistoryWrite.CREATE)
         assertTrue(f.worker.tasks.isEmpty())
-        f.owner.accept(requireNotNull(f.owner.admissionPermit()), entry(4))
+        f.owner.accept(requireNotNull(f.owner.admissionPermit()), entry(4), DurableHistoryWrite.CREATE)
         f.drain()
         assertEquals("4+1", f.stored().single().expression)
     }
@@ -316,14 +321,14 @@ class HistoryPersistenceControllerTest {
         val generated = ArrayDeque(listOf(existing.id, UUID(0, 0), UUID(9, 2)))
         val f = Fixture(MemoryFile(HistoryCodec.encode(listOf(existing)))) { generated.removeFirst() }
         f.start()
-        f.owner.accept(requireNotNull(f.owner.admissionPermit()), entry(1))
+        f.owner.accept(requireNotNull(f.owner.admissionPermit()), entry(1), DurableHistoryWrite.CREATE)
         f.drain()
         assertEquals(listOf(UUID(9, 2), existing.id), f.stored().map { it.id })
         var attempts = 0
         val original = HistoryCodec.encode(listOf(existing))
         val blocked = Fixture(MemoryFile(original.copyOf())) { attempts++; existing.id }
         blocked.start()
-        blocked.owner.accept(requireNotNull(blocked.owner.admissionPermit()), entry(1))
+        blocked.owner.accept(requireNotNull(blocked.owner.admissionPermit()), entry(1), DurableHistoryWrite.CREATE)
         blocked.drain()
         assertEquals(16, attempts)
         assertTrue(blocked.owner.ui.operationFailed)
@@ -338,7 +343,7 @@ class HistoryPersistenceControllerTest {
         var calls = 0
         val listener: (HistoryPersistenceUi) -> Unit = { calls++ }
         f.owner.addListener(listener)
-        f.owner.accept(requireNotNull(f.owner.admissionPermit()), entry(1))
+        f.owner.accept(requireNotNull(f.owner.admissionPermit()), entry(1), DurableHistoryWrite.CREATE)
         f.owner.removeListener(listener)
         val detachedCalls = calls
         f.worker.runNext()
@@ -452,8 +457,8 @@ class HistoryPersistenceControllerTest {
         val f = Fixture(newId = { throw AssertionError("synthetic") })
         f.enable()
         val permit = requireNotNull(f.owner.admissionPermit())
-        f.owner.accept(permit, entry(1))
-        f.owner.accept(permit, entry(2))
+        f.owner.accept(permit, entry(1), DurableHistoryWrite.CREATE)
+        f.owner.accept(permit, entry(2), DurableHistoryWrite.CREATE)
         f.step()
         assertTrue(f.owner.ui.operationFailed)
         assertNull(f.owner.ui.work)
@@ -464,7 +469,7 @@ class HistoryPersistenceControllerTest {
         f.action(HistoryPersistenceAction.RELOAD)
         f.drain()
         assertFalse(f.owner.ui.operationFailed)
-        f.owner.accept(permit, entry(3))
+        f.owner.accept(permit, entry(3), DurableHistoryWrite.CREATE)
         assertTrue(f.worker.tasks.isEmpty())
     }
 
@@ -522,7 +527,7 @@ class HistoryPersistenceControllerTest {
         val f = Fixture()
         f.enable()
         val permit = requireNotNull(f.owner.admissionPermit())
-        f.owner.accept(permit, entry(1))
+        f.owner.accept(permit, entry(1), DurableHistoryWrite.CREATE)
         f.main.scheduleAdmit = false
         f.main.postAdmit = false
         f.main.runNext()
@@ -549,13 +554,13 @@ class HistoryPersistenceControllerTest {
         val f = Fixture()
         f.enable()
         val permit = requireNotNull(f.owner.admissionPermit())
-        for (id in 1L..100L) f.owner.accept(permit, entry(id))
+        for (id in 1L..100L) f.owner.accept(permit, entry(id), DurableHistoryWrite.CREATE)
         f.drain()
         val originalId = f.stored().last().id
         assertEquals("1+1", f.stored().last().expression)
-        f.owner.accept(permit, entry(100, revision = 101))
-        f.owner.accept(permit, entry(101))
-        f.owner.accept(permit, entry(1, revision = 102))
+        f.owner.accept(permit, entry(100, revision = 101), DurableHistoryWrite.UPDATE_EXISTING)
+        f.owner.accept(permit, entry(101), DurableHistoryWrite.CREATE)
+        f.owner.accept(permit, entry(1, revision = 102), DurableHistoryWrite.UPDATE_EXISTING)
         f.drain()
         val records = f.stored()
         assertEquals(100, records.size)
@@ -629,7 +634,7 @@ class HistoryPersistenceControllerTest {
             calc.evaluate(worker, expression)
             assertTrue(f.worker.tasks.isEmpty())
             // The owner refuses such an entry even when a caller holds the older permit.
-            f.owner.accept(permit, calc.currentState.historyEntries.first())
+            f.owner.accept(permit, calc.currentState.historyEntries.first(), DurableHistoryWrite.CREATE)
             assertTrue(f.worker.tasks.isEmpty())
         }
         assertEquals(4, calc.currentState.historyEntries.size)
@@ -739,7 +744,7 @@ class HistoryPersistenceControllerTest {
         val f = olderHistory()
         f.start()
         val shown = f.owner.ui
-        f.owner.accept(requireNotNull(f.owner.admissionPermit()), entry(1))
+        f.owner.accept(requireNotNull(f.owner.admissionPermit()), entry(1), DurableHistoryWrite.CREATE)
         val busy = f.owner.ui
         f.owner.action(HistoryPersistenceAction.UPGRADE, shown)
         f.owner.action(HistoryPersistenceAction.UPGRADE, busy)
@@ -820,5 +825,381 @@ class HistoryPersistenceControllerTest {
             if (control == HistoryPersistenceAction.CLEAR) assertTrue(f.stored().isEmpty())
             else assertNull(f.file.bytes)
         }
+    }
+
+    /** Rejects a decimal refresh that inserts the cleared named-value record with another UUID. */
+    @Test
+    fun clearedSavedRecordCannotBeRecreatedByARepresentationRefresh() {
+        val f = Fixture().also { it.enable() }
+        val worker = ManualWorker()
+        val calc = f.calculation(worker)
+        calc.evaluate(worker, "3")
+        calc.evaluate(worker, "Ans/2")
+        f.drain()
+        val original = f.stored().first()
+        assertEquals(Rational.of(3), original.premises.single().value)
+        val oldPermit = requireNotNull(f.owner.extendedAdmissionPermit())
+
+        f.action(HistoryPersistenceAction.CLEAR)
+        f.drain()
+        assertTrue(oldPermit !== f.owner.extendedAdmissionPermit())
+        calc.onRequestRepresentation(ExactRepresentation.DECIMAL)
+        worker.runNext()
+        assertEquals("1.5", calc.currentCopyPayload())
+        assertTrue(f.worker.tasks.isEmpty())
+        assertTrue(f.stored().isEmpty())
+        assertEquals(2, calc.currentState.historyEntries.size)
+
+        calc.onCalculate()
+        worker.runNext()
+        f.drain()
+        val fresh = f.stored().single()
+        assertTrue(original.id != fresh.id)
+        assertEquals(Rational.of(3, 4), fresh.value)
+        assertEquals(Rational.of(3, 2), fresh.premises.single().value)
+    }
+
+    /** Rejects persisting a cleared observation when its first independent check later succeeds. */
+    @Test
+    fun checkRefreshAfterSavedClearKeepsTheResultInSessionOnly() {
+        val f = Fixture().also { it.enable() }
+        val worker = ManualWorker()
+        var budget = Budget(maxVerificationOperations = 0)
+        val calc = f.calculation(worker) { budget }
+        calc.evaluate(worker, "1/4")
+        f.drain()
+        assertEquals(VerificationDisposition.NOT_CHECKED, f.stored().single().historicalVerification)
+        f.action(HistoryPersistenceAction.CLEAR)
+        f.drain()
+
+        budget = Budget()
+        calc.onRequireCheck()
+        worker.runNext()
+        val result = (calc.currentState.outcome as CalculationOutcome.Exact).result
+        assertTrue(result.display.checkSummary.isChecked)
+        assertTrue(f.worker.tasks.isEmpty())
+        assertTrue(f.stored().isEmpty())
+    }
+
+    /** Rejects obtaining creation authority on the first successful attempt after Clear. */
+    @Test
+    fun retryAfterSavedClearCannotUseTheNewEpoch() {
+        val f = Fixture().also { it.enable() }
+        val worker = ManualWorker()
+        val calc = f.calculation(worker)
+        calc.evaluate(worker, "3")
+        f.drain()
+        cancelAttempt(calc, worker, "Ans/2")
+        f.action(HistoryPersistenceAction.CLEAR)
+        f.drain()
+        calc.onRetry()
+        worker.runNext()
+        assertEquals("3/2", calc.currentCopyPayload())
+        assertTrue(f.worker.tasks.isEmpty())
+        assertTrue(f.stored().isEmpty())
+    }
+
+    /** Rejects upgrading a denied schema-1 bound permit while retrying the same intent. */
+    @Test
+    fun upgradeCannotGrantCreationToAnOriginallyIneligibleBoundIntent() {
+        val f = olderHistory().also { it.start() }
+        val worker = ManualWorker()
+        val calc = f.calculation(worker)
+        calc.evaluate(worker, "3")
+        f.drain()
+        val before = f.stored()
+        assertNull(f.owner.extendedAdmissionPermit())
+        cancelAttempt(calc, worker, "Ans/2")
+        f.action(HistoryPersistenceAction.UPGRADE)
+        f.drain()
+        assertNotNull(f.owner.extendedAdmissionPermit())
+
+        calc.onRetry()
+        worker.runNext()
+        assertEquals("3/2", calc.currentCopyPayload())
+        calc.onRequestRepresentation(ExactRepresentation.DECIMAL)
+        worker.runNext()
+        assertEquals("1.5", calc.currentCopyPayload())
+        assertTrue(f.worker.tasks.isEmpty())
+        assertEquals(before, f.stored())
+    }
+
+    /** Rejects fresh creation permits on fraction or optional-check recovery of the original replay. */
+    @Test
+    fun firstAcceptanceThroughRecoveryAfterClearCannotSaveTheOldIntent() {
+        for (fractionRecovery in listOf(true, false)) {
+            val record = if (fractionRecovery) {
+                stored(UUID(3, 4)).copy(
+                    expression = "Ans/3",
+                    versions = ContractVersions.BOUND,
+                    premises = listOf(StoredPremise(
+                        BindingSlot.ANS, Rational.of(2), BindingOriginKind.ACCEPTED_RESULT,
+                        VerificationDisposition.VERIFIED_EXACT, ContractVersions.CURRENT,
+                    )),
+                )
+            } else {
+                stored(UUID(3, 4))
+            }
+            val encoded = HistoryCodec.encode(listOf(record), HistorySchema.EXACT_VALUES)
+            val f = Fixture(MemoryFile(encoded)).also { it.start() }
+            val worker = ManualWorker()
+            val calc = f.calculation(worker) {
+                if (fractionRecovery) Budget() else Budget(maxVerificationOperations = 0)
+            }
+            calc.onOpenOverlay(ContextualView.HISTORY)
+            assertTrue(calc.onRecallStoredHistory(requireNotNull(f.owner.recall(record.id, f.owner.ui))))
+            calc.onCalculate()
+            worker.runNext()
+            assertTrue(calc.currentState.outcome is CalculationOutcome.Failure)
+            f.action(HistoryPersistenceAction.CLEAR)
+            f.drain()
+
+            if (fractionRecovery) {
+                calc.onRequestRepresentation(ExactRepresentation.FRACTION)
+            } else {
+                calc.onCalculateWithOptionalCheck()
+            }
+            worker.runNext()
+            assertEquals(if (fractionRecovery) "2/3" else "0.3", calc.currentCopyPayload())
+            assertFalse(calc.currentState.ansAvailable)
+            assertTrue(f.worker.tasks.isEmpty())
+            assertTrue(f.stored().isEmpty())
+        }
+    }
+
+    private fun cancelAttempt(calc: CalculationSessionController, worker: ManualWorker, expression: String) {
+        calc.onClear()
+        calc.onInsertText(expression)
+        calc.onCalculate()
+        calc.onCancel()
+        worker.runNext()
+        assertTrue(calc.currentState.outcome is CalculationOutcome.Cancelled)
+    }
+
+    /** Rejects restoring an old calculation to the new file after disable and explicit re-enable. */
+    @Test
+    fun refreshAfterDisableAndReenableCannotRecreateTheOldObservation() {
+        val f = Fixture().also { it.enable() }
+        val worker = ManualWorker()
+        val calc = f.calculation(worker)
+        calc.evaluate(worker, "1/4")
+        f.drain()
+        f.action(HistoryPersistenceAction.DISABLE)
+        f.drain()
+        assertNull(f.file.bytes)
+        f.action(HistoryPersistenceAction.ENABLE)
+        f.drain()
+
+        calc.onRequestRepresentation(ExactRepresentation.DECIMAL)
+        worker.runNext()
+        assertEquals("0.25", calc.currentCopyPayload())
+        assertTrue(f.worker.tasks.isEmpty())
+        assertTrue(f.stored().isEmpty())
+    }
+
+    /** Rejects allocating a UUID when the record disappears before an already queued update. */
+    @Test
+    fun refreshQueuedBehindEvictionCannotAllocateAReplacementUuid() {
+        val f = Fixture().also { it.enable() }
+        val worker = ManualWorker()
+        val calc = f.calculation(worker)
+        calc.evaluate(worker, "1/4")
+        f.drain()
+        val original = f.stored().single().id
+        val permit = requireNotNull(f.owner.admissionPermit())
+        for (id in 1L..99L) {
+            f.owner.accept(permit, entry(id, session = -1), DurableHistoryWrite.CREATE)
+        }
+        f.drain()
+        assertEquals(original, f.stored().last().id)
+
+        val writes = f.file.writes
+        f.owner.accept(permit, entry(100, session = -1), DurableHistoryWrite.CREATE)
+        calc.onRequestRepresentation(ExactRepresentation.DECIMAL)
+        worker.runNext()
+        f.drain()
+        assertEquals("0.25", calc.currentCopyPayload())
+        assertEquals(writes + 1, f.file.writes)
+        assertFalse(f.stored().any { it.id == original || it.expression == "1/4" })
+        assertEquals(100, f.stored().size)
+    }
+
+    /** Rejects dropping a refresh submitted while the original UUID is still being committed. */
+    @Test
+    fun refreshWhileCreationIsInFlightUpdatesTheSameUuid() {
+        val f = Fixture().also { it.enable() }
+        val worker = ManualWorker()
+        val calc = f.calculation(worker)
+        calc.evaluate(worker, "1/4")
+        assertEquals(HistoryPersistenceWork.SAVE, f.owner.ui.work)
+        calc.onRequestRepresentation(ExactRepresentation.DECIMAL)
+        worker.runNext()
+        f.step()
+        val original = f.stored().single().id
+        f.drain()
+        assertEquals(original, f.stored().single().id)
+        assertEquals(ExactRepresentation.DECIMAL, f.stored().single().representation)
+    }
+
+    /** Rejects dispatching a save when synchronous result publication retires ordinary authority. */
+    @Test
+    fun reentrantHostRetirementOrStorePreventsDurableHandoff() {
+        for (retireHost in listOf(true, false)) {
+            val f = Fixture().also { it.enable() }
+            val worker = ManualWorker()
+            val calc = f.calculation(worker)
+            var armed = true
+            calc.addListener { state ->
+                if (armed && state.outcome is CalculationOutcome.Exact) {
+                    armed = false
+                    if (retireHost) {
+                        calc.onHostStoppedOrReplaced()
+                        // The retired result is still visible and deliberately reusable under D11.
+                        assertNotNull(calc.currentState.visibleResultContext)
+                    } else {
+                        calc.onVariableStore(BindingSlot.A, requireNotNull(state.visibleResultContext))
+                    }
+                }
+            }
+            calc.evaluate(worker, "1/4")
+            assertFalse(armed)
+            assertEquals("1/4", calc.currentCopyPayload())
+            if (retireHost) {
+                assertEquals(1L, calc.currentState.hostEpoch)
+            } else {
+                assertEquals(Rational.of(1, 4), calc.currentState.liveValue(BindingSlot.A)?.binding?.value)
+            }
+            assertTrue(f.worker.tasks.isEmpty())
+            assertTrue(f.stored().isEmpty())
+
+            calc.onCalculate()
+            worker.runNext()
+            f.drain()
+            assertEquals(Rational.of(1, 4), f.stored().single().value)
+        }
+    }
+
+    /** Rejects handoff by the outer acceptance after a reentrant attempt becomes the current owner. */
+    @Test
+    fun reentrantRepresentationAttemptSupersedesTheOuterAcceptance() {
+        val f = Fixture().also { it.enable() }
+        val worker = ManualWorker()
+        val calc = f.calculation(worker)
+        var armed = true
+        calc.addListener { state ->
+            if (armed && state.outcome is CalculationOutcome.Exact) {
+                armed = false
+                calc.onRequestRepresentation(ExactRepresentation.DECIMAL)
+            }
+        }
+        calc.evaluate(worker, "1/4")
+        assertFalse(armed)
+        assertTrue(calc.currentState.isRunning)
+        assertTrue(f.worker.tasks.isEmpty())
+        worker.runNext()
+        assertEquals("0.25", calc.currentCopyPayload())
+        assertTrue(f.worker.tasks.isEmpty())
+        assertTrue(f.stored().isEmpty())
+    }
+
+    /** Rejects submission after a listener clears the session record or disposes the session. */
+    @Test
+    fun reentrantSessionClearOrDisposalPreventsDurableHandoff() {
+        for (dispose in listOf(true, false)) {
+            val f = Fixture().also { it.enable() }
+            val worker = ManualWorker()
+            val calc = f.calculation(worker)
+            var armed = true
+            calc.addListener { state ->
+                if (armed && state.outcome is CalculationOutcome.Exact) {
+                    armed = false
+                    if (dispose) {
+                        calc.dispose()
+                    } else {
+                        calc.onOpenOverlay(ContextualView.HISTORY)
+                        calc.onClearHistory()
+                    }
+                }
+            }
+            calc.evaluate(worker, "1/4")
+            assertFalse(armed)
+            assertEquals(if (dispose) null else "1/4", calc.currentCopyPayload())
+            assertTrue(calc.currentState.historyEntries.isEmpty())
+            assertTrue(f.worker.tasks.isEmpty())
+            assertTrue(f.stored().isEmpty())
+        }
+    }
+
+    /** Rejects duplicate or foreign math completions that enqueue further durable writes during publication. */
+    @Test
+    fun reentrantForeignAndDuplicateCompletionsCannotSubmitHistory() {
+        val f = Fixture().also { it.enable() }
+        val worker = ManualWorker()
+        val retired = f.calculation(worker)
+        retired.onInsertText("2/3")
+        retired.onCalculate()
+        val foreign = worker.tasks.removeFirst()
+        retired.onHostStoppedOrReplaced()
+
+        val current = f.calculation(worker)
+        current.onInsertText("1/4")
+        current.onCalculate()
+        val owned = worker.tasks.removeFirst()
+        var armed = true
+        current.addListener { state ->
+            if (armed && state.outcome is CalculationOutcome.Exact) {
+                armed = false
+                foreign.run()
+                owned.run()
+            }
+        }
+        val writes = f.file.writes
+        owned.run()
+        f.drain()
+        assertFalse(armed)
+        assertEquals(1, current.currentState.historyEntries.size)
+        assertTrue(retired.currentState.historyEntries.isEmpty())
+        assertEquals("1/4", f.stored().single().expression)
+        assertEquals(writes + 1, f.file.writes)
+    }
+
+    /** Rejects reporting schema-2 save eligibility while the owner has closed its admissions. */
+    @Test
+    fun saveDisclosureTracksTheRealAdmissionGateAcrossControlsAndOrdinaryWrites() {
+        val f = Fixture()
+        fun verifyGates(literal: Boolean, extended: Boolean) {
+            assertEquals(literal, f.owner.admissionPermit() != null)
+            assertEquals(extended, f.owner.extendedAdmissionPermit() != null)
+            assertEquals(literal, f.owner.ui.admitsCalculations)
+            assertEquals(extended, f.owner.ui.savesExactValues)
+        }
+        f.owner.start()
+        verifyGates(literal = false, extended = false)
+        f.drain()
+        f.action(HistoryPersistenceAction.ENABLE)
+        verifyGates(literal = false, extended = false)
+        f.drain()
+        verifyGates(literal = true, extended = true)
+        f.owner.accept(requireNotNull(f.owner.admissionPermit()), entry(1), DurableHistoryWrite.CREATE)
+        assertEquals(HistoryPersistenceWork.SAVE, f.owner.ui.work)
+        verifyGates(literal = true, extended = true)
+        f.drain()
+        f.action(HistoryPersistenceAction.CLEAR)
+        verifyGates(literal = false, extended = false)
+        f.drain()
+        verifyGates(literal = true, extended = true)
+        f.action(HistoryPersistenceAction.DISABLE)
+        verifyGates(literal = false, extended = false)
+        f.drain()
+        verifyGates(literal = false, extended = false)
+
+        val older = olderHistory().also { it.start() }
+        assertNotNull(older.owner.admissionPermit())
+        assertNull(older.owner.extendedAdmissionPermit())
+        older.action(HistoryPersistenceAction.UPGRADE)
+        assertFalse(older.owner.ui.admitsCalculations)
+        assertFalse(older.owner.ui.savesExactValues)
+        older.drain()
+        assertTrue(older.owner.ui.savesExactValues)
     }
 }

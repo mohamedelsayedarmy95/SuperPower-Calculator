@@ -298,9 +298,13 @@ class ResourceAndThemeContractTest {
         assertEquals("عدّل التعبير المحفوظ كعملية حسابية جديدة", ar["calc_saved_edit"])
         val labels = listOf("calc_history_edit", "calc_saved_edit", "calc_history_recall", "calc_history_replay")
         for (strings in listOf(en, ar)) assertEquals(labels.size, labels.map { strings[it] }.toSet().size)
-        assertTrue("A past calculation never changes" in en.getValue("calc_history_scope"))
+        assertTrue("Edit opens a new draft and leaves the original calculation unchanged." in en.getValue("calc_history_scope"))
+        assertTrue("Select Calculate for a new result." in en.getValue("calc_history_scope"))
+        assertTrue("اختر «احسب» للحصول على نتيجة جديدة." in ar.getValue("calc_history_scope"))
         for (key in listOf("calc_history_reuse_values", "calc_saved_reuse_values")) {
             assertTrue(key, "Edit uses the current values of Ans, Mem and variables." in en.getValue(key))
+            assertTrue(key, en.getValue(key).startsWith("Recall restores"))
+            assertTrue(key, ar.getValue(key).startsWith("يعيد الاستدعاء"))
         }
     }
 

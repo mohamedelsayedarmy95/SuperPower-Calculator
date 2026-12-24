@@ -42,7 +42,7 @@ class HistoryReuseSessionTest {
             dispatcher = dispatcher,
             mainPoster = MainThreadPoster { it.run() },
             persistencePermit = { literalPermitCalls++; literalPermit },
-            onPersistableHistory = { permit, entry -> saved.add(permit to entry) },
+            onPersistableHistory = { permit, entry, _ -> saved.add(permit to entry) },
             extendedPersistencePermit = { extendedPermitCalls++; extendedPermit },
         )
         val state get() = controller.currentState

@@ -142,8 +142,12 @@ object CalculatorUiText {
     @StringRes
     internal fun draftSavingRes(profile: ExactRequestProfile, storage: HistoryPersistenceUi): Int? = when {
         profile.acceptsBindings -> namedValueSavingRes(storage)
-        profile == ExactRequestProfile.LITERAL_LOCALIZED && storage.schema == HistorySchema.LITERAL ->
-            R.string.calc_localized_not_saved
+        profile == ExactRequestProfile.LITERAL_LOCALIZED && !storage.savesExactValues ->
+            if (storage.admitsCalculations && storage.schema == HistorySchema.LITERAL) {
+                R.string.calc_localized_not_saved
+            } else {
+                R.string.calc_localized_session_only
+            }
         else -> null
     }
 

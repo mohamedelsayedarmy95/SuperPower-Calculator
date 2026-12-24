@@ -39,20 +39,39 @@ class HistoryReuseUiContractTest {
     /** Rejects promising to save a calculation that the enabled file cannot hold. */
     @Test
     fun theEditorSaysWhatWillHappenToThisDraft() {
-        val off = storage(HistoryPersistenceMode.DISABLED)
-        val older = storage(schema = HistorySchema.LITERAL)
-        val exact = storage(schema = HistorySchema.EXACT_VALUES)
-        val failed = storage(schema = HistorySchema.EXACT_VALUES, operationFailed = true)
+        val exact = listOf(
+            storage(schema = HistorySchema.EXACT_VALUES),
+            storage(schema = HistorySchema.EXACT_VALUES, work = HistoryPersistenceWork.SAVE),
+        )
+        val older = listOf(
+            storage(schema = HistorySchema.LITERAL),
+            storage(schema = HistorySchema.LITERAL, work = HistoryPersistenceWork.SAVE),
+        )
+        val unavailable = listOf(
+            storage(HistoryPersistenceMode.DISABLED),
+            storage(HistoryPersistenceMode.UNLOADED),
+            storage(HistoryPersistenceMode.BLOCKED),
+            storage(schema = HistorySchema.EXACT_VALUES, operationFailed = true),
+        ) + HistoryPersistenceWork.entries.filter { it != HistoryPersistenceWork.SAVE }.map {
+            storage(schema = HistorySchema.EXACT_VALUES, work = it)
+        }
         for (named in listOf(ExactRequestProfile.BOUND, ExactRequestProfile.BOUND_LOCALIZED)) {
-            assertEquals(R.string.calc_bound_saved, CalculatorUiText.draftSavingRes(named, exact))
-            for (unsaved in listOf(off, older, failed)) {
+            for (eligible in exact) {
+                assertEquals(R.string.calc_bound_saved, CalculatorUiText.draftSavingRes(named, eligible))
+            }
+            for (unsaved in older + unavailable) {
                 assertEquals(R.string.calc_bound_session_only, CalculatorUiText.draftSavingRes(named, unsaved))
             }
         }
         val localized = ExactRequestProfile.LITERAL_LOCALIZED
-        assertEquals(R.string.calc_localized_not_saved, CalculatorUiText.draftSavingRes(localized, older))
-        for (quiet in listOf(off, exact)) assertNull(CalculatorUiText.draftSavingRes(localized, quiet))
-        for (any in listOf(off, older, exact, failed)) {
+        for (legacy in older) {
+            assertEquals(R.string.calc_localized_not_saved, CalculatorUiText.draftSavingRes(localized, legacy))
+        }
+        for (unsaved in unavailable) {
+            assertEquals(R.string.calc_localized_session_only, CalculatorUiText.draftSavingRes(localized, unsaved))
+        }
+        for (eligible in exact) assertNull(CalculatorUiText.draftSavingRes(localized, eligible))
+        for (any in exact + older + unavailable) {
             assertNull(CalculatorUiText.draftSavingRes(ExactRequestProfile.LITERAL, any))
         }
     }
