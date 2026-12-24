@@ -151,10 +151,23 @@ data class CapturedAns internal constructor(
         get() = binding.origin.disposition == VerificationDisposition.VERIFIED_EXACT
 }
 
-/** ASCII name presence selects a profile; the mathematical lexer alone validates syntax. */
-internal fun requestProfileFor(text: String): ExactRequestProfile =
-    if (text.any { it in 'A'..'Z' || it in 'a'..'z' || it == '_' }) ExactRequestProfile.BOUND
-    else ExactRequestProfile.LITERAL
+/**
+ * The raw characters select a profile: a name character asks for captured values, and an
+ * Arabic-Indic digit asks for the localized grammar. The mathematical lexer alone validates syntax.
+ */
+internal fun requestProfileFor(text: String): ExactRequestProfile {
+    val named = text.any { it in 'A'..'Z' || it in 'a'..'z' || it == '_' }
+    val localized = text.any { it in '\u0660'..'\u0669' }
+    return when {
+        named && localized -> ExactRequestProfile.BOUND_LOCALIZED
+        named -> ExactRequestProfile.BOUND
+        localized -> ExactRequestProfile.LITERAL_LOCALIZED
+        else -> ExactRequestProfile.LITERAL
+    }
+}
+
+/** The origin identifier of every premise read from saved history; it names no earlier request. */
+private const val SAVED_PREMISE_SOURCE_ID = "saved-history"
 
 /** [capturedValues] is the display form of exactly the premises in [bindings]. */
 private class CapturedInput(
@@ -164,7 +177,7 @@ private class CapturedInput(
     val capturedValues: List<CapturedValue>,
 ) {
     init {
-        require((profile == ExactRequestProfile.BOUND) == (bindings != null))
+        require(profile.acceptsBindings == (bindings != null))
         require(capturedValues.map { it.binding } == bindings?.entries.orEmpty())
     }
 
@@ -334,7 +347,7 @@ data class CalculationUiState(
     fun liveValue(slot: BindingSlot): CapturedValue? = liveValues.firstOrNull { it.slot == slot }
     val isMemoryActionRunning: Boolean
         get() = (outcome as? CalculationOutcome.Running)?.memoryActionId != null
-    val boundDraft: Boolean get() = requestProfileFor(draft.text) == ExactRequestProfile.BOUND
+    val boundDraft: Boolean get() = requestProfileFor(draft.text).acceptsBindings
     val isRunning: Boolean get() = outcome is CalculationOutcome.Running
     val canClear: Boolean get() = !draft.isEmpty || outcome !is CalculationOutcome.Empty
     val canCalculate: Boolean
@@ -365,6 +378,8 @@ class CalculationSessionController(
     sessionId: Long = NEXT_SESSION_ID.getAndIncrement(),
     private val persistencePermit: () -> Any? = { null },
     private val onPersistableHistory: (Any, CalculationHistoryEntry) -> Unit = { _, _ -> },
+    /** Admission for calculations that only the newer saved-history format can hold. */
+    private val extendedPersistencePermit: () -> Any? = { null },
 ) {
     private var state: CalculationUiState = CalculationUiState(sessionId = sessionId)
     private var intent = CalculationIntent()
@@ -707,24 +722,73 @@ class CalculationSessionController(
         )
     }
 
-    internal fun onRecallStoredHistory(record: StoredHistoryRecord): Boolean =
-        recallExpression(record.expression, record.representation, record.verificationRequirement, record.versions)
+    /**
+     * Replays a saved record against its own saved premises. The file is untrusted, so each
+     * premise is captured as [BindingOriginKind.HISTORICAL_UNTRUSTED] whatever the record claims.
+     */
+    internal fun onRecallStoredHistory(record: StoredHistoryRecord): Boolean {
+        if (disposed || state.activeOverlay != ContextualView.HISTORY) return false
+        if (!ExactHistoryCodec.isValid(record)) return false
+        val captured = record.premises.map { premise ->
+            CapturedValue(
+                ExactBinding(
+                    premise.slot, premise.value,
+                    BindingOrigin(
+                        BindingOriginKind.HISTORICAL_UNTRUSTED, SAVED_PREMISE_SOURCE_ID, record.versions,
+                        VerificationDisposition.NOT_CHECKED, VerificationScope.NONE,
+                    ),
+                ),
+                premise.value.toString(),
+            )
+        }
+        return recallExpression(
+            record.expression, record.representation, record.verificationRequirement, record.versions, captured,
+        )
+    }
+
+    /**
+     * Copies a past expression into the editor as a new draft. The entry itself never changes, and
+     * its premises are left behind: a name in the new draft reads the live value when calculated.
+     */
+    fun onEditHistory(id: Long): Boolean {
+        if (disposed || state.activeOverlay != ContextualView.HISTORY) return false
+        val entry = history.find(id) ?: return false
+        return startDraftFromHistory(
+            entry.rawExpression, entry.representation, entry.verificationRequirement, entry.versions, replay = null,
+        )
+    }
+
+    internal fun onEditStoredHistory(record: StoredHistoryRecord): Boolean =
+        ExactHistoryCodec.isValid(record) && startDraftFromHistory(
+            record.expression, record.representation, record.verificationRequirement, record.versions, replay = null,
+        )
 
     private fun recallExpression(
         expression: String,
         representation: ExactRepresentation,
         verification: VerificationRequirement,
         versions: ContractVersions,
-        captured: List<CapturedValue> = emptyList(),
+        captured: List<CapturedValue>,
+    ): Boolean {
+        val profile = ExactRequestProfile.of(versions) ?: return false
+        if (profile.acceptsBindings != captured.isNotEmpty()) return false
+        return startDraftFromHistory(
+            expression, representation, verification, versions,
+            replay = CapturedInput(
+                expression, profile, captured.toBindingSnapshot().takeIf { profile.acceptsBindings }, captured,
+            ),
+        )
+    }
+
+    private fun startDraftFromHistory(
+        expression: String,
+        representation: ExactRepresentation,
+        verification: VerificationRequirement,
+        versions: ContractVersions,
+        replay: CapturedInput?,
     ): Boolean {
         if (disposed || state.activeOverlay != ContextualView.HISTORY) return false
-        val profile = when (versions) {
-            ContractVersions.CURRENT -> ExactRequestProfile.LITERAL
-            ContractVersions.BOUND -> ExactRequestProfile.BOUND
-            else -> return false
-        }
-        if (profile != requestProfileFor(expression)) return false
-        if ((profile == ExactRequestProfile.BOUND) != captured.isNotEmpty()) return false
+        if (requestProfileFor(expression).versions != versions) return false
         val edit = ExpressionEdit.applyExternalEdit(
             current = state.draft,
             candidateText = expression,
@@ -737,10 +801,7 @@ class CalculationSessionController(
             inputEpoch = state.editorInputEpoch + 1L,
             composition = null,
             restoredIntent = CalculationIntent(representation, verification),
-            replay = CapturedInput(
-                expression, profile,
-                captured.toBindingSnapshot().takeIf { profile == ExactRequestProfile.BOUND }, captured,
-            ),
+            replay = replay,
         )
         return true
     }
@@ -891,10 +952,10 @@ class CalculationSessionController(
     private fun liveInput(expression: String): CapturedInput {
         val profile = requestProfileFor(expression)
         // Every populated slot is captured and charged; the engine reports the referenced ones.
-        return when (profile) {
-            ExactRequestProfile.LITERAL -> CapturedInput(expression, profile, null, emptyList())
-            ExactRequestProfile.BOUND ->
-                CapturedInput(expression, profile, bank.snapshotBindings(), bank.values())
+        return if (profile.acceptsBindings) {
+            CapturedInput(expression, profile, bank.snapshotBindings(), bank.values())
+        } else {
+            CapturedInput(expression, profile, null, emptyList())
         }
     }
 
@@ -915,14 +976,23 @@ class CalculationSessionController(
         return (state.outcome as? CalculationOutcome.Exact)?.result
     }
 
-    /** Copies the accepted rational and its actual verification triple. This is not a new check. */
-    private fun storeBinding(slot: BindingSlot, source: AcceptedExactResult): ExactBinding {
+    /**
+     * Copies the accepted rational and its actual verification triple. This is not a new check.
+     * A result that rests on saved premises is stored as unchecked: its arithmetic was checked, but
+     * storing it must not turn data read from a file into a value that looks checked.
+     */
+    private fun storeBinding(
+        slot: BindingSlot,
+        source: AcceptedExactResult,
+        restsOnSavedPremise: Boolean = source.restsOnSavedPremise,
+    ): ExactBinding {
         val verification = source.engineResult.metadata.verification
         return ExactBinding(
             slot, source.engineResult.value.rational,
             BindingOrigin(
-                BindingOriginKind.EXPLICIT_STORE_ACTION, source.identity.sourceId,
-                verification.versions, verification.disposition, verification.scope,
+                BindingOriginKind.EXPLICIT_STORE_ACTION, source.identity.sourceId, verification.versions,
+                if (restsOnSavedPremise) VerificationDisposition.NOT_CHECKED else verification.disposition,
+                if (restsOnSavedPremise) VerificationScope.NONE else verification.scope,
             ),
         )
     }
@@ -1099,7 +1169,8 @@ class CalculationSessionController(
         ) return false
         val text = accepted.display.canonicalText
         if (text.length !in 1..Budget.MAX_RESULT_UNITS) return false
-        return bank.put(CapturedValue(storeBinding(BindingSlot.MEM, accepted), text)).also { stored ->
+        val binding = storeBinding(BindingSlot.MEM, accepted, action.visible.restsOnSavedPremise)
+        return bank.put(CapturedValue(binding, text)).also { stored ->
             if (stored) revokeOrdinaryAuthority()
         }
     }
@@ -1150,9 +1221,11 @@ class CalculationSessionController(
         activeToken = token
         activeIdentity = identity
         activeHistoryRequest = identity.takeUnless { calculation.historyRevoked }
-        activePersistencePermit = if (snapshot.profile == ExactRequestProfile.LITERAL &&
-            !calculation.historyRevoked
-        ) persistencePermit() else null
+        activePersistencePermit = when {
+            calculation.historyRevoked -> null
+            snapshot.profile == ExactRequestProfile.LITERAL -> persistencePermit()
+            else -> extendedPersistencePermit()
+        }
         publish(
             state.copy(
                 editorInputEpoch = state.editorInputEpoch + 1L,
@@ -1264,12 +1337,11 @@ class CalculationSessionController(
                     history.find(id)
                 } else null
                 val checked = accepted.display.checkSummary.isChecked
-                val announcementKind = when (snapshot.profile) {
-                    ExactRequestProfile.LITERAL ->
-                        if (checked) AnnouncementKind.EXACT_CHECKED else AnnouncementKind.EXACT_UNCHECKED
-                    ExactRequestProfile.BOUND ->
-                        if (checked) AnnouncementKind.EXACT_CHECKED_WITH_BINDINGS
-                        else AnnouncementKind.EXACT_UNCHECKED_WITH_BINDINGS
+                val announcementKind = if (snapshot.profile.acceptsBindings) {
+                    if (checked) AnnouncementKind.EXACT_CHECKED_WITH_BINDINGS
+                    else AnnouncementKind.EXACT_UNCHECKED_WITH_BINDINGS
+                } else {
+                    if (checked) AnnouncementKind.EXACT_CHECKED else AnnouncementKind.EXACT_UNCHECKED
                 }
                 publish(
                     state.copy(
@@ -1281,13 +1353,14 @@ class CalculationSessionController(
                     ),
                 )
                 // A listener may clear history or retire the session during publication.
-                // Recheck admission immediately before handing a literal record to durable IO.
+                // Recheck admission immediately before handing the record to durable IO. The permit
+                // was issued for this profile, and the entry holds exactly the accepted premises.
                 if (permit != null && savedEntry != null && !disposed &&
                     logical === calculation && !calculation.historyRevoked &&
                     history.find(calculation.id) === savedEntry &&
-                    snapshot.profile == ExactRequestProfile.LITERAL &&
-                    accepted.engineResult.metadata.versions == ContractVersions.CURRENT &&
-                    accepted.engineResult.metadata.bindingEvidence == null
+                    savedEntry.latestIdentity == incoming &&
+                    savedEntry.versions == snapshot.profile.versions &&
+                    savedEntry.capturedValues == referenced
                 ) onPersistableHistory(permit, savedEntry)
             }
             is WorkerEvaluationOutcome.Failure -> {
@@ -1341,9 +1414,10 @@ class CalculationSessionController(
     ): List<CapturedValue>? {
         if (!matchesRequest(snapshot, accepted)) return null
         val evidence = accepted.engineResult.metadata.bindingEvidence
-        return when (snapshot.profile) {
-            ExactRequestProfile.LITERAL -> if (evidence == null) emptyList() else null
-            ExactRequestProfile.BOUND -> evidence?.let(calculation.input::referencedBy)
+        return if (snapshot.profile.acceptsBindings) {
+            evidence?.let(calculation.input::referencedBy)
+        } else {
+            if (evidence == null) emptyList() else null
         }
     }
 
@@ -1361,7 +1435,7 @@ class CalculationSessionController(
             summary.isChecked != (verification.disposition == VerificationDisposition.VERIFIED_EXACT)
         ) return false
         val expectedScope = if (summary.isChecked) {
-            if (snapshot.profile == ExactRequestProfile.BOUND) VerificationScope.FULL_EXPRESSION_WITH_BINDINGS
+            if (snapshot.profile.acceptsBindings) VerificationScope.FULL_EXPRESSION_WITH_BINDINGS
             else VerificationScope.FULL_EXPRESSION
         } else VerificationScope.NONE
         return verification.scope == expectedScope &&
@@ -1389,7 +1463,7 @@ class CalculationSessionController(
         val usesAreKnown = calculation == null || calculation.replay || calculation.referencedValues != null
         val published = next.copy(
             ansAvailable = bank[BindingSlot.ANS] != null,
-            capturedAns = if (requestProfileFor(next.draft.text) == ExactRequestProfile.BOUND) {
+            capturedAns = if (requestProfileFor(next.draft.text).acceptsBindings) {
                 (captured ?: live).capturedAns()
             } else null,
             ansIsCaptured = captured != null,

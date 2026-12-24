@@ -16,6 +16,8 @@ import java.io.InputStream
  * Actual platform interruption/recovery behavior requires physical qualification.
  */
 internal class AndroidHistoryFile(context: Context) : HistoryFile {
+    // The name predates schema 2 and stays the same, so there is only ever one history file. The
+    // schema number is inside the file.
     private val base = File(context.applicationContext.noBackupFilesDir, "calculation-history.v1")
     private val atomic = AtomicFile(base)
     // Android AtomicFile uses a legacy .bak on older APIs and .new on newer ones.
@@ -32,7 +34,7 @@ internal class AndroidHistoryFile(context: Context) : HistoryFile {
     }
 
     override fun replace(bytes: ByteArray) {
-        require(bytes.size <= HistoryCodec.MAX_FILE_BYTES)
+        require(bytes.size <= HistorySchema.EXACT_VALUES.maxFileBytes)
         val stream = atomic.startWrite()
         var completed = false
         try {

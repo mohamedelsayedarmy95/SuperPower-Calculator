@@ -27,7 +27,10 @@ internal enum class HistoryStoreFailure {
 internal sealed class HistoryStoreState {
     data object Unloaded : HistoryStoreState()
     data object Disabled : HistoryStoreState()
-    data class Enabled(val records: List<StoredHistoryRecord>) : HistoryStoreState()
+    data class Enabled(
+        val records: List<StoredHistoryRecord>,
+        val schema: HistorySchema = HistorySchema.LITERAL,
+    ) : HistoryStoreState()
     data class Blocked(val failure: HistoryStoreFailure) : HistoryStoreState()
 }
 
@@ -66,7 +69,8 @@ internal class HistoryStore(private val file: HistoryFile) {
                 publish(HistoryStoreState.Disabled, null)
             } else {
                 when (val decoded = HistoryCodec.decode(bytes)) {
-                    is HistoryDecodeResult.Loaded -> publish(HistoryStoreState.Enabled(decoded.records), bytes)
+                    is HistoryDecodeResult.Loaded ->
+                        publish(HistoryStoreState.Enabled(decoded.records, decoded.schema), bytes)
                     is HistoryDecodeResult.Rejected -> publish(HistoryStoreState.Blocked(when (decoded.reason) {
                         HistoryDecodeError.SIZE -> HistoryStoreFailure.SIZE
                         HistoryDecodeError.CORRUPT -> HistoryStoreFailure.CORRUPT
@@ -85,24 +89,46 @@ internal class HistoryStore(private val file: HistoryFile) {
     }
 
     @Synchronized
-    fun enable(expected: HistoryStoreSnapshot): HistoryOperationResult {
+    fun enable(
+        expected: HistoryStoreSnapshot,
+        schema: HistorySchema = HistorySchema.LITERAL,
+    ): HistoryOperationResult {
         if (expected !== current) return reject(HistoryOperationRejection.STALE)
         if (current.state != HistoryStoreState.Disabled) return reject(HistoryOperationRejection.WRONG_STATE)
-        return replace(emptyList())
+        return replace(emptyList(), schema)
+    }
+
+    /**
+     * Rewrites a schema-1 history as schema 2, keeping every record. The caller must have the
+     * user's explicit confirmation, because older versions of the app cannot read the result.
+     *
+     * The file is replaced in one atomic step, so the old bytes stay readable until it commits.
+     * After a failure the state is blocked, and a reload shows which version is on disk.
+     */
+    @Synchronized
+    fun upgrade(expected: HistoryStoreSnapshot): HistoryOperationResult {
+        if (expected !== current) return reject(HistoryOperationRejection.STALE)
+        val enabled = current.state as? HistoryStoreState.Enabled
+        if (enabled == null || enabled.schema != HistorySchema.LITERAL) {
+            return reject(HistoryOperationRejection.WRONG_STATE)
+        }
+        return replace(enabled.records, HistorySchema.EXACT_VALUES)
     }
 
     @Synchronized
     fun save(expected: HistoryStoreSnapshot, records: List<StoredHistoryRecord>): HistoryOperationResult {
         if (expected !== current) return reject(HistoryOperationRejection.STALE)
-        if (current.state !is HistoryStoreState.Enabled) return reject(HistoryOperationRejection.WRONG_STATE)
-        return replace(records)
+        val enabled = current.state as? HistoryStoreState.Enabled
+            ?: return reject(HistoryOperationRejection.WRONG_STATE)
+        return replace(records, enabled.schema)
     }
 
     @Synchronized
     fun clear(expected: HistoryStoreSnapshot): HistoryOperationResult {
         if (expected !== current) return reject(HistoryOperationRejection.STALE)
-        if (current.state !is HistoryStoreState.Enabled) return reject(HistoryOperationRejection.WRONG_STATE)
-        return replace(emptyList())
+        val enabled = current.state as? HistoryStoreState.Enabled
+            ?: return reject(HistoryOperationRejection.WRONG_STATE)
+        return replace(emptyList(), enabled.schema)
     }
 
     /**
@@ -130,15 +156,17 @@ internal class HistoryStore(private val file: HistoryFile) {
         }
     }
 
-    private fun replace(records: List<StoredHistoryRecord>): HistoryOperationResult {
+    private fun replace(records: List<StoredHistoryRecord>, schema: HistorySchema): HistoryOperationResult {
         val encoded = try {
-            HistoryCodec.encode(records)
+            HistoryCodec.encode(records, schema)
         } catch (_: IllegalArgumentException) {
             return reject(HistoryOperationRejection.INVALID_RECORDS)
         }
         // Decode our own validated bytes to obtain an immutable detached snapshot.
         val decoded = HistoryCodec.decode(encoded) as? HistoryDecodeResult.Loaded
-            ?: return reject(HistoryOperationRejection.INVALID_RECORDS)
+        if (decoded == null || decoded.schema != schema || decoded.records != records) {
+            return reject(HistoryOperationRejection.INVALID_RECORDS)
+        }
         verifyUnchanged()?.let { return block(it) }
         return try {
             file.replace(encoded)
@@ -146,7 +174,7 @@ internal class HistoryStore(private val file: HistoryFile) {
             if (readback == null || !encoded.contentEquals(readback)) {
                 return block(HistoryStoreFailure.WRITE)
             }
-            HistoryOperationResult.Applied(publish(HistoryStoreState.Enabled(decoded.records), encoded))
+            HistoryOperationResult.Applied(publish(HistoryStoreState.Enabled(decoded.records, schema), encoded))
         } catch (_: IOException) {
             block(HistoryStoreFailure.WRITE)
         } catch (_: SecurityException) {
@@ -167,15 +195,24 @@ internal class HistoryStore(private val file: HistoryFile) {
         HistoryStoreFailure.READ
     }
 
-    /** Limit reads before allocating or retaining bytes; do not trust stream.available(). */
+    /**
+     * Limit reads before allocating or retaining bytes; do not trust stream.available(). The
+     * schema-1 limit applies until the file's own header shows schema 2.
+     */
     private fun readBounded(): ByteArray? {
         val stream = file.openRead() ?: return null
         return stream.use { input ->
             val output = ByteArrayOutputStream()
             val chunk = ByteArray(8192)
             var total = 0
+            var limit = HistoryCodec.MAX_FILE_BYTES
+            var schemaKnown = false
             while (true) {
-                val remaining = HistoryCodec.MAX_FILE_BYTES - total
+                if (!schemaKnown && total >= HistoryCodec.SCHEMA_PREFIX_BYTES) {
+                    limit = HistoryCodec.byteLimit(output.toByteArray())
+                    schemaKnown = true
+                }
+                val remaining = limit - total
                 val count = input.read(chunk, 0, minOf(chunk.size, remaining + 1))
                 if (count < 0) break
                 if (count == 0) {

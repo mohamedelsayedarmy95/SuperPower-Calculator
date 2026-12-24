@@ -1,5 +1,7 @@
 package com.superpowercalculator.app.calculator
 
+import com.superpowercalculator.math.contracts.BindingOriginKind
+import com.superpowercalculator.math.contracts.BindingSlot
 import com.superpowercalculator.math.contracts.ContractVersions
 import com.superpowercalculator.math.contracts.ExactRepresentation
 import com.superpowercalculator.math.contracts.Rational
@@ -64,6 +66,7 @@ class HistoryPersistenceControllerTest {
         var deletes = 0
         var reads = 0
         var failWrite = false
+        var failAfterWrite = false
         var checkWorker: () -> Unit = {}
         override fun openRead(): InputStream? {
             checkWorker()
@@ -75,6 +78,7 @@ class HistoryPersistenceControllerTest {
             writes++
             if (failWrite) throw IOException("synthetic failure")
             this.bytes = bytes.copyOf()
+            if (failAfterWrite) throw IOException("synthetic uncertain commit")
         }
         override fun delete() {
             checkWorker()
@@ -120,7 +124,10 @@ class HistoryPersistenceControllerTest {
             mainPoster = MainThreadPoster { it.run() },
             persistencePermit = owner::admissionPermit,
             onPersistableHistory = owner::accept,
+            extendedPersistencePermit = owner::extendedAdmissionPermit,
         )
+        fun schema(): HistorySchema =
+            (HistoryCodec.decode(requireNotNull(file.bytes)) as HistoryDecodeResult.Loaded).schema
     }
 
     private fun entry(id: Long, session: Long = 1L, revision: Long = id) = CalculationHistoryEntry(
@@ -557,5 +564,261 @@ class HistoryPersistenceControllerTest {
         assertEquals("101+1", records[1].expression)
         assertFalse(records.any { it.expression == "2+1" })
         assertEquals(100, records.map { it.id }.toSet().size)
+    }
+
+    // Named values, localized digits and the upgrade
+
+    private fun CalculationSessionController.evaluate(worker: ManualWorker, expression: String) {
+        onClear()
+        onInsertText(expression)
+        onCalculate()
+        worker.runNext()
+    }
+
+    private fun olderHistory() = Fixture(MemoryFile(HistoryCodec.encode(listOf(stored(UUID(3, 4))))))
+
+    /** Rejects saving the answer without its premises, or the whole bank instead of the named values. */
+    @Test
+    fun aNewOptInSavesNamedAndLocalizedCalculationsWithExactlyTheirValues() {
+        val f = Fixture()
+        f.enable()
+        assertEquals(HistorySchema.EXACT_VALUES, f.schema())
+        assertTrue(f.owner.ui.savesExactValues)
+        assertFalse(f.owner.ui.canUpgrade)
+        val worker = ManualWorker()
+        val calc = f.calculation(worker)
+        calc.evaluate(worker, "1/3")
+        calc.onMemoryStore(requireNotNull(calc.currentState.visibleResultContext))
+        calc.evaluate(worker, "Ans\u00D7\u0663")
+        f.drain()
+        val (named, literal) = f.stored()
+        assertEquals("1/3", literal.expression)
+        assertTrue(literal.premises.isEmpty())
+        assertEquals("Ans\u00D7\u0663", named.expression)
+        assertEquals(Rational.ONE, named.value)
+        assertEquals(ContractVersions.BOUND_LOCALIZED, named.versions)
+        assertEquals(
+            listOf(StoredPremise(
+                BindingSlot.ANS, Rational.of(1, 3), BindingOriginKind.ACCEPTED_RESULT,
+                VerificationDisposition.VERIFIED_EXACT, ContractVersions.CURRENT,
+            )),
+            named.premises,
+        )
+        assertEquals(listOf(SavedPremisePreview(BindingSlot.ANS, "1/3")), f.owner.ui.entries.first().premises)
+    }
+
+    /** Rejects rewriting an enabled older history without being asked, or dropping its records. */
+    @Test
+    fun anOlderHistoryKeepsItsFormatAndLeavesNamedCalculationsInTheSession() {
+        val f = olderHistory()
+        val original = f.file.bytes!!.copyOf()
+        f.start()
+        assertArrayEquals(original, f.file.bytes)
+        assertEquals(0, f.file.writes)
+        assertTrue(f.owner.ui.canUpgrade)
+        assertFalse(f.owner.ui.savesExactValues)
+        assertNull(f.owner.extendedAdmissionPermit())
+        val permit = requireNotNull(f.owner.admissionPermit())
+        val worker = ManualWorker()
+        val calc = f.calculation(worker)
+        calc.evaluate(worker, "2+3")
+        f.drain()
+        assertEquals(HistorySchema.LITERAL, f.schema())
+        assertEquals(listOf("2+3", "0.1+0.2"), f.stored().map { it.expression })
+        for (expression in listOf("Ans+1", "\u0662+1", "Ans+\u0661")) {
+            calc.evaluate(worker, expression)
+            assertTrue(f.worker.tasks.isEmpty())
+            // The owner refuses such an entry even when a caller holds the older permit.
+            f.owner.accept(permit, calc.currentState.historyEntries.first())
+            assertTrue(f.worker.tasks.isEmpty())
+        }
+        assertEquals(4, calc.currentState.historyEntries.size)
+        assertEquals(2, f.stored().size)
+    }
+
+    /** Rejects an upgrade that renumbers records, so that a later refresh would add a duplicate. */
+    @Test
+    fun aConfirmedUpgradeKeepsIdentitiesAndThenAdmitsNamedCalculations() {
+        val f = olderHistory()
+        f.start()
+        val worker = ManualWorker()
+        val calc = f.calculation(worker)
+        calc.evaluate(worker, "1/4")
+        f.drain()
+        val before = f.stored()
+        f.action(HistoryPersistenceAction.UPGRADE)
+        assertEquals(HistoryPersistenceWork.UPGRADE, f.owner.ui.work)
+        assertNull(f.owner.admissionPermit())
+        f.drain()
+        assertEquals(HistorySchema.EXACT_VALUES, f.schema())
+        assertEquals(before, f.stored())
+        assertEquals(before.map { it.id }, f.owner.ui.entries.map { it.id })
+        assertFalse(f.owner.ui.canUpgrade)
+        calc.onRequestRepresentation(ExactRepresentation.DECIMAL)
+        worker.runNext()
+        f.drain()
+        assertEquals(before.map { it.id }, f.stored().map { it.id })
+        assertEquals(ExactRepresentation.DECIMAL, f.stored().first().representation)
+        calc.evaluate(worker, "Ans+1")
+        f.drain()
+        assertEquals(listOf(Rational.of(5, 4), Rational.of(1, 4), Rational.of(3, 10)), f.stored().map { it.value })
+        assertEquals(Rational.of(1, 4), f.stored().first().premises.single().value)
+    }
+
+    /** Rejects a permit that survives the upgrade and stores what its owner was told would not be stored. */
+    @Test
+    fun calculationsStartedBeforeAnUpgradeStayInTheSession() {
+        for (expression in listOf("2+3", "Mem+1")) {
+            val f = olderHistory()
+            f.start()
+            val worker = ManualWorker()
+            val calc = f.calculation(worker)
+            calc.evaluate(worker, "7")
+            f.drain()
+            calc.onMemoryStore(requireNotNull(calc.currentState.visibleResultContext))
+            calc.onClear()
+            calc.onInsertText(expression)
+            calc.onCalculate()
+            f.action(HistoryPersistenceAction.UPGRADE)
+            f.drain()
+            val upgraded = f.file.bytes!!.copyOf()
+            worker.runNext()
+            assertTrue(f.worker.tasks.isEmpty())
+            assertArrayEquals(upgraded, f.file.bytes)
+            assertEquals(expression, calc.currentState.historyEntries.first().rawExpression)
+        }
+    }
+
+    /** Rejects hiding a failed upgrade, retrying it alone, or losing the older records. */
+    @Test
+    fun aFailedUpgradeIsVisibleAndTheOlderHistoryCanBeReloaded() {
+        val f = olderHistory()
+        val original = f.file.bytes!!.copyOf()
+        f.start()
+        f.file.failWrite = true
+        f.action(HistoryPersistenceAction.UPGRADE)
+        f.drain()
+        assertTrue(f.owner.ui.operationFailed)
+        assertEquals(HistoryStoreFailure.WRITE, f.owner.ui.failure)
+        assertTrue(f.owner.ui.entries.isEmpty())
+        assertFalse(f.owner.ui.savesExactValues)
+        assertNull(f.owner.admissionPermit())
+        assertNull(f.owner.extendedAdmissionPermit())
+        assertEquals(1, f.file.writes)
+        assertArrayEquals(original, f.file.bytes)
+        f.file.failWrite = false
+        f.action(HistoryPersistenceAction.RELOAD)
+        f.drain()
+        assertEquals(1, f.owner.ui.entries.size)
+        assertTrue(f.owner.ui.canUpgrade)
+        f.action(HistoryPersistenceAction.UPGRADE)
+        f.drain()
+        assertEquals(HistorySchema.EXACT_VALUES, f.schema())
+    }
+
+    /** Rejects calling an upgrade done, or undone, when its commit is uncertain. */
+    @Test
+    fun anUncertainUpgradeIsReportedAsFailedUntilAReloadShowsTheFile() {
+        val f = olderHistory()
+        f.start()
+        f.file.failAfterWrite = true
+        f.action(HistoryPersistenceAction.UPGRADE)
+        f.drain()
+        assertTrue(f.owner.ui.operationFailed)
+        assertFalse(f.owner.ui.savesExactValues)
+        f.file.failAfterWrite = false
+        f.action(HistoryPersistenceAction.RELOAD)
+        f.drain()
+        assertTrue(f.owner.ui.savesExactValues)
+        assertEquals(UUID(3, 4), f.owner.ui.entries.single().id)
+    }
+
+    /** Rejects a confirmation that was given for a different state of the file. */
+    @Test
+    fun anUpgradeNeedsTheIdleOlderHistoryThatWasShown() {
+        val f = olderHistory()
+        f.start()
+        val shown = f.owner.ui
+        f.owner.accept(requireNotNull(f.owner.admissionPermit()), entry(1))
+        val busy = f.owner.ui
+        f.owner.action(HistoryPersistenceAction.UPGRADE, shown)
+        f.owner.action(HistoryPersistenceAction.UPGRADE, busy)
+        assertEquals(1, f.worker.tasks.size)
+        f.drain()
+        f.owner.action(HistoryPersistenceAction.UPGRADE, shown)
+        assertTrue(f.worker.tasks.isEmpty())
+        assertEquals(HistorySchema.LITERAL, f.schema())
+
+        val off = Fixture()
+        off.start()
+        off.action(HistoryPersistenceAction.UPGRADE)
+        assertTrue(off.worker.tasks.isEmpty())
+        off.action(HistoryPersistenceAction.ENABLE)
+        off.drain()
+        off.action(HistoryPersistenceAction.UPGRADE)
+        assertTrue(off.worker.tasks.isEmpty())
+        assertEquals(1, off.file.writes)
+    }
+
+    /** Rejects a saved value that becomes live after a restart, or gains authority when saved again. */
+    @Test
+    fun aSavedNamedCalculationReplaysAfterARestartWithoutBecomingLive() {
+        val first = Fixture()
+        first.enable()
+        val firstWorker = ManualWorker()
+        val firstCalc = first.calculation(firstWorker)
+        firstCalc.evaluate(firstWorker, "1/3")
+        firstCalc.evaluate(firstWorker, "Ans*6")
+        first.drain()
+
+        val restarted = Fixture(MemoryFile(first.file.bytes!!.copyOf())) { UUID(12, 1) }
+        restarted.start()
+        val worker = ManualWorker()
+        val calc = restarted.calculation(worker)
+        assertTrue(calc.currentState.liveValues.isEmpty())
+        val saved = restarted.owner.ui.entries.first()
+        calc.onOpenOverlay(ContextualView.HISTORY)
+        assertTrue(calc.onRecallStoredHistory(requireNotNull(restarted.owner.recall(saved.id, restarted.owner.ui))))
+        assertNull(calc.currentCopyPayload())
+        calc.onCalculate()
+        worker.runNext()
+        assertEquals("2", calc.currentCopyPayload())
+        assertTrue(calc.currentState.liveValues.isEmpty())
+        assertFalse(calc.currentState.ansAvailable)
+        restarted.drain()
+        val again = restarted.stored().first()
+        assertEquals(UUID(12, 1), again.id)
+        assertEquals(
+            StoredPremise(
+                BindingSlot.ANS, Rational.of(1, 3), BindingOriginKind.HISTORICAL_UNTRUSTED,
+                VerificationDisposition.NOT_CHECKED, ContractVersions.BOUND,
+            ),
+            again.premises.single(),
+        )
+        assertEquals(3, restarted.stored().size)
+    }
+
+    /** Rejects a named completion that repopulates history after the user cleared or deleted it. */
+    @Test
+    fun clearingOrDisablingDuringANamedCalculationSavesNothing() {
+        for (control in listOf(HistoryPersistenceAction.CLEAR, HistoryPersistenceAction.DISABLE)) {
+            val f = Fixture()
+            f.enable()
+            val worker = ManualWorker()
+            val calc = f.calculation(worker)
+            calc.evaluate(worker, "3")
+            f.drain()
+            calc.onClear()
+            calc.onInsertText("Ans+1")
+            calc.onCalculate()
+            f.action(control)
+            assertNull(f.owner.extendedAdmissionPermit())
+            f.drain()
+            worker.runNext()
+            assertEquals("4", calc.currentCopyPayload())
+            assertTrue(f.worker.tasks.isEmpty())
+            if (control == HistoryPersistenceAction.CLEAR) assertTrue(f.stored().isEmpty())
+            else assertNull(f.file.bytes)
+        }
     }
 }

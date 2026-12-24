@@ -32,14 +32,26 @@ internal data class StoredHistoryRecord(
     val verificationRequirement: VerificationRequirement,
     val historicalVerification: VerificationDisposition,
     val versions: ContractVersions,
+    /** The exact values the expression named, in canonical order. Only [HistorySchema.EXACT_VALUES] has them. */
+    val premises: List<StoredPremise> = emptyList(),
 )
+
+/** The saved-history formats. [version] is the number inside the file. */
+internal enum class HistorySchema(val version: Int, val maxFileBytes: Int) {
+    /** ASCII expressions without named values. */
+    LITERAL(1, HistoryCodec.MAX_FILE_BYTES),
+    EXACT_VALUES(2, ExactHistoryCodec.MAX_FILE_BYTES),
+}
 
 internal enum class HistoryDecodeError {
     SIZE, CORRUPT, UNSUPPORTED_SCHEMA, UNSUPPORTED_ENGINE,
 }
 
 internal sealed class HistoryDecodeResult {
-    data class Loaded(val records: List<StoredHistoryRecord>) : HistoryDecodeResult()
+    data class Loaded(
+        val records: List<StoredHistoryRecord>,
+        val schema: HistorySchema = HistorySchema.LITERAL,
+    ) : HistoryDecodeResult()
     data class Rejected(val reason: HistoryDecodeError) : HistoryDecodeResult()
 }
 
@@ -52,13 +64,15 @@ internal sealed class HistoryDecodeResult {
  * Pure bounded codec; caller must cap stream reads before constructing a byte array
  * and execute on a background worker. It does not evaluate expressions or prove that a
  * stored rational matches a source. Unknown versions fail without returning partial data.
+ *
+ * [encode] and [decode] are also the way in to schema 2, whose rules are in [ExactHistoryCodec].
  */
 internal object HistoryCodec {
-    private const val MAGIC = 0x53504348 // SPCH
+    const val MAGIC = 0x53504348 // SPCH
     private const val SCHEMA = 1
-    private const val DIGEST_BYTES = 32
+    const val DIGEST_BYTES = 32
     private const val HEADER_BYTES = 12
-    private const val MAX_EXPRESSION_BYTES = ExpressionEdit.MAX_INPUT_UTF16_UNITS * 3
+    const val MAX_EXPRESSION_BYTES = ExpressionEdit.MAX_INPUT_UTF16_UNITS * 3
     private const val MAX_COMPONENT_DIGITS = 2467 // ceil(8192 * log10(2))
     private const val MAX_NUMERATOR_BYTES = MAX_COMPONENT_DIGITS + 1
     private const val MAX_VERSION_BYTES = 64
@@ -66,6 +80,27 @@ internal object HistoryCodec {
         MAX_NUMERATOR_BYTES + MAX_COMPONENT_DIGITS + 3 * MAX_VERSION_BYTES
     const val MAX_FILE_BYTES = HEADER_BYTES +
         SessionCalculationHistory.MAX_ENTRIES * RECORD_BYTES + DIGEST_BYTES
+
+    /** Enough of a file to tell its schema. */
+    const val SCHEMA_PREFIX_BYTES = 8
+
+    /**
+     * How many bytes a file that starts with [prefix] may have. Only a schema-2 header earns the
+     * larger limit; anything else, damaged or unknown, keeps the schema-1 limit.
+     */
+    fun byteLimit(prefix: ByteArray): Int =
+        if (declaresExactValues(prefix)) HistorySchema.EXACT_VALUES.maxFileBytes else MAX_FILE_BYTES
+
+    private fun declaresExactValues(bytes: ByteArray): Boolean {
+        if (bytes.size < SCHEMA_PREFIX_BYTES) return false
+        val header = ByteBuffer.wrap(bytes)
+        return header.getInt() == MAGIC && header.getInt() == HistorySchema.EXACT_VALUES.version
+    }
+
+    fun encode(records: List<StoredHistoryRecord>, schema: HistorySchema): ByteArray = when (schema) {
+        HistorySchema.LITERAL -> encode(records)
+        HistorySchema.EXACT_VALUES -> ExactHistoryCodec.encode(records)
+    }
 
     /** Invalid caller records are rejected with IllegalArgumentException before publication. */
     fun encode(records: List<StoredHistoryRecord>): ByteArray {
@@ -110,16 +145,12 @@ internal object HistoryCodec {
     }
 
     fun decode(bytes: ByteArray): HistoryDecodeResult {
+        if (declaresExactValues(bytes)) return ExactHistoryCodec.decode(bytes)
         if (bytes.size !in HEADER_BYTES + DIGEST_BYTES..MAX_FILE_BYTES) {
             return HistoryDecodeResult.Rejected(HistoryDecodeError.SIZE)
         }
+        if (!hasIntactDigest(bytes)) return HistoryDecodeResult.Rejected(HistoryDecodeError.CORRUPT)
         val bodySize = bytes.size - DIGEST_BYTES
-        val digest = MessageDigest.getInstance("SHA-256").apply {
-            update(bytes, 0, bodySize)
-        }.digest()
-        if (!MessageDigest.isEqual(digest, bytes.copyOfRange(bodySize, bytes.size))) {
-            return HistoryDecodeResult.Rejected(HistoryDecodeError.CORRUPT)
-        }
         return try {
             DataInputStream(ByteArrayInputStream(bytes, 0, bodySize)).use { input ->
                 require(input.readInt() == MAGIC)
@@ -178,9 +209,30 @@ internal object HistoryCodec {
         }
     }
 
+    /** Compares the trailer with the rest of [bytes], which must be longer than the trailer. */
+    fun hasIntactDigest(bytes: ByteArray): Boolean {
+        val bodySize = bytes.size - DIGEST_BYTES
+        val digest = MessageDigest.getInstance("SHA-256").apply { update(bytes, 0, bodySize) }.digest()
+        return MessageDigest.isEqual(digest, bytes.copyOfRange(bodySize, bytes.size))
+    }
+
     private fun validRecord(record: StoredHistoryRecord): Boolean {
-        if (record.id == UUID(0L, 0L)) return false
         if (record.versions != ContractVersions.CURRENT || !validVersions(record.versions)) return false
+        if (record.premises.isNotEmpty() || !validObservation(record)) return false
+        val expression = record.expression
+        // Character boundary for the CURRENT grammar only; not a second parser.
+        // Actual syntax and semantic validity remain the engine's responsibility on recall.
+        return expression.length in 1..ExpressionEdit.MAX_INPUT_UTF16_UNITS &&
+            expression.any { it in '0'..'9' } &&
+            expression.all(::isLiteralCharacter)
+    }
+
+    fun isLiteralCharacter(character: Char): Boolean = character in '0'..'9' ||
+        character in "+-*/^().−×÷" || character == ' ' || character in '\t'..'\r'
+
+    /** The rules every schema shares: a usable ID and an outcome the engine could have accepted. */
+    fun validObservation(record: StoredHistoryRecord): Boolean {
+        if (record.id == UUID(0L, 0L)) return false
         if (record.historicalVerification != VerificationDisposition.VERIFIED_EXACT &&
             record.historicalVerification != VerificationDisposition.NOT_CHECKED
         ) return false
@@ -188,13 +240,7 @@ internal object HistoryCodec {
             record.historicalVerification != VerificationDisposition.VERIFIED_EXACT
         ) return false
         // A decimal request can only succeed with a finite decimal representation.
-        if (record.representation == ExactRepresentation.DECIMAL && !hasSupportedDecimal(record.value)) return false
-        val expression = record.expression
-        // Character boundary for the CURRENT grammar only; not a second parser.
-        // Actual syntax and semantic validity remain the engine's responsibility on recall.
-        return expression.length in 1..ExpressionEdit.MAX_INPUT_UTF16_UNITS &&
-            expression.any { it in '0'..'9' } &&
-            expression.all { it in '0'..'9' || it in "+-*/^().−×÷" || it == ' ' || it in '\t'..'\r' }
+        return record.representation != ExactRepresentation.DECIMAL || hasSupportedDecimal(record.value)
     }
 
     private fun hasSupportedDecimal(value: Rational): Boolean {
@@ -227,22 +273,24 @@ internal object HistoryCodec {
         require(value.abs().bitLength() <= Rational.MAX_COMPONENT_BITS)
         return value
     }
+}
 
-    private fun DataOutputStream.writeText(text: String, maxBytes: Int) {
-        val encoded = text.toByteArray(Charsets.UTF_8)
-        require(encoded.size in 1..maxBytes)
-        writeInt(encoded.size)
-        write(encoded)
-    }
+/** Length-prefixed UTF-8. The length is checked before anything is written. */
+internal fun DataOutputStream.writeText(text: String, maxBytes: Int) {
+    val encoded = text.toByteArray(Charsets.UTF_8)
+    require(encoded.size in 1..maxBytes)
+    writeInt(encoded.size)
+    write(encoded)
+}
 
-    private fun DataInputStream.readText(maxBytes: Int): String {
-        val length = readInt()
-        require(length in 1..maxBytes && length <= available())
-        val encoded = ByteArray(length)
-        readFully(encoded)
-        return Charsets.UTF_8.newDecoder()
-            .onMalformedInput(CodingErrorAction.REPORT)
-            .onUnmappableCharacter(CodingErrorAction.REPORT)
-            .decode(ByteBuffer.wrap(encoded)).toString()
-    }
+/** Strict UTF-8. The length is checked against [maxBytes] and the remaining input before allocation. */
+internal fun DataInputStream.readText(maxBytes: Int): String {
+    val length = readInt()
+    require(length in 1..maxBytes && length <= available())
+    val encoded = ByteArray(length)
+    readFully(encoded)
+    return Charsets.UTF_8.newDecoder()
+        .onMalformedInput(CodingErrorAction.REPORT)
+        .onUnmappableCharacter(CodingErrorAction.REPORT)
+        .decode(ByteBuffer.wrap(encoded)).toString()
 }

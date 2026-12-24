@@ -1,6 +1,7 @@
 package com.superpowercalculator.app.calculator
 
 import com.superpowercalculator.math.contracts.Budget
+import com.superpowercalculator.math.contracts.BindingOriginKind
 import com.superpowercalculator.math.contracts.BindingSlot
 import com.superpowercalculator.math.contracts.ExactBindingSnapshot
 import com.superpowercalculator.math.contracts.ExactRequestProfile
@@ -109,7 +110,7 @@ data class CalculationSnapshot(
     val purpose: DispatchPurpose = DispatchPurpose.Ordinary,
 ) {
     init {
-        require((profile == ExactRequestProfile.BOUND) == (bindings != null)) {
+        require(profile.acceptsBindings == (bindings != null)) {
             "only a bound snapshot carries exact premises"
         }
     }
@@ -257,7 +258,12 @@ data class AcceptedExactResult(
     val verificationRequirement: VerificationRequirement,
     val display: ExactResultDisplay,
     val engineResult: MathResult.Exact,
-)
+) {
+    /** True when a check of this result covers arithmetic on saved values, never those values. */
+    val restsOnSavedPremise: Boolean
+        get() = engineResult.metadata.bindingEvidence?.entries.orEmpty()
+            .any { it.origin.kind == BindingOriginKind.HISTORICAL_UNTRUSTED }
+}
 
 data class AcceptedFailure(
     val identity: RequestIdentity,
@@ -295,8 +301,6 @@ sealed class WorkerEvaluationOutcome {
  * cooperative cancellation before and after formatting.
  */
 object ExactEngineAdapter {
-    val SUPPORTED_VERSIONS: ContractVersions = ContractVersions.CURRENT
-
     fun executeOnWorker(
         engine: CalculatorEngine,
         snapshot: CalculationSnapshot,
@@ -347,7 +351,7 @@ object ExactEngineAdapter {
         }
 
         if (result.metadata.versions != snapshot.profile.versions ||
-            (snapshot.profile == ExactRequestProfile.BOUND &&
+            (snapshot.profile != ExactRequestProfile.LITERAL &&
                 result.metadata.verification.versions != snapshot.profile.versions)
         ) {
             return WorkerEvaluationOutcome.Failure(
@@ -428,7 +432,7 @@ object ExactEngineAdapter {
             )
         }
 
-        if (snapshot.profile == ExactRequestProfile.BOUND && !matchesBindingEvidence(result, snapshot)) {
+        if (snapshot.profile.acceptsBindings && !matchesBindingEvidence(result, snapshot)) {
             return WorkerEvaluationOutcome.Failure(
                 failureFor(snapshot, MessageTone.Error, MessageKey.INTERNAL_ERROR),
             )
@@ -510,7 +514,7 @@ object ExactEngineAdapter {
 
     private fun isGenuineFullExpressionCheck(record: VerificationRecord, profile: ExactRequestProfile): Boolean {
         if (record.disposition != VerificationDisposition.VERIFIED_EXACT) return false
-        val expectedScope = if (profile == ExactRequestProfile.BOUND) VerificationScope.FULL_EXPRESSION_WITH_BINDINGS
+        val expectedScope = if (profile.acceptsBindings) VerificationScope.FULL_EXPRESSION_WITH_BINDINGS
             else VerificationScope.FULL_EXPRESSION
         if (record.scope != expectedScope) return false
         if (record.versions != profile.versions) return false
@@ -530,6 +534,7 @@ object ExactEngineAdapter {
         val supplied = snapshot.bindings ?: return false
         val evidence = result.metadata.bindingEvidence ?: return false
         val text = snapshot.rawExpression
+        val localized = snapshot.profile.acceptsArabicIndicDigits
         if (text.length > snapshot.budget.maxInputUnits) return false
         val expected = HashSet<BindingSlot>()
         val occurrences = HashSet<SourceSpan>()
@@ -542,7 +547,9 @@ object ExactEngineAdapter {
                 val start = position
                 while (position < text.length) {
                     val next = text[position]
-                    if (next !in 'a'..'z' && next !in 'A'..'Z' && next !in '0'..'9' && next != '_') break
+                    if (next !in 'a'..'z' && next !in 'A'..'Z' && next !in '0'..'9' && next != '_' &&
+                        !(localized && next in '\u0660'..'\u0669')
+                    ) break
                     position++
                 }
                 if (position - start > 3) return false

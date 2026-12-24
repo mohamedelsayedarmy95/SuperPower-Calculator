@@ -63,6 +63,9 @@ internal class LiveValueBank(initialGeneration: Long = 0L) {
 
     /** Returns false, with nothing changed, when a generation is exhausted. */
     fun put(value: CapturedValue): Boolean {
+        require(value.binding.origin.kind != BindingOriginKind.HISTORICAL_UNTRUSTED) {
+            "a premise read from saved history is never a live value"
+        }
         require((value.slot == BindingSlot.ANS) == (value.binding.origin.kind == BindingOriginKind.ACCEPTED_RESULT)) {
             "only Ans holds an accepted result directly; every other slot needs an explicit store"
         }

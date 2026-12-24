@@ -122,6 +122,14 @@ class CalculationHistoryEntry(
             "capturedAns=$capturedAns, capturedValues=$capturedValues)"
 }
 
+/** What the user asked for when opening a past calculation. Neither one changes the past entry. */
+internal enum class HistoryReuse {
+    /** The same expression with the values it used then. */
+    REPLAY,
+    /** A new draft of the expression; names read the live values. */
+    EDIT,
+}
+
 /** Main-thread-confined, bounded session history; no IO and no retained engine traces. */
 internal class SessionCalculationHistory {
     private val entries = ArrayList<CalculationHistoryEntry>()

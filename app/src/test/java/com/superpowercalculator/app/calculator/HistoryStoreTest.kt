@@ -1,5 +1,7 @@
 package com.superpowercalculator.app.calculator
 
+import com.superpowercalculator.math.contracts.BindingOriginKind
+import com.superpowercalculator.math.contracts.BindingSlot
 import com.superpowercalculator.math.contracts.ContractVersions
 import com.superpowercalculator.math.contracts.ExactRepresentation
 import com.superpowercalculator.math.contracts.Rational
@@ -8,6 +10,7 @@ import com.superpowercalculator.math.contracts.VerificationRequirement
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.nio.ByteBuffer
 import java.util.UUID
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -22,6 +25,7 @@ class HistoryStoreTest {
         var deletes = 0
         var failRead = false
         var failWrite = false
+        var failAfterWrite = false
         var ignoreWrite = false
         var ignoreDelete = false
         var deleteFailure: RuntimeException? = null
@@ -35,6 +39,7 @@ class HistoryStoreTest {
             writes++
             if (failWrite) throw IOException("synthetic write failure")
             if (!ignoreWrite) this.bytes = bytes.copyOf()
+            if (failAfterWrite) throw IOException("synthetic uncertain commit")
         }
         override fun delete() {
             deletes++
@@ -47,6 +52,16 @@ class HistoryStoreTest {
     private fun entry(id: Long = 1) = StoredHistoryRecord(
         UUID(1, id), "2+3", Rational.of(5), ExactRepresentation.FRACTION,
         VerificationRequirement.OPTIONAL, VerificationDisposition.NOT_CHECKED, ContractVersions.CURRENT,
+    )
+
+    /** Ans/2 with Ans = 3, which only the newer format can hold. */
+    private fun namedEntry(id: Long = 9) = StoredHistoryRecord(
+        UUID(1, id), "Ans/2", Rational.of(3, 2), ExactRepresentation.FRACTION,
+        VerificationRequirement.OPTIONAL, VerificationDisposition.VERIFIED_EXACT, ContractVersions.BOUND,
+        listOf(StoredPremise(
+            BindingSlot.ANS, Rational.of(3), BindingOriginKind.ACCEPTED_RESULT,
+            VerificationDisposition.VERIFIED_EXACT, ContractVersions.CURRENT,
+        )),
     )
 
     private fun applied(result: HistoryOperationResult) =
@@ -264,5 +279,157 @@ class HistoryStoreTest {
             assertArrayEquals(bytes, file.bytes)
             assertEquals(0, file.writes)
         }
+    }
+
+    // Schema 2
+
+    /** Rejects an opt-in whose file cannot hold the values that its disclosure promises to keep. */
+    @Test
+    fun aNewExactHistoryKeepsNamedValuesAcrossStores() {
+        val file = MemoryFile()
+        val store = HistoryStore(file)
+        val enabled = applied(store.enable(store.load(), HistorySchema.EXACT_VALUES))
+        assertEquals(HistoryStoreState.Enabled(emptyList(), HistorySchema.EXACT_VALUES), enabled.state)
+        val saved = applied(store.save(enabled, listOf(namedEntry(), entry())))
+        val expected = HistoryStoreState.Enabled(listOf(namedEntry(), entry()), HistorySchema.EXACT_VALUES)
+        assertEquals(expected, saved.state)
+        assertEquals(expected, HistoryStore(file).load().state)
+        val cleared = applied(store.clear(saved))
+        assertEquals(HistoryStoreState.Enabled(emptyList(), HistorySchema.EXACT_VALUES), cleared.state)
+    }
+
+    /** Rejects a silent migration on load, save or clear, and a named record forced into the older file. */
+    @Test
+    fun anOlderFileStaysInItsFormatUntilItIsUpgraded() {
+        val original = HistoryCodec.encode(listOf(entry()))
+        val file = MemoryFile(original.copyOf())
+        val store = HistoryStore(file)
+        val loaded = store.load()
+        assertEquals(HistoryStoreState.Enabled(listOf(entry()), HistorySchema.LITERAL), loaded.state)
+        assertSame(loaded, rejected(store.save(loaded, listOf(namedEntry(), entry())), HistoryOperationRejection.INVALID_RECORDS))
+        assertArrayEquals(original, file.bytes)
+        assertEquals(0, file.writes)
+        val saved = applied(store.save(loaded, listOf(entry(2), entry())))
+        assertArrayEquals(HistoryCodec.encode(listOf(entry(2), entry())), file.bytes)
+        applied(store.clear(saved))
+        assertArrayEquals(HistoryCodec.encode(emptyList()), file.bytes)
+    }
+
+    /** Rejects an upgrade that loses, reorders or renames a record, or that can run twice. */
+    @Test
+    fun upgradeKeepsEveryRecordAndRunsOnce() {
+        val records = listOf(entry(3), entry(1), entry(2))
+        val file = MemoryFile(HistoryCodec.encode(records))
+        val store = HistoryStore(file)
+        val loaded = store.load()
+        val upgraded = applied(store.upgrade(loaded))
+        val expected = HistoryStoreState.Enabled(records, HistorySchema.EXACT_VALUES)
+        assertEquals(expected, upgraded.state)
+        assertEquals(expected, HistoryStore(file).load().state)
+        assertEquals(1, file.writes)
+        assertEquals(0, file.deletes)
+        rejected(store.upgrade(loaded), HistoryOperationRejection.STALE)
+        rejected(store.upgrade(upgraded), HistoryOperationRejection.WRONG_STATE)
+        applied(store.save(upgraded, listOf(namedEntry()) + records))
+        assertEquals(2, file.writes)
+    }
+
+    /** Rejects treating history that is off or unreadable as an empty history to upgrade. */
+    @Test
+    fun upgradeNeedsAReadableOlderHistory() {
+        val absent = MemoryFile()
+        val off = HistoryStore(absent)
+        rejected(off.upgrade(off.load()), HistoryOperationRejection.WRONG_STATE)
+        assertNull(absent.bytes)
+        val damaged = HistoryCodec.encode(listOf(entry())).apply { this[20] = (this[20].toInt() xor 1).toByte() }
+        val file = MemoryFile(damaged.copyOf())
+        val store = HistoryStore(file)
+        val blocked = store.load()
+        assertEquals(HistoryStoreState.Blocked(HistoryStoreFailure.CORRUPT), blocked.state)
+        rejected(store.upgrade(blocked), HistoryOperationRejection.WRONG_STATE)
+        assertArrayEquals(damaged, file.bytes)
+        assertEquals(0, file.writes)
+    }
+
+    /** Rejects reporting success, or losing the old file, when the replacement did not happen. */
+    @Test
+    fun failedUpgradeLeavesTheOlderFileReadable() {
+        val original = HistoryCodec.encode(listOf(entry()))
+        val external = HistoryCodec.encode(listOf(entry(5)))
+        fun assertUpgradeFails(failure: HistoryStoreFailure, remaining: ByteArray, fault: (MemoryFile) -> Unit) {
+            val file = MemoryFile(original.copyOf())
+            val store = HistoryStore(file)
+            val loaded = store.load()
+            fault(file)
+            val blocked = rejected(store.upgrade(loaded), HistoryOperationRejection.FAILED)
+            assertEquals(HistoryStoreState.Blocked(failure), blocked.state)
+            assertArrayEquals(remaining, file.bytes)
+            val reloaded = store.load().state as HistoryStoreState.Enabled
+            assertEquals(HistorySchema.LITERAL, reloaded.schema)
+        }
+        assertUpgradeFails(HistoryStoreFailure.WRITE, original) { it.failWrite = true }
+        assertUpgradeFails(HistoryStoreFailure.WRITE, original) { it.ignoreWrite = true }
+        assertUpgradeFails(HistoryStoreFailure.CHANGED_OUTSIDE_OWNER, external) { it.bytes = external.copyOf() }
+    }
+
+    /** Rejects guessing the outcome of a write that failed after it may have been committed. */
+    @Test
+    fun anUncertainUpgradeIsSettledOnlyByReadingTheFileAgain() {
+        val file = MemoryFile(HistoryCodec.encode(listOf(entry())))
+        val store = HistoryStore(file)
+        val loaded = store.load()
+        file.failAfterWrite = true
+        val blocked = rejected(store.upgrade(loaded), HistoryOperationRejection.FAILED)
+        assertEquals(HistoryStoreState.Blocked(HistoryStoreFailure.WRITE), blocked.state)
+        rejected(store.save(blocked, listOf(entry(2))), HistoryOperationRejection.WRONG_STATE)
+        file.failAfterWrite = false
+        assertEquals(HistoryStoreState.Enabled(listOf(entry()), HistorySchema.EXACT_VALUES), store.load().state)
+    }
+
+    /** Rejects giving every file the larger limit, or reading a declared schema-2 file without one. */
+    @Test
+    fun onlyASchemaTwoHeaderEarnsTheLargerReadLimit() {
+        fun header(vararg words: Int): ByteArray =
+            ByteBuffer.allocate(4 * words.size).apply { words.forEach { putInt(it) } }.array()
+        for ((prefix, limit) in listOf(
+            header(0x53504348, 2) to 7_210_748,
+            header(0x53504348, 1) to 1_745_844,
+            header(0x53504348, 3) to 1_745_844,
+            header(0x53504349, 2) to 1_745_844,
+        )) {
+            var consumed = 0
+            val endless = object : HistoryFile {
+                override fun openRead(): InputStream = object : InputStream() {
+                    override fun read(): Int = (prefix.getOrNull(consumed++)?.toInt() ?: 0) and 0xFF
+                    override fun read(b: ByteArray, off: Int, len: Int): Int {
+                        for (index in off until off + len) b[index] = read().toByte()
+                        return len
+                    }
+                }
+                override fun replace(bytes: ByteArray) = error("unexpected write")
+                override fun delete() = error("unexpected delete")
+            }
+            assertEquals(HistoryStoreState.Blocked(HistoryStoreFailure.SIZE), HistoryStore(endless).load().state)
+            assertEquals(limit + 1, consumed)
+        }
+    }
+
+    /** Rejects a header check that assumes the first read returns the whole header. */
+    @Test
+    fun schemaTwoIsRecognizedFromAStreamThatDeliversOneByteAtATime() {
+        val bytes = HistoryCodec.encode(listOf(namedEntry()), HistorySchema.EXACT_VALUES)
+        val slow = object : HistoryFile {
+            override fun openRead(): InputStream = object : InputStream() {
+                private val delegate = ByteArrayInputStream(bytes)
+                override fun read(): Int = delegate.read()
+                override fun read(b: ByteArray, off: Int, len: Int): Int = delegate.read(b, off, minOf(len, 1))
+            }
+            override fun replace(bytes: ByteArray) = error("unexpected write")
+            override fun delete() = error("unexpected delete")
+        }
+        assertEquals(
+            HistoryStoreState.Enabled(listOf(namedEntry()), HistorySchema.EXACT_VALUES),
+            HistoryStore(slow).load().state,
+        )
     }
 }

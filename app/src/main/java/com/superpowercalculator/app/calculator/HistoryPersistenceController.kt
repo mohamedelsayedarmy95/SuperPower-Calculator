@@ -1,14 +1,25 @@
 package com.superpowercalculator.app.calculator
 
+import com.superpowercalculator.math.contracts.BindingSlot
+import com.superpowercalculator.math.contracts.ContractVersions
+import com.superpowercalculator.math.contracts.ExactBinding
 import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 internal enum class HistoryPersistenceMode { UNLOADED, DISABLED, ENABLED, BLOCKED }
-internal enum class HistoryPersistenceWork { LOAD, ENABLE, SAVE, CLEAR, DISABLE }
-internal enum class HistoryPersistenceAction { RELOAD, ENABLE, CLEAR, DISABLE }
-internal data class SavedHistoryPreview(val id: UUID, val expression: String, val value: String)
+internal enum class HistoryPersistenceWork { LOAD, ENABLE, SAVE, CLEAR, DISABLE, UPGRADE }
+internal enum class HistoryPersistenceAction { RELOAD, ENABLE, CLEAR, DISABLE, UPGRADE }
+
+/** Shortened text for the list only, never an operand. */
+internal data class SavedPremisePreview(val slot: BindingSlot, val value: String)
+internal data class SavedHistoryPreview(
+    val id: UUID,
+    val expression: String,
+    val value: String,
+    val premises: List<SavedPremisePreview> = emptyList(),
+)
 
 /** Reference identity binds a click/confirmation to exactly the state displayed. */
 internal class HistoryPersistenceUi(
@@ -17,7 +28,11 @@ internal class HistoryPersistenceUi(
     val failure: HistoryStoreFailure? = null,
     val operationFailed: Boolean = false,
     val entries: List<SavedHistoryPreview> = emptyList(),
+    val schema: HistorySchema? = null,
 ) {
+    /** False while history is off, unreadable, or still in the format without named values. */
+    val savesExactValues: Boolean get() = !operationFailed && schema == HistorySchema.EXACT_VALUES
+    val canUpgrade: Boolean get() = canClear && schema == HistorySchema.LITERAL
     val canReload: Boolean get() = work == null && (mode == HistoryPersistenceMode.UNLOADED ||
         mode == HistoryPersistenceMode.BLOCKED || operationFailed)
     val canEnable: Boolean get() = work == null && !operationFailed && mode == HistoryPersistenceMode.DISABLED
@@ -108,8 +123,14 @@ internal class HistoryPersistenceController(
         ) admissionEpoch else null
     }
 
+    /** [admissionPermit] for named values and localized digits, which only schema 2 can hold. */
+    fun extendedAdmissionPermit(): Any? = admissionPermit()?.takeIf { committedSchema() == HistorySchema.EXACT_VALUES }
+
+    private fun committedSchema(): HistorySchema? = (committed?.state as? HistoryStoreState.Enabled)?.schema
+
     fun accept(permit: Any, entry: CalculationHistoryEntry) {
         if (permit !== admissionPermit()) return
+        if (entry.versions != ContractVersions.CURRENT && committedSchema() != HistorySchema.EXACT_VALUES) return
         val key = LiveKey(entry.latestIdentity.sessionId, entry.id)
         pending.remove(key)
         pending[key] = entry
@@ -127,6 +148,7 @@ internal class HistoryPersistenceController(
             HistoryPersistenceAction.ENABLE -> ui.canEnable
             HistoryPersistenceAction.CLEAR -> ui.canClear
             HistoryPersistenceAction.DISABLE -> ui.canDisable
+            HistoryPersistenceAction.UPGRADE -> ui.canUpgrade
         }
         if (!allowed) return
         val token = committed
@@ -135,10 +157,13 @@ internal class HistoryPersistenceController(
             HistoryPersistenceAction.ENABLE -> HistoryPersistenceWork.ENABLE
             HistoryPersistenceAction.CLEAR -> HistoryPersistenceWork.CLEAR
             HistoryPersistenceAction.DISABLE -> HistoryPersistenceWork.DISABLE
+            HistoryPersistenceAction.UPGRADE -> HistoryPersistenceWork.UPGRADE
         }
         if (work != HistoryPersistenceWork.LOAD && token == null) return
         admissionEpoch = Any()
         pending.clear()
+        // An upgrade keeps every record and its ID; the other controls replace the list.
+        val retainedIds = if (work == HistoryPersistenceWork.UPGRADE) mapping else emptyMap()
         begin(work) {
             if (work == HistoryPersistenceWork.LOAD) {
                 val loaded = store.load()
@@ -146,12 +171,13 @@ internal class HistoryPersistenceController(
             } else {
                 val expectedStore = requireNotNull(token)
                 val result = when (work) {
-                    HistoryPersistenceWork.ENABLE -> store.enable(expectedStore)
+                    HistoryPersistenceWork.ENABLE -> store.enable(expectedStore, HistorySchema.EXACT_VALUES)
+                    HistoryPersistenceWork.UPGRADE -> store.upgrade(expectedStore)
                     HistoryPersistenceWork.CLEAR -> store.clear(expectedStore)
                     HistoryPersistenceWork.DISABLE -> store.disableAndDelete(expectedStore)
                     else -> error("not a control operation")
                 }
-                fromResult(result, emptyMap())
+                fromResult(result, retainedIds)
             }
         }
     }
@@ -180,6 +206,7 @@ internal class HistoryPersistenceController(
                 records.add(0, StoredHistoryRecord(
                     id, entry.rawExpression, entry.value, entry.representation,
                     entry.verificationRequirement, entry.historicalVerification, entry.versions,
+                    entry.capturedValues.map { storedPremise(it.binding) },
                 ))
                 ids[key] = id
             }
@@ -191,6 +218,11 @@ internal class HistoryPersistenceController(
             fromResult(store.save(token, records), ids.toMap())
         }
     }
+
+    /** Drops the origin's session identifier: it means nothing after the process ends. */
+    private fun storedPremise(binding: ExactBinding) = StoredPremise(
+        binding.slot, binding.value, binding.origin.kind, binding.origin.disposition, binding.origin.versions,
+    )
 
     private fun allocateId(records: List<StoredHistoryRecord>, reserved: Collection<UUID>): UUID {
         repeat(16) {
@@ -207,7 +239,12 @@ internal class HistoryPersistenceController(
 
     private fun completion(snapshot: HistoryStoreSnapshot, ids: Map<LiveKey, UUID>, applied: Boolean): Completion {
         val records = (snapshot.state as? HistoryStoreState.Enabled)?.records.orEmpty()
-        val items = records.map { SavedHistoryPreview(it.id, historyPreview(it.expression), historyPreview(it.value.toString())) }
+        val items = records.map { record ->
+            SavedHistoryPreview(
+                record.id, historyPreview(record.expression), historyPreview(record.value.toString()),
+                record.premises.map { SavedPremisePreview(it.slot, historyPreview(it.value.toString())) },
+            )
+        }
         return Completion(snapshot, ids, Collections.unmodifiableList(items), applied)
     }
 
@@ -322,6 +359,7 @@ internal class HistoryPersistenceController(
             failure = (state as? HistoryStoreState.Blocked)?.failure,
             operationFailed = operationFailed,
             entries = if (operationFailed) emptyList() else previews,
+            schema = (state as? HistoryStoreState.Enabled)?.schema,
         )
         for (listener in listeners.toList()) listener(ui)
     }
