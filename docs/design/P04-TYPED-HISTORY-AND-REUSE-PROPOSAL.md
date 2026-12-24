@@ -56,3 +56,7 @@ DeepSeek (OpenCode), Director-supplied independent report: 983/983 host-JVM case
 ## 11. Structured operand design checkpoint — 2026-12-20
 
 [06A contract](../mathematics/P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md) and proposed ADR-0023 establish a version-separated bound profile, fixed immutable exact premises, independent name/source/leaf check and scoped verification, explicit live/frozen replay and schema-1 compatibility. Proposal only; requires independent review and Director ratification, no source or UI changes. Batch 03 983 host cases remains last actual evidence.
+
+## 12. Integrated closure checkpoint — 2026-12-24
+
+Increment E (Arabic-Indic digits), durable bound history and editing a past calculation are implemented at source `9e59744dd2a0e16db32c7fc8ee47063094304653` / `ccb53146329146a76e29d4b29769414db278781e`, `NOT RUN`. The rules are in the [operand contract](../mathematics/P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md) §23 and [engine contract](../mathematics/ENGINE_CONTRACT.md) §13.3. Independent review and local qualification are pending.

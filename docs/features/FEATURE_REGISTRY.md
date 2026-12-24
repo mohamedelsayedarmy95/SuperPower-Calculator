@@ -569,7 +569,7 @@ All entries below are **PLANNED** roadmap capabilities or **UNSUPPORTED** in eve
 | F-103 | Arbitrary-precision arithmetic & precision controls | PLANNED | P03/P05 | No High-precision library selected/licensed yet |
 | F-104 | Scientific functions complete (inverse/hyperbolic, RAD/GRAD control, domain/branch semantics) | PLANNED | P04–P05 | Legacy partial and inaccurate at special angles |
 | F-105 | Complex numbers | PLANNED | P05 | None exists |
-| F-106 | Variables, reuse, undo/redo, editable history | PARTIAL | P04 | Candidate only: undo/redo and typed session history host-JVM PASS; optional saved-history integration host-JVM/lint PASS (983), device pending. Session-only exact memory and variables (06D) are implemented in source, all new tests `NOT RUN`, independent review pending. Full editable-history scope remains open; no main promotion. |
+| F-106 | Variables, reuse, undo/redo, editable history | PARTIAL | P04 | Candidate only: undo/redo and typed session history host-JVM PASS; optional saved-history integration host-JVM/lint PASS (983), device pending. Session-only exact memory and variables (06D) have host-JVM evidence at Batch 09 (1,296 cases). Editing a past calculation as a new draft and saving named values (schema 2) are implemented in source at `9e59744d`, `NOT RUN`, independent review pending. No main promotion. |
 | F-107 | Equation solving (single/multiple/systems), inequalities | PLANNED | P06 | None exists; failure must return INCONCLUSIVE not NO_SOLUTION |
 | F-108 | Symbolic algebra: simplify, expand, factor, polynomials, manipulation | PLANNED | P06 | None exists; engine/license decision pending |
 | F-109 | Calculus: derivatives, integrals, limits, series, supported ODEs | PLANNED | P06 | None exists; non-elementary handling required |
@@ -594,7 +594,7 @@ All entries below are **PLANNED** roadmap capabilities or **UNSUPPORTED** in eve
 
 | ID | Capability | Current status | Target phase | Notes / truth constraint |
 |---|---|---|---|---|
-| F-141 | Arabic-Indic digit input | PLANNED | P04 | Currently rejected with a source span |
+| F-141 | Arabic-Indic digit input | PARTIAL | P04 | U+0660–U+0669 implemented in source at `9e59744d` through two new version tuples; the older profiles still reject them. Tests `NOT RUN`, independent review pending, keyboard and drawing on a device `NOT RUN`. Other numerals and separators stay rejected. |
 | F-142 | Named constants, functions, angle modes | PLANNED | P05 | A call shape is reported `UNSUPPORTED` today |
 | F-143 | Approximate-value entry point and numeric engine | PLANNED | P05 | The approximate result type is declared and never produced |
 | F-144 | Scientific notation | PLANNED | P05 | Currently rejected |
@@ -637,8 +637,10 @@ Source `ca8b971c62f4f3d15362b3376e98cba930c5381e` / `7c441513a622cfb077fdcb82db7
 | Structured exact binding engine foundation | PARTIAL | Muse Spark independent 06B source ACCEPTED; DeepSeek Batch 05 1036 host-JVM/lint PASS at a871edb; R4/R5 closed in tested scopes; 06C activates bound profile in app source only, independent review/qualification pending. |
 | Ans and frozen session-history replay | PARTIAL | Director §10.2 satisfied; Batch 07 reported/reconciled 1082 PASS, W01–W03/F01 closed in host-JVM/lint scope, publication independently ACCEPTED at feb62fa under D-46; device NOT RUN. |
 | Exact memory and variables A to Z (06D), session only | PARTIAL | Source candidate `ee6307b083a43d4a38a7bfea0bafbb0eb300c621` / `870c77e3f4cb021615c227f5ac2af857d24b9c56`; 47 new test methods, compilation, lint and device all `NOT RUN`; independent source review pending. [Report](../reports/CAL-P04-06D-INTEGRATED-IMPLEMENTATION-REPORT.md). |
-| Durable bound schema, full editable-history scope | PLANNED | Each separately gated. |
-| Arabic-Indic input F-141 | PLANNED | Raw offset/source correspondence review required. |
+| Edit a past calculation, session and saved | PARTIAL | Source `9e59744dd2a0e16db32c7fc8ee47063094304653` / `ccb53146329146a76e29d4b29769414db278781e`; tests `NOT RUN`, review and device pending. The past record never changes. [Report](../reports/CAL-P04-SOVEREIGN-INTEGRATED-CLOSURE-01-REPORT.md). |
+| Durable exact values, schema 2 with confirmed upgrade from schema 1 | PARTIAL | Same source; tests `NOT RUN`, Android storage and restart `NOT RUN`. Not encrypted or authenticated; older builds cannot read it. |
+| Arabic-Indic input F-141 | PARTIAL | Same source; tests `NOT RUN`, keyboard, drawing and TalkBack `NOT RUN`. |
+| Search, sort, export or sharing of history; saved Mem or variables | PLANNED | Outside this mission. No control is shown. |
 
 ---
 

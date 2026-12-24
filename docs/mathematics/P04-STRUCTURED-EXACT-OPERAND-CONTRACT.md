@@ -73,7 +73,7 @@ Same single engine and bounded two-worker session executor, zero queue; no IO on
 
 Keep literal schema 1 decoding/encoding/version allowlist and existing saved data behavior. Do not change ContractVersions.CURRENT or rewrite schema 1 to contain names or loaded operands. Existing literal saved history continues functioning alongside live bound features. Session history records bound calculation only after accepted result; carries immutable referenced binding snapshot and originating profile. On recall, visibly restore expression + original captured premises/options for one explicit fresh evaluation; never bind silently to current bank. Editing recalled text or explicitly switching to live values discards frozen replay intent and indicates it; subsequent deliberate calculation uses current bank. No stored checked badge becomes live authority. Session clear removes history/replay metadata and suppresses pending admission without implicitly clearing unrelated slots.
 
-Bound calculations initially remain session-only even if saved history is enabled; before enabling bound UI, disclose that limitation at point of use and saved-history settings, do not silently omit or show a false save-success status. Keep original durable literal history functional, and never write an incompatible bound record into schema 1 or feed historical values to engine. Full durable bound history is a separately gated schema 2 design: typed bounded captured operands as historical data, explicit historical-premise replay semantics and provenance disclosure, no automatic migration/destructive rewrite or promotion to live Ans/Mem/variables. Determine byte caps/compatibility and review before activation. Director must approve session-only intermediate behavior; full editable history and durable bound capability are not declared closed by 06B–D.
+*(Replaced in part by §23.)* Bound calculations initially remain session-only even if saved history is enabled; before enabling bound UI, disclose that limitation at point of use and saved-history settings, do not silently omit or show a false save-success status. Keep original durable literal history functional, and never write an incompatible bound record into schema 1 or feed historical values to engine. Full durable bound history is a separately gated schema 2 design: typed bounded captured operands as historical data, explicit historical-premise replay semantics and provenance disclosure, no automatic migration/destructive rewrite or promotion to live Ans/Mem/variables. Determine byte caps/compatibility and review before activation. Director must approve session-only intermediate behavior; full editable history and durable bound capability are not declared closed by 06B–D.
 
 ## 8. Verification and falsification matrix
 
@@ -153,7 +153,7 @@ Use a logical calculation ID distinct from worker request ID: first deliberate a
 
 If clear history revokes admission, no refresh may resurrect cleared records; preserve existing clear-while-running semantics. Any effective explicit bank mutation invalidates prior ordinary logical retry/check/representation-refresh/recovery authority; editor changes invalidate intent as before. Only a new deliberate dispatch can establish new logical calculation authority. The D-11 narrow exception in §3 is solely for new explicit MS/M±/variable Store from an unchanged committed visible rational; never revive old logical intent or pending admission. History replay preserves exact frozen premises even after unrelated live bank changes, but any in-flight result invalidated by mutation must be retired per §3; explicit new frozen replay can be admitted anew. Representation/check/optional recovery cannot silently use current Ans. Unchecked-origin disclosure remains separate from current arithmetic check.
 
-Explicit persistence exclusion at CalculationSessionController.dispatchEvaluation (only literal request may acquire persistence permit) AND onWorkerCompleted immediately before onPersistableHistory (require literal profile and P03 tuple with no bound evidence); bound result cannot reach HistoryPersistenceController. Fail closed on inconsistent profile/metadata, not generic saved-history error; leave codec schema 1 unchanged. Test spies prove no permit acquisition or persistence callback for bound dispatch, refresh, retry or replay, even when saved history is enabled; literal still saves. Add clear session-only disclosure before/at bound use and in saved-history settings; no claim of durable save. TalkBack and check-details/visible labels branch on exact verification scope, not only isChecked (CalculationSession.kt announcement, CalculatorScreen.kt status and details); EN/AR accessible wording, including original unchecked premise. No new UI without accepted 06B source and local gate.
+*(Replaced in part by §23.3.)* Explicit persistence exclusion at CalculationSessionController.dispatchEvaluation (only literal request may acquire persistence permit) AND onWorkerCompleted immediately before onPersistableHistory (require literal profile and P03 tuple with no bound evidence); bound result cannot reach HistoryPersistenceController. Fail closed on inconsistent profile/metadata, not generic saved-history error; leave codec schema 1 unchanged. Test spies prove no permit acquisition or persistence callback for bound dispatch, refresh, retry or replay, even when saved history is enabled; literal still saves. Add clear session-only disclosure before/at bound use and in saved-history settings; no claim of durable save. TalkBack and check-details/visible labels branch on exact verification scope, not only isChecked (CalculationSession.kt announcement, CalculatorScreen.kt status and details); EN/AR accessible wording, including original unchecked premise. No new UI without accepted 06B source and local gate.
 
 ### 10.3 06D — memory arithmetic and closed application minting
 
@@ -260,3 +260,73 @@ Batch 07 initial FAIL preserved; subsequent guarded offline host-JVM/lint requal
 ## 22. 06D Director ratification — 2026-12-23
 
 Director explicitly approved D-1–D-11, conditions C-01–C-11 and D-11 Alternative A in the governing conversation ("موافق", in response to the exact recommendation). DeepSeek independent architecture review CAL-P04-06D-FINAL-ARCHITECTURE-REVIEW-01 at `b4051d17288492464f72844a41045442312b8ed0` / `236c2b7efaa1dd74e5fd49ddcbca044367ea873b`: ACCEPTED WITH PRECISE IMPLEMENTATION CONDITIONS; A01–A04 accepted. Normative changes above apply to 06D implementation only, not retroactively to already qualified 06C source. Preserve existing P03/P04 tuples and durable schema 1. See [ratified 06D specification](../architecture/P04-06D-EXACT-MEMORY-AND-VARIABLES-SPEC.md) §17. No source activation, build or qualification performed by ratification; implementation launch remains separate. P04 PARTIAL; release NO-GO.
+
+## 23. Durable exact history and historical editing — source candidate, 2026-12-24
+
+Authority: [integrated closure contract](../architecture/P04-SOVEREIGN-INTEGRATED-CLOSURE-01-CONTRACT.md) §§1–4. Source candidate `9e59744dd2a0e16db32c7fc8ee47063094304653` / `ccb53146329146a76e29d4b29769414db278781e`, `NOT RUN`, independent review pending.
+
+### 23.1 Clauses this section replaces
+
+| Earlier clause | Now |
+|---|---|
+| §7, second paragraph: bound calculations stay session-only even when saved history is enabled | True only while the enabled file is schema 1. A schema-2 file also admits bound and localized calculations. |
+| §10.2, explicit persistence exclusion: only a literal request may acquire a permit, and the completion gate requires the literal profile | Each profile asks for its own permit. The literal permit works with either schema. The other three profiles need the extended permit, which exists only for an enabled schema-2 file. |
+| §9 D: durable bound history, complete editable history and Arabic-Indic mapping are separate gates | Implemented at source scope. Their review and qualification gates stay open. |
+
+Everything else in §§3, 7, 10 and 22 still applies: no historical value becomes live, schema 1 keeps its bytes, and the five-field identity, first-acceptance and D-11 rules are unchanged.
+
+### 23.2 Replay and edit
+
+| Action | Text and options | Values used by the next Calculate | Ans |
+|---|---|---|---|
+| Recall (frozen replay) | restored | the captured premises, unchanged | never minted, including by retry or fraction recovery |
+| Edit | restored | the live bank; a missing value is a missing-binding diagnostic | follows the ordinary first-acceptance rule |
+
+Neither action calculates by itself, and neither changes the past record. Any edit, live switch, undo or redo drops the frozen premises for good. Undo restores text and selection, never replay authority. Editing keeps the record's representation and check requirement until the first text change resets them, as an ordinary draft does.
+
+A replay from the saved file builds new request-local premises with origin `HISTORICAL_UNTRUSTED`. The stored answer and the stored origin claims are never used as input. An explicit store from such a result (MS, M+, M− or a variable) is allowed under D-11 and marked unchecked. That mark covers the direct result; it is not carried through later calculations.
+
+### 23.3 Persistence gates
+
+1. **At dispatch:** the profile selects its permit. No permit means no save.
+2. **At completion:** the result must be the current accepted exact result, its evidence must match the captured premises, and the original permit must still be valid.
+3. **After publication:** admission is read again, because a listener may have cleared history while the result was being published.
+
+Clear, disable, upgrade and any storage failure rotate the admission epoch. A calculation that started before an upgrade keeps its old permit, so it stays in the session.
+
+### 23.4 Schema 2 file format
+
+All integers are big-endian. The file is schema 2 when bytes 4–7 hold 2.
+
+| Part | Encoding | Bytes, at most |
+|---|---|---:|
+| Header | magic `0x53504348`, schema `2`, layout `0x42563031` ("BV01"), record count; four 32-bit integers | 16 |
+| Record identity | UUID | 16 |
+| Record tags | representation (1 fraction, 2 decimal), requirement (1 optional, 2 required), verification (1 verified exact, 2 not checked), profile (1 literal, 2 bound, 3 literal localized, 4 bound localized) | 4 |
+| Expression | 32-bit length, strict UTF-8, at most 4,096 UTF-16 units | 12,292 |
+| Result | numerator then denominator, each a 32-bit length and a minimal two's-complement integer of at most 1,025 bytes | 2,058 |
+| Premise count | 0–28 | 1 |
+| Each premise | slot (1 Ans, 2 Mem, 3–28 A–Z), origin (1 accepted result, 2 explicit store, 3 historical untrusted), origin verification, origin profile, exact value | 2,062 |
+| Trailer | SHA-256 of everything before it | 32 |
+
+One record is at most 72,107 bytes: 16 + 4 + 12,292 + 2,058 + 1 + 28 × 2,062. The file ceiling is 16 + 100 × 72,107 + 32 = **7,210,748 bytes**, below the 20 MiB limit in the closure contract. Every history the app can create fits, so no valid calculation is refused for size. Schema 1 keeps its ceiling of 1,745,844 bytes, and that lower limit applies until the file's own header shows schema 2.
+
+Decoding checks each length and count against its cap and the remaining bytes before allocating. It rejects the whole file on any violation and repairs nothing. It checks the following again, even when the digest matches:
+
+- a rational has a positive denominator, is reduced, has minimal bytes, and has components of at most 8,192 bits;
+- the premises are exactly the names in the expression, once each, in slot order;
+- the profile tag is the profile the expression needs;
+- each premise origin is one the app can record, and the empty-memory zero baseline is refused;
+- identifiers are unique and not nil.
+
+An unknown layout or schema is reported as an unsupported schema, and an unknown profile tag as an unsupported engine. The digest detects accidental damage. It does not authenticate or encrypt anything: whoever can write the file can recompute it.
+
+### 23.5 Schema 1 and the upgrade
+
+- An enabled schema-1 file stays schema 1 through load, save and clear. It never holds a bound or localized record.
+- A new opt-in creates a schema-2 file, under a disclosure of what is stored.
+- The upgrade needs the idle, readable schema-1 state that was shown to the user, and an explicit confirmation. It keeps every identifier, position, expression, value, option and check status.
+- The new bytes are encoded and decoded again before an atomic replacement. The old file stays readable until that replacement commits.
+- A failed or uncertain replacement is shown as a failure. Only reading the file again settles it. Nothing retries by itself.
+- A corrupt or unsupported file stays blocked. There is no downgrade, and an older build cannot read schema 2. The user is told this before opting in or upgrading.
+- The file keeps its original name.

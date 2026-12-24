@@ -478,3 +478,30 @@ R1: actual compilation and all 44 new test methods established for this tested g
 The engine, parser, verifier, budgets and version tuples are unchanged. The engine treats this premise like any other supplied binding, and an absent Mem without it still fails as a missing binding. The app rejects the kind in ordinary calculation evidence, in the live bank and in history. M+ and M− are ordinary bound requests, `Mem+A` and `Mem-A`, with verification `REQUIRED`; their check is relative to the two captured premises.
 
 Source candidate `ee6307b083a43d4a38a7bfea0bafbb0eb300c621` / `870c77e3f4cb021615c227f5ac2af857d24b9c56`. The new contract and engine tests are `NOT RUN`. [Implementation report](../reports/CAL-P04-06D-INTEGRATED-IMPLEMENTATION-REPORT.md).
+
+### 13.3 Localized digit profiles and saved-premise origin — source candidate, 2026-12-24
+
+Two profiles accept the Arabic-Indic digits U+0660–U+0669 beside ASCII `0`–`9`. A profile is chosen by the request and named by its whole version tuple; no lookup falls back to a default.
+
+| Profile | Contract / grammar / engine | Names | Digits |
+|---|---|---|---|
+| `LITERAL` (`CURRENT`) | P03-CONTRACT-4 / P03-EBNF-1 / P03-EXACT-4 | no | ASCII |
+| `BOUND` | P04-CONTRACT-1 / P04-EBNF-1 / P04-EXACT-1 | yes | ASCII |
+| `LITERAL_LOCALIZED` | P04-CONTRACT-2 / P04-EBNF-2 / P04-EXACT-2 | no | ASCII and U+0660–U+0669 |
+| `BOUND_LOCALIZED` | P04-CONTRACT-3 / P04-EBNF-3 / P04-EXACT-3 | yes | ASCII and U+0660–U+0669 |
+
+`P04-EBNF-2` is `P03-EBNF-1`, and `P04-EBNF-3` is `P04-EBNF-1`, with one change: a digit is `[0-9]` or `[U+0660–U+0669]`. The rest of the grammar is the same.
+
+- One number may mix both kinds of digit. The decimal point is still `.`, with digits on both sides.
+- U+066B, U+066C, U+06F0–U+06F9, every other Unicode numeral, and bidi, control and format characters are still refused. No Unicode normalization is applied.
+- A digit of either kind written directly after a name joins that name, so `Ans٢` is an unknown name and not `Ans` times two.
+- Tokens keep the raw spelling. Offsets, line, column and `sourceId` count raw UTF-16 units. Each digit is one unit, so the raw and converted offsets are the same.
+- `LITERAL` and `BOUND` refuse these digits exactly as before. A stored or published tuple keeps its meaning.
+- The independent verifier has its own digit table and takes the digit policy from the request, not from the tree or a token. It reads each digit from the raw source. A wrong value from the parser therefore fails verification.
+- Budgets, arithmetic, cancellation and the trace rules are unchanged. The localized bound profile follows the bound trace and scope rules.
+
+`BindingOriginKind` gains `HISTORICAL_UNTRUSTED`, for a premise read from saved history. The contract accepts it only with a bound version tuple, `NOT_CHECKED` and scope `NONE`. When a calculation uses such a premise, the result carries a limitation saying that the origin is unverified. The check still covers the arithmetic relative to the captured premises, and nothing more.
+
+This section replaces two statements: the deferral of Arabic-Indic input recorded in ADR-0020, and "the only non-ASCII input accepted is three operator aliases" in §12.2, which now holds for the two ASCII profiles only.
+
+Source candidate `9e59744dd2a0e16db32c7fc8ee47063094304653` / `ccb53146329146a76e29d4b29769414db278781e`. Compilation, lint and all new tests are `NOT RUN`. [ADR-0025](../architecture/ARCHITECTURE_DECISIONS.md) · [Report](../reports/CAL-P04-SOVEREIGN-INTEGRATED-CLOSURE-01-REPORT.md).

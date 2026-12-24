@@ -418,3 +418,24 @@ Executed once (`D-45/B09` **`CONSUMED`**) at launch `8e8df90c8690c88869606a48032
 ## Batch 09 independent evidence adjudication — 2026-12-24 Cairo
 
 Neon independently reconciled 110/110 manifest rows, 1296/1296 host-JVM PASS across 78 fresh XML, exact B07/B08 multisets, both final lint PASS (historical OldTargetApi only), 598 pins, six locks. GPT-6.2 accepts scoped evidence; historical B09 FAIL — ZERO COMPILER WARNING GATE ONLY remains, D-45/B09 CONSUMED. One nonmaterial PS5.1 capture procedural deviation and attestation limits recorded. Named test-only constant for legacy action value 2 to be integrated into future authorized P04 source package, no standalone rerun; future exact harness variant explicitly approved and new D-45 required. [Adjudication](../reports/CAL-P04-B09-INDEPENDENT-EVIDENCE-ACCEPTANCE.md). P04 PARTIAL; release NO-GO.
+
+## Integrated P04 closure — source candidate, 2026-12-24 Cairo
+
+Source `9e59744dd2a0e16db32c7fc8ee47063094304653` / `ccb53146329146a76e29d4b29769414db278781e`. **No Gradle task, compiler, lint or test ran for this candidate.** Batch 09 stays the last executed evidence and does not cover it.
+
+| Suite | Batch 09, executed | Added, `NOT RUN` | Expected next |
+|---|---:|---:|---:|
+| `math/contracts/test` | 82 | 7 | 89 |
+| `math/parser/test` | 118 | 10 | 128 |
+| `math/engine-exact/test` | 600 | 8 | 608 |
+| `core/designsystem`, debug and release | 4 + 4 | 0 | 4 + 4 |
+| `app/testDebugUnitTest` | 244 | 58 | 302 |
+| `app/testReleaseUnitTest` | 244 | 58 | 302 |
+| **Runner cases** | **1,296** | **141** | **1,437** |
+| **XML reports** | **78** | **11** | **89** |
+
+The expected figures come from the authored `@Test` methods (83 new, none parameterized) and the test classes. They are a plan to compare against, not a result. Every one of the 1,296 Batch 09 cases still has its method, and none was removed, ignored or renamed.
+
+Two existing test files changed beyond additions. `BrandingResourceContractTest` uses a named constant of the same value. `BoundContractTest` extends its origin matrix to the new origin kind and profiles.
+
+The next qualification must recheck the zero-warning gate, because the four Batch 09 warnings were removed at source and nothing has been compiled since. It needs its own authority: D-45/B09 is consumed. [Report](../reports/CAL-P04-SOVEREIGN-INTEGRATED-CLOSURE-01-REPORT.md).

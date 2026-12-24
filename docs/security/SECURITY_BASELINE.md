@@ -131,6 +131,21 @@ The following security controls were verified across `app/src/main/AndroidManife
 
 ---
 
+## 3.7 P04 saved exact history and localized input (source only, 2026-12-24)
+
+Source `9e59744dd2a0e16db32c7fc8ee47063094304653` / `ccb53146329146a76e29d4b29769414db278781e`. Reviewed by the author only; nothing was built or run.
+
+- **Storage:** one private file outside backup, replaced atomically by one process-wide owner on a worker thread. Schema 1 keeps its 1,745,844-byte ceiling. Schema 2 has a derived ceiling of 7,210,748 bytes.
+- **Untrusted on read:** lengths, counts, tags, number form, premise names, origins and identifiers are all checked. The SHA-256 trailer detects damage and is not a security control against a writer.
+- **Data kept:** expression, exact result, options, check status, and the exact values the expression named. Ans, Mem and A–Z themselves are never stored.
+- **Consent:** saving is off by default. Turning it on and upgrading both say what is stored and that older versions cannot read it. The upgrade also needs a confirmation.
+- **Unchanged:** permissions, manifest, backup rules, dependencies, network access. No expression, value or file content is logged.
+- **Not claimed:** encryption, authentication, secure deletion or behavior on power loss.
+
+Threats TM-H01 to TM-H08 are in the [threat model](THREAT_MODEL.md) §3.5. Open decision 3 below is still open.
+
+---
+
 ## 4. Security Baseline Gates Going Forward
 
 | Phase | Security evidence required |

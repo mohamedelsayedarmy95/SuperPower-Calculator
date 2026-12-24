@@ -560,3 +560,12 @@ Director response **"موافق"** to explicit recommendation: approve D-1–D-1
 | C-11 | Preserve all 1082 qualified runner occurrences/assertions; only mandatory existing expectation change is special-case new origin kind in F-2 matrix, old kinds unchanged. All proposed tests EXPECTED/NOT RUN. |
 
 Implementation documentation allowlist (after source commits, only truthful actual changes): `docs/mathematics/ENGINE_CONTRACT.md`, `docs/features/FEATURE_REGISTRY.md`, `docs/quality/VERIFICATION_STANDARD.md`, `docs/continuity/CALCULATOR_CONTINUE_CHAT.md`, `docs/architecture/ARCHITECTURE_DECISIONS.md`, `docs/roadmap/MASTER_ROADMAP.md`, and one new `docs/reports/CAL-P04-06D-INTEGRATED-IMPLEMENTATION-REPORT.md`. No further normative change to the ratified parent or spec without a demonstrated blocker and authority. D-45 remains expired; zero CI/cost/device, no main promotion. P04 PARTIAL; release NO-GO.
+
+## 18. Amendment by the integrated closure — source candidate, 2026-12-24
+
+The [integrated closure contract](P04-SOVEREIGN-INTEGRATED-CLOSURE-01-CONTRACT.md) replaces these clauses only:
+
+- §10 **Persistence** and the §12 invariant "bound results never reach durable persistence". A bound calculation may now be saved, with the premises it used, in a schema-2 file that the user enabled or upgraded. Memory actions still never reach history or storage.
+- §12, "advanced editable history and Arabic-Indic input remain separate, unimplemented capabilities", and the matching exclusions in §17.1. Both are now implemented at source scope.
+
+Mem, Ans and A–Z themselves are still never stored. D-1 to D-11 and C-01 to C-11 still apply, including D-11 Alternative A. The live bank refuses an origin of `HISTORICAL_UNTRUSTED`. The binding text is in the [operand contract](../mathematics/P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md) §23. Source `9e59744dd2a0e16db32c7fc8ee47063094304653` / `ccb53146329146a76e29d4b29769414db278781e`, `NOT RUN`.

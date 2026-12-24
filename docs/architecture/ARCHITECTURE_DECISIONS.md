@@ -287,6 +287,22 @@ This register records foundation, governance, and P02 Android foundation decisio
 
 ---
 
+## ADR-0025 — Editable History, Durable Exact Premises, and Arabic-Indic Digits (P04)
+
+- **Status:** IMPLEMENTED IN SOURCE / `NOT RUN` under `CAL-P04-SOVEREIGN-INTEGRATED-CLOSURE-01` (2026-12-24, `9e59744dd2a0e16db32c7fc8ee47063094304653` / `ccb53146329146a76e29d4b29769414db278781e`). Independent source review and qualification pending.
+- **Context:** Three P04 capabilities had been deferred: editing a past calculation, saving calculations that use named values, and typing Arabic-Indic digits. Each could break a rule already accepted: history must not become live authority, schema-1 files must keep their meaning, and a published version tuple must not start accepting new input.
+- **Decision:**
+  1. Offer two separate actions on a past calculation. *Recall* replays the captured values. *Edit* opens a new draft that uses live values. Neither changes the record.
+  2. Add schema 2 beside schema 1 in the same private file and store. It holds the exact values an expression named, with a bounded description of their origin. Everything read from it is untrusted. A new opt-in uses schema 2; an enabled schema-1 file changes only through a confirmed upgrade.
+  3. Give saved premises their own origin kind, `HISTORICAL_UNTRUSTED`, which can never claim an earlier check or enter the live bank.
+  4. Accept U+0660–U+0669 only through two new version tuples. The raw text is kept everywhere, and the verifier reads the digits itself.
+  5. Draw expressions that contain these digits with a left-to-right override. Unicode layout would otherwise show `١٢−٣` as three minus twelve. The override exists only in drawn text.
+- **Alternatives rejected:** changing `CURRENT` or `BOUND`, which would relabel stored results; converting digits before parsing, which would hide a wrong mapping from the verifier; a second history file, which would give one history two owners; migrating on load; storing the whole value bank; Java or polymorphic serialization; treating the SHA-256 trailer as proof of origin.
+- **Consequences:** No new dependency, module, permission or background component. Older builds cannot read a schema-2 file, and the user is told so before choosing it. The file can reach 7,210,748 bytes. The history is not encrypted or authenticated. Two more version tuples must be maintained. Android storage, restart, keyboard, drawing and TalkBack behavior are `NOT RUN`.
+- **Replaces:** the Arabic-Indic deferrals in ADR-0020 and ADR-0021; "valid empty schema-1 file = opt-in" in ADR-0022, for new opt-ins only; and the session-only rule for bound history in ADR-0023. Format and rules: [operand contract §23](../mathematics/P04-STRUCTURED-EXACT-OPERAND-CONTRACT.md) and [engine contract §13.3](../mathematics/ENGINE_CONTRACT.md). [Report](../reports/CAL-P04-SOVEREIGN-INTEGRATED-CLOSURE-01-REPORT.md).
+
+---
+
 ## Open Architectural Questions (Unresolved)
 
 1. **Exact value architecture:** RESOLVED for exact rationals in P03 (ADR-0020: a small `Rational` over JDK `BigInteger`). Approximate/big-decimal numerics and any library for them remain open; target-device performance is still unmeasured.
