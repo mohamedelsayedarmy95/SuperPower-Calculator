@@ -243,3 +243,40 @@ For this mission only, the selected offline internal JVM tasks met the condition
 ## P04 07B-FINAL bounded build disposition (2026-12-20)
 
 No dependency, toolchain or lock graph change. All 598 existing artifact pins matched local bytes and the selected offline tasks excluded KAPT/KSP and annotation processing. The Director's authorization covered only the guarded internal qualification through the single debug APK. It expires at this handoff. CVE-2026-53914 patch, API 36+, Gradle signature enforcement and fresh full advisory review remain open. [Execution evidence](../reports/CAL-P04-NEON-IMPLEMENTATION-07B-FINAL-REPORT.md).
+
+## CAP-10 advisory reconciliation — 2026-12-25 (no disposition granted)
+
+**Status: OPEN. No advisory below is accepted for any future run. A Director decision is required before any Gradle invocation.** Evidence is local under `tmp/p05-b1-cap10-evidence/` (`advisories/summary.json`, `advisories/requests.json`, raw responses, `advisories-supplement/`); its digests are in the CAP-10 report. Only public coordinates, versions and advisory identifiers were sent.
+
+### Pinned components
+
+All 354 components and 598 pins of `gradle/verification-metadata.xml` (SHA-256 `cd26d0c1353c86d2b7eee63fb431ae7b8eaa653b7da68b711f78c91083b4177e`) were queried against OSV at 2026-12-25T20:42Z. No query failed. Result: the same 16 components, now 63 advisory-component associations and 62 distinct IDs (previously 62 and 61). None of the 16 appears in any of the six lockfiles, so none is on a locked runtime or test classpath; that they are build tooling is inferred from this.
+
+One ID is new: `GHSA-cggx-vw4r-j93f` / CVE-2026-12860 on `bcprov-jdk18on:1.77` (GitHub High; NVD 5.3; fixed in 1.85), an RSA PKCS#1 signature verification flaw. Published 2026-08-03, record modified 2026-12-22. Proposed classification: not applicable, because the planned tasks verify and create no signature. None of the previous records is withdrawn or removed. The reachability reasoning of the Mission 06 table is unchanged as a proposal only; its dispositions have expired.
+
+### Gradle 8.9 distribution — not covered by any earlier audit
+
+The distribution is not a component of the verification metadata. GitHub's `gradle/gradle` advisories and OSV `org.gradle:gradle-core:8.9` agree: 14 distinct advisories cover 8.9 by version range (OSV lists two of them twice). Gradle 8.14.9 is outside all 14 ranges.
+
+| Advisory | GitHub severity | Precondition | This build |
+|---|---|---|---|
+| GHSA-586q-8676-p43g | Critical | precompiled script plugins in `buildSrc` or an included `kotlin-dsl` build | none exists: not applicable |
+| GHSA-3cfg-jpcr-gfp3 | Critical | hostile value in a version catalog | only the local, bound `libs.versions.toml`, no imported catalog, no `*/` or `\u`: not applicable |
+| GHSA-882j-w269-vr32 | High | `includeModule` content filter | only `includeGroupByRegex` is used: not applicable |
+| GHSA-99wf-vhq9-wm2x | High | TestKit | not used: not applicable |
+| GHSA-7f7r-77ff-fr6f | High | transitive snapshot dependency | no snapshot pinned, locked or cached: not applicable |
+| GHSA-4mf6-7pm2-6wm8 | High | SFTP repository | none: not applicable |
+| GHSA-mqwm-5m85-gmcv, GHSA-w78c-w6vf-rw82, GHSA-j5m7-59rp-24f5 | High | repository contact that fails | `--offline`: not applicable |
+| GHSA-gqrr-4j89-5267 | High | `org.gradle.daemon.registry.base` set by the project | not set, properties are bound: not applicable |
+| GHSA-35pj-rg5r-8rpv | High | first creation of `daemon/8.9` observed by another local user | the directory already exists: precondition not met now |
+| GHSA-pcp8-98xm-c6pr | High | stale registry entry and another local user on its port | **needs a hostile local principal**; whether single-use mode skips the registry is unverified |
+| GHSA-xwqc-3h47-hg64 | High | local process reaches the daemon's loopback port | **reachable by a local principal while any stage runs** |
+| GHSA-mvvg-497x-hmj8 | High | local process wins a worker connection | **reachable by a local principal while workers start (stage 5)** |
+
+The harness cannot exclude a hostile local principal. The choices are a bounded acceptance that requires no other user or untrusted process on the machine during a stage, or an authorized upgrade to 8.14.9 or later. Upgrading Gradle alone leaves the fully supported range of KGP 2.1.0 (up to 8.10).
+
+### CVE-2026-53914 / GHSA-r937-wjx7-w2jp
+
+Retrieved directly on 2026-12-25 from the CVE record, GitHub and NVD: CWE-502, "unsafe deserialization in the build cache metadata", affected before 2.4.20. Scores are recorded separately: JetBrains/GitHub **6.7 Medium** `CVSS:3.1/AV:L/AC:H/PR:H/UI:N/S:C/C:H/I:L/A:L`; NVD's own analysis **9.8 Critical** `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (earlier records here called it secondary). CISA SSVC: no known exploitation, not automatable, total technical impact.
+
+The fix commit linked by GitHub (`bf51df665b458fda7c3eaf436c4d88dc119d7ec6`, KT-86604) changes only `kapt-base`, restricting what is deserialized from the KAPT incremental cache. In this build no annotation-processing artifact is pinned or cached, and no KAPT base class is in any of the 187 pinned jars or the distribution jars. With offline, strict verification and unchanged pins, the vulnerable code cannot be loaded at configuration or execution time. This rests on the linked commit being the whole fix. KGP 2.1.0 is **not patched**; a stable fixed line exists (2.4.20 and 2.4.21, documented as supporting Gradle 7.6.3–9.7.0 and AGP 8.5.2–9.3.1).
