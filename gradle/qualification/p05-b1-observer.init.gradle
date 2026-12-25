@@ -1,59 +1,135 @@
-// Candidate integration for the pinned Gradle. Host tests never run this script.
+// The host test loads B1ObserverPolicy without evaluating this init script.
+import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
+import org.gradle.api.GradleException
+import org.gradle.api.artifacts.verification.DependencyVerificationMode
+
+import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.Path
 import java.security.MessageDigest
 
-def rejectUnless = { boolean condition, String message ->
-    if (!condition) throw new GradleException("B1: " + message)
-}
-def requireDigest = { byte[] bytes, String expected ->
-    rejectUnless(expected != null && expected ==~ /[0-9a-f]{64}/, "missing approved digest")
-    def actual = MessageDigest.getInstance("SHA-256").digest(bytes).encodeHex().toString()
-    rejectUnless(actual == expected, "approved digest differs")
-}
-def verifiedFile = { File file ->
-    def path = file.toPath().toAbsolutePath()
-    rejectUnless(path == path.normalize() && path == path.toRealPath()
-        && Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS), "unsafe observer input path")
-    path
-}
-def checkedTasks = { tasks ->
-    rejectUnless(tasks instanceof List && tasks.size() in 1..1000, "invalid task list size")
-    rejectUnless(tasks.every { task ->
-        task instanceof String && task ==~ /:[A-Za-z0-9_.-]+(:[A-Za-z0-9_.-]+)*/
-    }, "malformed task path")
-    rejectUnless(tasks.size() == tasks.toSet().size(), "duplicate task path")
-    rejectUnless(!tasks.any { task ->
-        def lower = task.toLowerCase(Locale.ROOT)
-        lower.contains("kapt") || lower.contains("ksp")
-    }, "annotation processing task forbidden")
-    tasks.toSet()
+class B1ObserverPolicy {
+    static final long MAX_PLAN_SIZE = 262144L
+    static final String WORKSPACE = 'D:\\Job\\calculator'
+    static final String CLEANUP = 'gradle/no-cache-cleanup.init.gradle.kts'
+    static final String OBSERVER = 'gradle/qualification/p05-b1-observer.init.gradle'
+    static final String CLEANUP_SHA256 = 'fc99acf4d8dd245c225671c8ee947ec6f67a9c0d1fa785606048c5fd96c39fa5'
+    static final Set HASH_FIELDS = ['wrapperSha256', 'environmentSha256', 'guardSha256',
+                                    'observerSha256', 'preflightSha256'].toSet()
+    static final Set PLAN_FIELDS = HASH_FIELDS + ['schema', 'stage', 'executor', 'workspace',
+        'launchCommit', 'launchTree', 'receipt', 'arguments', 'taskGraph']
+
+    static void require(boolean condition, String message) {
+        if (!condition) throw new GradleException('B1: ' + message)
+    }
+
+    static void requirePlanSize(long size) {
+        require(size >= 1L && size <= MAX_PLAN_SIZE, 'invalid plan size')
+    }
+
+    static Path verifiedFile(File file) {
+        require(file.isAbsolute(), 'expected absolute init input')
+        Path path = file.toPath()
+        for (Path entry = path; entry != null; entry = entry.parent) {
+            require(!Files.isSymbolicLink(entry) && entry.toString() == entry.toRealPath().toString(),
+                'unsafe or aliased observer input path')
+        }
+        require(Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS), 'observer input is not a file')
+        path
+    }
+
+    static void requireDigest(byte[] bytes, String expected) {
+        require(expected != null && expected ==~ /[0-9a-f]{64}/, 'missing approved digest')
+        String actual = MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString()
+        require(actual == expected, 'approved digest differs')
+    }
+
+    static Set taskSet(Object tasks) {
+        require(tasks instanceof List && tasks.size() in 1..1000, 'invalid task list size')
+        require(tasks.every { task ->
+            task instanceof String && task ==~ /:[A-Za-z0-9_.-]+(:[A-Za-z0-9_.-]+)*/
+        }, 'malformed task path')
+        Set result = tasks.toSet()
+        require(tasks.size() == result.size(), 'duplicate task path')
+        require(!tasks.any { task ->
+            String lower = task.toLowerCase(Locale.ROOT)
+            lower.contains('kapt') || lower.contains('ksp')
+        }, 'annotation processing task forbidden')
+        result
+    }
+
+    static Map readPlan(Path path, String digest) {
+        long declaredSize = Files.size(path)
+        requirePlanSize(declaredSize)
+        byte[] bytes
+        Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS).withCloseable { stream ->
+            bytes = stream.readNBytes((int) MAX_PLAN_SIZE + 1)
+        }
+        requirePlanSize(bytes.length as long)
+        require(bytes.length == declaredSize, 'plan size changed during read')
+        requireDigest(bytes, digest)
+        String raw = new String(bytes, StandardCharsets.UTF_8)
+        def plan = new JsonSlurper().parseText(raw)
+        require(plan instanceof Map && plan.keySet() == PLAN_FIELDS, 'invalid plan schema fields')
+        require(plan.schema instanceof Integer && plan.schema == 1 && plan.stage instanceof Integer
+            && plan.stage in [3, 4, 5], 'invalid plan schema or stage')
+        require(plan.workspace == WORKSPACE && plan.executor instanceof String
+            && plan.executor ==~ /[A-Za-z0-9_.\\-]{1,120}/, 'invalid workspace or executor')
+        require([plan.launchCommit, plan.launchTree].every { it instanceof String && it ==~ /[0-9a-f]{40}/ }
+            && HASH_FIELDS.every { plan[it] instanceof String && plan[it] ==~ /[0-9a-f]{64}/ },
+            'invalid plan digest or launch identity')
+        require(plan.receipt == ('tmp/p05-b1-qualification/stage-' + plan.stage + '/invocation.receipt'),
+            'invalid plan receipt path')
+        require(plan.arguments instanceof List && plan.arguments.size() in 1..100
+            && plan.arguments.every { it instanceof String && it ==~ /[\x21-\x7e]{1,300}/ },
+            'invalid plan argument vector')
+        taskSet(plan.taskGraph)
+        // Canonical flat JSON rejects duplicate keys and parser ambiguity.
+        require(JsonOutput.toJson(new TreeMap(plan)) == raw, 'noncanonical plan or duplicate key')
+        plan
+    }
+
+    static void verifySettings(def sp, Path root, Map plan, List<Path> approved) {
+        require(root.toString() == WORKSPACE && root.toRealPath().toString() == WORKSPACE,
+            'settings workspace differs')
+        verifyControls(sp, plan, approved)
+    }
+
+    static void verifyControls(def sp, Map plan, List<Path> approved) {
+        require(sp.initScripts.collect { verifiedFile(it) } == approved, 'explicit init scripts differ')
+        require(sp.allInitScripts.collect { verifiedFile(it) } == approved, 'effective init scripts differ')
+        require(sp.offline && !sp.buildCacheEnabled && !sp.configurationCacheRequested,
+            'required offline/cache settings are inactive')
+        require(sp.dependencyVerificationMode == DependencyVerificationMode.STRICT
+            && sp.writeDependencyVerifications.isEmpty(), 'strict dependency verification required')
+        requireDigest(Files.readAllBytes(approved[0]), CLEANUP_SHA256)
+        requireDigest(Files.readAllBytes(approved[1]), plan.observerSha256 as String)
+    }
+
+    static void verifyGraph(Set expected, Object tasks) {
+        require(taskSet(tasks) == expected, 'actual task graph differs from approved plan')
+    }
 }
 
-def planName = System.getenv("CALCULATOR_B1_PLAN")
-rejectUnless(planName != null && new File(planName).isAbsolute(), "missing absolute plan path")
-def planPath = verifiedFile(new File(planName))
-rejectUnless(Files.size(planPath) in 1..262144, "invalid plan size")
-def planBytes = Files.readAllBytes(planPath)
-rejectUnless(planBytes.length in 1..262144, "invalid plan size")
-requireDigest(planBytes, System.getenv("CALCULATOR_B1_PLAN_SHA256"))
-def plan = new JsonSlurper().parseText(new String(planBytes, java.nio.charset.StandardCharsets.UTF_8))
-def expected = checkedTasks(plan.taskGraph)
+String planName = System.getenv('CALCULATOR_B1_PLAN')
+B1ObserverPolicy.require(planName != null, 'missing sealed plan path')
+Path planPath = B1ObserverPolicy.verifiedFile(new File(planName))
+Map plan = B1ObserverPolicy.readPlan(planPath, System.getenv('CALCULATOR_B1_PLAN_SHA256'))
+Path root = new File(B1ObserverPolicy.WORKSPACE).toPath()
+String stagePath = 'tmp/p05-b1-qualification/stage-' + plan.stage + '/plan.json'
+B1ObserverPolicy.require(planPath.toString() == root.resolve(stagePath).toString(), 'plan path differs')
+Set expected = B1ObserverPolicy.taskSet(plan.taskGraph)
+List<Path> approved = [B1ObserverPolicy.CLEANUP, B1ObserverPolicy.OBSERVER].collect {
+    B1ObserverPolicy.verifiedFile(root.resolve(it).toFile())
+}
 
 gradle.beforeSettings { settings ->
-    def sp = gradle.startParameter
-    def root = settings.settingsDir
-    def cleanup = verifiedFile(new File(root, "gradle/no-cache-cleanup.init.gradle.kts"))
-    def observer = verifiedFile(new File(root, "gradle/qualification/p05-b1-observer.init.gradle"))
-    rejectUnless(sp.initScripts.collect(verifiedFile) == [cleanup, observer], "explicit init scripts differ")
-    requireDigest(Files.readAllBytes(observer), plan.observerSha256 as String)
-    rejectUnless(sp.offline && !sp.buildCacheEnabled && !sp.configurationCacheRequested,
-        "required offline/cache settings are inactive")
-    println("B1: offline=true buildCache=false configurationCacheRequested=false")
+    B1ObserverPolicy.verifySettings(gradle.startParameter, settings.settingsDir.toPath(), plan, approved)
+    println('B1: offline=true buildCache=false configurationCacheRequested=false')
 }
 gradle.taskGraph.whenReady { graph ->
-    def actual = checkedTasks(graph.allTasks.collect { task -> task.path })
-    rejectUnless(actual == expected, "actual task graph differs from approved plan")
-    println("B1: exact approved task graph; no KAPT/KSP")
+    B1ObserverPolicy.verifyGraph(expected, graph.allTasks.collect { task -> task.path })
+    println('B1: exact approved task graph; no KAPT/KSP')
 }
