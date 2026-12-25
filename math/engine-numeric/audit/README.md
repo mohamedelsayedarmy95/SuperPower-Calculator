@@ -1,26 +1,26 @@
-# B1 Android API 24 reference audit — host tooling only
+# B1 Android API 24 audit — host tooling only
 
-**Author candidate, pending non-author review and compiled observation.** This directory is outside production source sets. No dependency, plugin or platform change is introduced. Python 3 standard library only; no Python dependency in the shipped application.
+**Author correction candidate; not executed; R-06 not accepted.** Python 3 standard library only; outside production source sets. No dependency change.
 
-- `source-identities.json`: exact 19 production Git blob IDs; LF/CRLF checkout normalization only.
-- `source-inventory.json`: author-reviewed per-file direct reference inventory, 127 file/member descriptor associations. The mapping is manual, not Kotlin semantic analysis. All identifiers must match the candidate allowlist; a changed or added production source file fails the identity gate until separately reviewed.
-- `platform-allowlist.json`: 99 exact owner/member/descriptors, including separately marked predicted compiler-generated candidates. API upper bounds and official Android reference links are recorded; not all member anchors or generated owners have been independently reconciled. No wildcard permission.
-- `api24_gate.py`: source identity/inventory comparison and separate JVM constant-pool reference/declared descriptor inspection. Rejects unlisted external classes/members, missing required class roots, unsupported classfile format and malformed input. Compiled checks inspect direct references and referenced classes, including method handles through their constant-pool entries. They do not semantically analyze attribute contents, prove transitive Kotlin/contract runtime compatibility, verify DEX/desugaring, establish output freshness or prove that every generated class was supplied; independently seal and reconcile actual full fresh class output. Array clone is the special JVM array operation, not a general owner wildcard. Source identity/inventory PASS is not semantic source gate or compiled acceptance.
-- `test_api24_gate.py`: five host-tool tests (not production JUnit tests), including source drift and exact overload rejection. NOT RUN.
+- source-identities.json: exact production Git blob IDs, with only LF/CRLF checkout normalization.
+- source-inventory.json: per-file candidate JVM descriptors, external and ambiguous lexical names and their reviewed owner notes. The source gate now extracts names mechanically after stripping ordinary comments/literals, rejects stale/missing classifications and missing referenced inventory descriptors, rejects unsupported lexical forms, alias/wildcard imports and fully qualified platform/runtime uses. The restricted name scanner is NOT Kotlin semantic resolution: scope, overloads, operators, inherited references and generated owners are not proved by names. Exact bytes are still bound to the reviewed snapshot.
+- platform-allowlist.json: exact owner/member/descriptors; no java/lang/invoke factories or wildcard members. CP-1 requests class-based lambda/SAM and inline string concatenation lowering. Generated owners are predictions until compilation.
+- api24_gate.py: source identity/name/descriptor check; constant-pool and declared-descriptor scan with required class roots, in-package reference closure, SourceFile membership, SHA-256 seal over sorted classes and source IDs, and unobserved descriptor list. Missing nested referenced classes fail. Attribute content/transitive dependencies and semantic source coverage are not completely analyzed. A seal binds supplied bytes and identities, not proof of freshness or completeness of unreferenced generated classes.
+- test_api24_gate.py: 11 host-only authored tests, including synthetic valid classfiles, closure, SourceFile, seal binding, disallowed bootstrap owners, missing/stale source names and descriptor omissions. Fixtures are NOT observed Kotlin compiler output. All NOT RUN.
 
-## Future authorized local steps only
+## Future authorized local steps
 
-From the canonical workspace, after non-author source review and separate execution authorization:
+Before building, independently review all name and descriptor associations against source and actual Android API24 metadata. Source name matching does not amend R-06; if semantic coverage is insufficient, report the remaining gap rather than accepting it. Only after separate Director authorization:
 
 ```powershell
 python math/engine-numeric/audit/api24_gate.py
 python -m unittest discover -s math/engine-numeric/audit -p test_api24_gate.py
 ```
 
-After separately authorized offline resolution, compilation and output provenance/freshness checks:
+For the compiled gate, record the exact source commit and clean/empty production class-output directory before authorized compilation. Seal/reconcile the full output and compiler log, then run:
 
 ```powershell
 python math/engine-numeric/audit/api24_gate.py --classes math/engine-numeric/build/classes/kotlin/main
 ```
 
-The source-only invocation prints COMPILED_GATE_NOT_RUN. The compiled invocation prints observed exact platform members; compare all owners and descriptors to Android API 24 signature metadata and the reviewed list. Resolve compiler-generated and attribute/dependency coverage gaps; a missing descriptor is a failure, not authority to append an unreviewed exception. If Python is not already available, do not install it without permission. No Gradle or local commands are authorized by this document. No gate execution claimed here. Physical Android 24/29 and release gates remain separate.
+Compare every actual platform owner/member/descriptor with reviewed API24 signatures; do not add exceptions simply to pass. Do not claim a stale/substituted output is fresh just because its SourceFile and seal look valid. Compiled-reference scan, zero-warning compilation, local lock resolution and physical qualification remain NOT RUN/PENDING. No installation, Gradle or local execution authority is granted here.

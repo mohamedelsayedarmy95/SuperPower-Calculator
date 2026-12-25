@@ -2,7 +2,7 @@
 
 Run from any directory with Python 3 (standard library only). No build, network
 or dependency resolution. Compiled mode requires separately authorized fresh
-production class output. Source mode is identity + author inventory review,
+production class output. Source mode is identity + lexical name inventory review,
 not Kotlin semantic resolution. Neither mode is a device qualification.
 """
 import argparse
@@ -35,6 +35,73 @@ def blob_id(data):
     return hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
 
 
+# Restricted source dialect: reject unreviewed lexical forms rather than skip them.
+LEX = re.compile(r'/\*[\s\S]*?\*/|//[^\n]*|"(?:\\.|[^"\\\r\n])*"|\'(?:\\.|[^\'\\\r\n])*\'')
+NAME = re.compile(r'(?:\?\.|::|\.)\s*([A-Za-z_]\w*)|\b([A-Za-z_]\w*)\s*(?:<[^<>\n]+>\s*)?\(')
+CONTROLS = set("if else when while for return throw catch finally try in is as super this fun class object constructor init get set interface enum typealias typeof".split())
+PLATFORM_NAMES = set("add abs bitLength getLowestSetBit intValue longValue testBit compareTo negate subtract multiply divide gcd shiftLeft shiftRight valueOf toString signum scale precision unscaledValue round length charAt equals hashCode append get remove size isEmpty iterator hasNext next getClass name ordinal booleanValue charValue max min copyOf clone BigInteger BigDecimal MathContext RoundingMode StringBuilder ArrayList RuntimeException javaClass code toInt toLong toChar isNotEmpty removeAt ZERO ONE TEN FLOOR CEILING HALF_EVEN".split())
+
+
+def source_tokens(raw):
+    def hide(match):
+        token = match.group()
+        if token.startswith("/*"):
+            require("/*" not in token[2:], "nested comment not supported")
+        elif token.startswith('"'):
+            require("$" not in token, "string interpolation requires review")
+        return re.sub(r"[^\n]", " ", token)
+    require('"""' not in raw, "raw string requires review")
+    clean = LEX.sub(hide, raw)
+    require(not any(x in clean for x in ('/*', '"', "'", chr(96))),
+            "unrecognized lexical construct")
+    for line in clean.splitlines():
+        if re.match(r"^\s*import\b", line):
+            require(re.fullmatch(r"\s*import\s+[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+\s*", line),
+                    "alias, wildcard or malformed import")
+    clean = re.sub(r"^\s*(?:package|import)\b[^\n]*$", "", clean, flags=re.M)
+    require(not re.search(r"\b(?:java|javax|android|kotlin|kotlinx|sun|jdk)\s*\.", clean),
+            "fully qualified platform/runtime use requires review")
+    return clean
+
+
+def declared_names(sources):
+    names = set()
+    for source in sources.values():
+        names.update(re.findall(r"\b(?:fun|class|object|val|var)\s+(?:<[^>]+>\s*)?([A-Za-z_]\w*)", source))
+        names.update(re.findall(r"\b([A-Za-z_]\w*)\s*:", source))
+        for body in re.findall(r"\benum\s+class\s+\w+[^{]*\{([^}]+)\}", source):
+            names.update(re.findall(r"\b([A-Z][A-Z_0-9]+)\b", body))
+    return names
+
+
+def observed_names(source, declared):
+    names = {a or b for a, b in NAME.findall(source)} - CONTROLS
+    return names - declared, (names & declared) & PLATFORM_NAMES
+
+
+def name_gate(sources, inventory, allowed):
+    declared = declared_names(sources)
+    external = inventory["externalNames"]
+    ambiguous = inventory["ambiguousNames"]
+    require(set(sources) == set(external) == set(ambiguous), "name inventory coverage mismatch")
+    for file, source in sources.items():
+        ext, amb = observed_names(source, declared)
+        require(ext == set(external[file]),
+                f"external names drift: {file}: missing={sorted(ext-set(external[file]))}; stale={sorted(set(external[file])-ext)}")
+        require(amb == set(ambiguous[file]),
+                f"ambiguous names drift: {file}: missing={sorted(amb-set(ambiguous[file]))}; stale={sorted(set(ambiguous[file])-amb)}")
+        reviewed = {tuple(x) for x in inventory["descriptorsByFile"][file]}
+        for name, row in {**external[file], **ambiguous[file]}.items():
+            require(row["basis"] in ("KOTLIN", "PLATFORM", "CONTRACTS", "MODULE_OR_PLATFORM"),
+                    f"invalid source name basis: {file}.{name}")
+            require(bool(row["note"]), f"missing owner note: {file}.{name}")
+            refs = {tuple(x) for x in row["descriptors"]}
+            require(refs <= reviewed and refs <= allowed, f"unlisted name descriptor: {file}.{name}")
+            if row["basis"] == "PLATFORM":
+                require(refs, f"missing platform descriptor: {file}.{name}")
+    return sum(len(x) for x in external.values()) + sum(len(x) for x in ambiguous.values())
+
+
 def source_gate(module=MODULE, manifest=None, inventory=None):
     manifest = load("source-identities.json") if manifest is None else manifest
     inventory = load("source-inventory.json") if inventory is None else inventory
@@ -43,10 +110,14 @@ def source_gate(module=MODULE, manifest=None, inventory=None):
     root = module / "src/main"
     require(root.is_dir() and not root.is_symlink(), "missing or linked source root")
     actual = {}
+    sources = {}
     for path in root.rglob("*"):
         require(not path.is_symlink(), f"linked source entry: {path}")
         if path.is_file():
-            actual[path.relative_to(module).as_posix()] = blob_id(path.read_bytes())
+            data = path.read_bytes()
+            actual[path.relative_to(module).as_posix()] = blob_id(data)
+            require(path.suffix == ".kt" and path.stem not in sources, "unexpected source file")
+            sources[path.stem] = source_tokens(data.decode("utf-8"))
     require(bool(expected), "empty source manifest")
     require(set(actual) == set(expected),
             f"source set mismatch: missing={sorted(set(expected)-set(actual))}; "
@@ -62,6 +133,7 @@ def source_gate(module=MODULE, manifest=None, inventory=None):
     for file, refs in inventory["descriptorsByFile"].items():
         require(len(refs) == len({tuple(r) for r in refs}), f"duplicate source descriptor: {file}")
         require(all(tuple(r) in allowed for r in refs), f"unlisted source descriptor: {file}")
+    name_gate(sources, inventory, allowed)
     return len(actual)
 
 
@@ -135,7 +207,15 @@ class ClassPool:
                 self.utf(self.u2())
                 self.declared_descriptors.append(self.utf(self.u2()))
                 self.skip_attributes()
-        self.skip_attributes()
+        self.source_file = None
+        for _ in range(self.u2()):
+            attribute = self.utf(self.u2())
+            length = struct.unpack(">I", self.take(4))[0]
+            if attribute == "SourceFile":
+                require(length == 2 and self.source_file is None, "invalid or duplicate SourceFile")
+                self.source_file = self.utf(self.u2())
+            else:
+                self.take(length)
         require(self.offset == len(self.data), "unexpected trailing classfile bytes")
 
     def skip_attributes(self):
@@ -217,16 +297,22 @@ def check_refs(classes, members, permitted_classes, permitted_members):
             f"unlisted platform classes={forbidden_classes}; members={forbidden_members}")
 
 
-def compiled_gate(directory, permitted_classes, permitted_members):
+def compiled_gate(directory, permitted_classes, permitted_members, manifest=None, required=None):
     require(directory.is_dir() and not directory.is_symlink(), "missing production classes")
+    manifest = load("source-identities.json") if manifest is None else manifest
+    source_names = {Path(path).name for path in manifest["files"]}
     paths = sorted(directory.rglob("*.class"))
     require(paths, "empty compiled output")
     names = set()
     all_classes = set()
     all_members = set()
+    hashes = {}
     for path in paths:
         require(not path.is_symlink(), "linked class file")
-        pool = ClassPool(path.read_bytes())
+        data = path.read_bytes()
+        pool = ClassPool(data)
+        require(pool.source_file in source_names, f"missing or foreign SourceFile: {pool.name}")
+        hashes[pool.name] = hashlib.sha256(data).hexdigest()
         require(pool.name.startswith(PACKAGE), f"non-B1 class: {pool.name}")
         require(path.relative_to(directory).as_posix() == pool.name + ".class", "class path mismatch")
         require(pool.name not in names, "duplicate class")
@@ -234,15 +320,21 @@ def compiled_gate(directory, permitted_classes, permitted_members):
         classes, members = pool.references()
         all_classes.update(classes)
         all_members.update(members)
-    required = {"ScientificEngine", "ScientificRequest", "ScientificValue", "ScientificOutcome",
+    default_required = {"ScientificEngine", "ScientificRequest", "ScientificValue", "ScientificOutcome",
                 "ScientificEvaluator", "IndependentCertificateChecker", "IndependentSource",
                 "IndependentRounding", "BoundedIntegers", "DirectedDecimals", "DirectedRoots",
                 "ScientificExact", "ScientificIntervals", "ScientificLexer", "ScientificParser",
                 "ScientificLiteral", "NumericLedger", "ScientificBudget", "IndependentArithmetic",
                 "IndependentSourceProof", "NumericCandidate"}
+    required = default_required if required is None else required
     require({PACKAGE + n for n in required} <= names, "incomplete B1 compiled class inventory")
+    referenced = {c for c in all_classes if c.startswith(PACKAGE)}
+    require(referenced <= names, f"missing referenced module classes: {sorted(referenced-names)}")
     check_refs(all_classes, all_members, permitted_classes, permitted_members)
-    return len(names), sorted(m for m in all_members if m[0].startswith(PLATFORM))
+    seal_payload = {"sources": manifest["files"], "classes": hashes}
+    seal = hashlib.sha256(json.dumps(seal_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    observed = sorted(m for m in all_members if m[0].startswith(PLATFORM))
+    return len(names), observed, seal
 
 
 def main():
@@ -252,11 +344,14 @@ def main():
     try:
         classes, members = allowlist()
         count = source_gate()
-        print(f"SOURCE_IDENTITY_PASS: {count} files; {len(members)} candidate descriptors")
+        print(f"SOURCE_IDENTITY_AND_NAME_PASS: {count} files; {len(members)} candidate descriptors")
         if args.classes is None:
             print("COMPILED_GATE_NOT_RUN; semantic/API acceptance remains pending")
         else:
-            count, observed = compiled_gate(args.classes, classes, members)
+            count, observed, seal = compiled_gate(args.classes, classes, members)
+            print(f"SOURCE_CLASS_SEAL_SHA256: {seal}")
+            for owner, name, desc in sorted(members - set(observed)):
+                print(f"UNOBSERVED: {owner} {name} {desc}")
             for owner, name, desc in observed:
                 print(f"{owner} {name} {desc}")
             print(f"COMPILED_REFERENCE_PASS: {count} classes; {len(observed)} platform members")
