@@ -738,6 +738,23 @@ class IndependentCertificateTest {
         }
     }
 
+    // Finding N12, continued: the checker has its own copy of the four schedules.
+    @Test fun eachPresetAcceptsOnlyItsOwnSchedule() {
+        for ((precision, schedule) in listOf(
+            ScientificPrecision.P16 to listOf(32, 64, 128, 256),
+            ScientificPrecision.P34 to listOf(50, 100, 200, 256),
+            ScientificPrecision.P50 to listOf(66, 132, 256),
+            ScientificPrecision.P100 to listOf(116, 232, 256))) {
+            run("1", precision) { req, c, _, ledger ->
+                for (working in 1..256) {
+                    val claimed = ScientificPassCandidate(working, c.evidence)
+                    if (working in schedule) check(req, claimed, null, ledger)
+                    else expect<ScientificVerificationMismatch> { check(req, claimed, null, ledger) }
+                }
+            }
+        }
+    }
+
     // Finding N12, continued: squaring this witness would exhaust a quota and hide the mismatch.
     @Test fun oversizedWitnessIsAMismatchNotAnUnavailableCheck() = refuseFinalRecords("sqrt(2)") { r, _ ->
         val witness = NonsquareWitness(RootComponent.NUMERATOR, BigInteger.ONE.shiftLeft(20_000))

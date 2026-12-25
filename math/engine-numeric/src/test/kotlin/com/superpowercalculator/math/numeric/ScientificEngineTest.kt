@@ -488,14 +488,21 @@ class ScientificEngineTest {
         assertEquals(ScientificCheckStatus.VERIFIED, b.metadata.checkStatus)
     }
 
-    // The exact value is 5 - 1.25 * 10^(-2k) and smaller terms, so it needs 2k + 18 working digits.
+    // The exact value is 5 - 1.25 * 10^(-2k) and smaller terms, so P digits need 2k + P + 2 working digits.
+    // Finding N12, continued: only the schedule for 16 digits was tested beyond its first pass.
     @Test fun everyScheduledPrecisionIsUsedOnlyWhenNeeded() {
         fun raw(k: Int) = "(sqrt(10^${2 * k}+1)-10^$k)*10^${k + 1}"
-        for ((k, working, passes) in listOf(Triple(20, 64, 2), Triple(40, 128, 3), Triple(100, 256, 4))) {
-            val s = success(run(raw(k)))
-            assertEquals("5.000000000000000", s.value.displayText)
-            assertEquals(working, s.metadata.workingDigits)
-            assertEquals(passes, s.metadata.passes)
+        for ((precision, retries) in listOf(
+            ScientificPrecision.P16 to listOf(20 to 64, 40 to 128, 100 to 256),
+            ScientificPrecision.P34 to listOf(20 to 100, 60 to 200, 90 to 256),
+            ScientificPrecision.P50 to listOf(30 to 132, 60 to 256),
+            ScientificPrecision.P100 to listOf(60 to 232, 70 to 256))) {
+            for ((index, retry) in retries.withIndex()) {
+                val s = success(run(raw(retry.first), precision))
+                assertEquals("5." + "0".repeat(precision.significantDigits - 1), s.value.displayText)
+                assertEquals(retry.second, s.metadata.workingDigits)
+                assertEquals(index + 2, s.metadata.passes)
+            }
         }
         failure(run(raw(150)), ScientificFailureKind.INCONCLUSIVE, ScientificFailureReason.ROUNDING_UNRESOLVED)
     }
@@ -609,6 +616,33 @@ class ScientificEngineTest {
             ScientificFailureKind.INCONCLUSIVE, ScientificFailureReason.DOMAIN_UNRESOLVED)
         assertEquals(3, domain.span?.start)
         assertEquals(4, domain.span?.endExclusive)
+    }
+
+    // Finding N12, continued: every other test replaces the clock.
+    @Test fun publicEntryUsesTheSystemClock() {
+        val s = success(ScientificEngine.evaluate(request("1/3+sqrt(2)")))
+        assertEquals("1.747546895706428", s.value.displayText)
+        assertEquals(ScientificCheckStatus.VERIFIED, s.metadata.checkStatus)
+        val slow = request("1/3+sqrt(2)", budget = ScientificBudget(deadlineMillis = 1),
+            cancellation = CancellationToken { Thread.sleep(2); false })
+        val f = failure(ScientificEngine.evaluate(slow),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals("DEADLINE", f.limit?.limit)
+    }
+
+    // Finding N12, continued: no test read these fields.
+    @Test fun metadataRepeatsTheRequestAndTheFixedChoices() {
+        val req = request("1/4", ScientificPrecision.P50, ScientificExactness.EXACT_ONLY,
+            ScientificVerification.OPTIONAL, ScientificBudget(outputUnits = 100))
+        val m = success(ScientificEngine.evaluateWithClock(req, clock)).metadata
+        assertEquals(ScientificPrecision.P50, m.precision)
+        assertEquals(ScientificExactness.EXACT_ONLY, m.exactness)
+        assertEquals(ScientificVerification.OPTIONAL, m.verificationPolicy)
+        assertEquals(ScientificBudget(outputUnits = 100), m.budget)
+        assertEquals("REAL", m.domain)
+        assertEquals("NOT_APPLICABLE", m.angle)
+        assertEquals("NONE", m.trace)
+        assertEquals("HALF_EVEN", m.rounding)
     }
 
     @Test fun everyInterruptionPointEndsWithoutAValue() {
