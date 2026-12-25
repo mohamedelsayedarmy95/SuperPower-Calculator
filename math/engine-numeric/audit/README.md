@@ -1,53 +1,46 @@
-# Android API 24 audit of the B1 numeric module
+# Android API 24 audit — B1 numeric module
 
-**Status: author candidate, NOT RUN. R-06 is not accepted.** Host tooling only, Python 3 standard library only, no dependency change. This version corrects findings N01 to N05 of `docs/reports/CAL-P05-B1-SOURCE-CORRECTION-01-INDEPENDENT-REVIEW.md`. Only a non-author review and a compiled scan can accept it.
+**Author correction candidate, NOT RUN. R-06 NOT ACCEPTED.** Python 3 standard library, host only. No new application dependency. Addresses Sol IR03-01–03 at source scope; independent focused review and actual compiled qualification remain mandatory.
 
-## Files
-
-| File | Content |
+| File | Responsibility |
 |---|---|
-| `api24_gate.py` | The gate: source scan, check of API levels, compiled scan |
-| `test_api24_gate.py` | 33 host tests on synthetic inputs, NOT RUN |
-| `source-identities.json` | Git blob IDs of the 19 production sources and of the module build file, SHA-256 of the pinned Kotlin library |
-| `source-inventory.json` | One reviewed row for each name and file, and for each construct, that can reach code outside the module |
-| `platform-allowlist.json` | 24 platform classes, 82 exact members with their API levels, 11 members of `:math:contracts`, and the library names that the source scan watches |
+| api24_gate.py | Source identity, lexical and per-use inventory, API levels, structural classfile/reference audit and output seal |
+| source-identities.json | 19 production Git blobs, module build blob, pinned Kotlin stdlib 2.1.0 and annotations 13.0 hashes |
+| source-inventory.json | 161 author-reviewed rows, 489 file associations; exact member and lowering candidates |
+| source-sites.json | 1,695 normalized lexical locations, independently bound to reviewed source blobs; 252 direct, 317 lowering, 1,126 nonmember classifications |
+| platform-allowlist.json | Preserved 24 platform classes / 82 exact platform members / 11 contract members |
+| test_api24_gate.py | 44 host test methods authored, NOT RUN |
+| qualification_plan.py / test_qualification_plan.py | Exact stage-vector and graph contract; five additional host methods NOT RUN; not integrated with local guard |
 
-## What each scan establishes
+## Source-side proof
 
-**Source scan.** Always runs. Any changed byte in the bound files fails. The scan blanks comments and literals and refuses every form its patterns cannot account for: import aliases, wildcard imports, qualified library names, string templates, raw strings, nested comments, backticks, non-ASCII code, and division by anything but an integer literal. Every name needs a reviewed row unless only the module declares it. A name that the module declares and a library also offers needs a row too, because the scan cannot tell which of the two a use means. The rows and the allowlist must name the same platform members.
+The source scan is deliberately restricted. It rejects unsupported lexical forms and requires a complete plain integer literal divisor, rejecting digit-prefixed postfix conversion, decimal, cast and index expressions. It matches every reviewed name and lowering construct, including names shared by module and libraries, at its normalized line/column and exact context. Each direct member site has a single exact owner/name/descriptor, each lowering site an explicit set of candidate descriptors, and nonmember uses are marked separately. All per-file rows and platform members must be explained. The separate per-use certificate binds the complete raw reviewed file, not just a changed identity manifest. Direct MathContext division/rounding forms receive an additional syntactic check. Rebinding a source hash alone, changing an overload or silently omitting a site fails against the existing review.
 
-**API levels.** With `--api-versions`, the gate compares every reviewed level with the SDK's own table, including inheritance and removals, and checks that the watched names cover that table.
+This is a mechanically checked manual/contextual source reference certificate, not general Kotlin type inference. The author generated the candidate site inventory from the actual restricted source and reviewed contextual rules; a non-author must validate exact type/overload and lowering classifications. It does not independently prove a new reviewed source change, compiler-generated references, or R-06 acceptance. Do not relax this requirement. No list is generated while the gate runs.
 
-**Compiled scan.** With `--classes` and `--runtime`. This scan decides R-06. The class output must be complete and unmixed: every declared type, no foreign file, version 61.0, one source file name per class. Method handles, method types and dynamic constants are refused. The gate follows inheritance through the module's classes and through the Kotlin library's, so a platform member needs its own allowlist entry whatever class it is called through. It prints each member used and each allowlisted member not used, then one SHA-256 over the reviewed files and the class bytes.
+## Compiled-side proof
 
-## Limits
+Compiled mode requires reviewed API metadata plus its SHA-256, android.jar from the same already-installed SDK plus reviewed SHA-256, pinned Kotlin and annotation jars, and the captured full output inventory with independently bound digest. The SDK supplies exact declaration descriptors, including fields that api-versions.xml names without descriptors. Platform levels still come from the SDK table. Class/superclass method resolution takes precedence over interface candidates; maximally specific interfaces are considered only afterwards. Field resolution follows declaration/interfaces/superclass; unsupported or ambiguous cases fail closed. Constructors are declared-only. Direct platform symbolic references and resolved inherited platform references must have exact reviewed entries. Pinned Kotlin/annotation type existence is exact, not a prefix exemption. The SDK is a newer signature source (not an API24 runtime).
 
-- The source scan is lexical. It resolves neither types nor overloads. It does not show which member an operator such as `+`, `==` or `in` calls, nor a new use, in the same file, of a name that already has a row. The compiled scan covers these cases, because each ends as an exact reference in a class file.
-- Inventory and allowlist predict compiler output. Nothing has been compiled. A `NOT_USED` line is a prediction that the compiler did not confirm, and a reviewer must explain or remove that entry.
-- The seal identifies the bytes that were checked, not their age. The compilation must start from an empty output directory and leave its log.
-- Root build scripts can also change compiler options. They lie outside this module, so the qualification protocol must bind them.
-- The gate does not examine how the Kotlin library itself uses the platform, nor how a device implements `java.math`. API 24 behaviour needs a physical device.
+The module reader checks class version 61.0, exact declared descriptors and CP references, concrete Code presence, known attribute structure, annotation enum members, nested and enclosing class references, SourceFile identity, and closure over referenced module classes. Unsupported attributes fail. Dynamic constant/method-handle forms are refused. The complete output capture must include one nonempty Kotlin module metadata file and all class files; all hashes enter the final seal together with source/allowlist/site/gate identities, SDK XML and jar, runtime/annotations and capture digest. The capture binds launch commit/tree and compile log/receipt hashes. A missing, added or changed output fails. CLI compiled mode never prints COMPILED_REFERENCE_PASS without these inputs.
 
-## Origin of the lists
+## Limits and provenance
 
-The levels come from `data/api-versions.xml` of the installed SDK platforms 36 and 35, which agree on every entry. The watched names come from that table, from JDK 17 and from the default-import packages of Kotlin library 2.1.0. The allowlist records the digests under `provenance`. The rows were written by hand against the source. The gate generates no list while it runs.
+This is not a general JVM verifier, bytecode instruction/access verifier, Kotlin metadata protobuf decoder or transitive library audit. The structural classfile reader and exact reference resolver are author code awaiting independent review and real compiler output; they do not certify actual Kotlin lowering, Android desugaring or device execution. The complete output capture is trusted only when produced immediately by the reviewed guard after a fresh authorized compile from empty output; a hash of an arbitrarily incomplete directory is not proof of freshness/completeness. The reviewer must reconcile the full generated output and explain every NOT_USED entry. Root build/init/environment integrity is independently bound by the qualification guard. No unsupported or ambiguous reference may be waved through.
 
-## Commands
+## Future authorized commands
 
-Each run needs separate Director authorization. Run from the repository root. `-B` keeps Python from writing cache files into the source tree.
+All stages remain separately gated. Do not execute now. See the qualification protocol for exact trusted input hashes, capture schema, guard integration and launch authority.
 
 ```powershell
-python -B -m unittest discover -s math/engine-numeric/audit -p test_api24_gate.py
+python -B -m unittest discover -s math/engine-numeric/audit -p 'test_*.py'
+python -B math/engine-numeric/audit/api24_gate.py --api-versions $apiVersions --api-sha256 $apiSha256
 ```
+
+After authorized fresh compilation and trusted full-output capture:
 
 ```powershell
-python -B math/engine-numeric/audit/api24_gate.py --api-versions D:\Development\Android\Sdk\platforms\android-36\data\api-versions.xml
+python -B math/engine-numeric/audit/api24_gate.py --classes math/engine-numeric/build/classes/kotlin/main --runtime $runtime --annotations $annotations --api-versions $apiVersions --api-sha256 $apiSha256 --sdk-jar $sdkJar --sdk-sha256 $sdkSha256 --output-manifest $capture --output-manifest-sha256 $captureSha256
 ```
 
-After an authorized compilation into an empty directory, with `$runtime` holding the path of the pinned `kotlin-stdlib-2.1.0.jar`:
-
-```powershell
-python -B math/engine-numeric/audit/api24_gate.py --classes math/engine-numeric/build/classes/kotlin/main --runtime $runtime --api-versions D:\Development\Android\Sdk\platforms\android-36\data\api-versions.xml
-```
-
-Never add an entry only to make the gate pass. A new entry needs its exact descriptor, its API level and a reviewed row. A reviewed source change updates its identity and its rows in the same commit.
+Do not add entries only to pass. New source needs exact contextual re-review and site binding, and new platform members need actual SDK evidence. No Gradle, host test, source gate or compiled scan has been run for this correction.

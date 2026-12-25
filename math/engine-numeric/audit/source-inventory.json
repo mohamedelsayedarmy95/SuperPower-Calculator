@@ -1919,6 +1919,20 @@
         ],
         "note": "Int or Char subject, or none."
       }
+    ],
+    "primitive division": [
+      {
+        "files": [
+          "BoundedIntegers",
+          "DirectedDecimals",
+          "DirectedRoots",
+          "IndependentArithmetic",
+          "NumericLedger",
+          "ScientificEngine",
+          "ScientificLiteral"
+        ],
+        "note": "Every divisor is a complete positive Int/Long literal; reviewed left operands are bounded primitive arithmetic, not BigDecimal or BigInteger. Exact source contexts are bound in source-sites.json."
+      }
     ]
   }
 }

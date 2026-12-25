@@ -9,12 +9,14 @@ import json
 from pathlib import Path
 import struct
 import tempfile
+from types import SimpleNamespace
 import unittest
 import zipfile
 
 from api24_gate import (AUDIT, MODULE, PACKAGE, ClassFile, blob_id, check_inventory, check_levels,
                         clean_source, compiled_gate, module_class, needed_rows, read_policy,
-                        read_runtime, read_sources, seal)
+                        read_runtime, read_sources, seal, check_sites, site_locations,
+                        resolve_reference, run)
 
 FOO = PACKAGE + "Foo"
 OBJECT_INIT = "java/lang/Object <init> ()V"
@@ -42,8 +44,13 @@ def needed(code, library=""):
 
 
 def class_file(name=FOO, source="Foo.kt", parent="java/lang/Object", declares=(), refers=(),
-               mentions=(), constants=(), version=(61, 0), tail=b""):
-    """The smallest class file with these parts; constants holds raw (tag, payload) entries."""
+               mentions=(), constants=(), version=(61, 0), tail=b"", interfaces=(),
+               access=0x21, no_code=False, enum_annotation=None, inner_classes=()):
+    """Synthetic minimal reference-bearing class, never evidence of compiler output.
+
+    Concrete fixture methods contain a structural Code attribute. This fixture
+    is not a general JVM code generator; only its reference structure is tested.
+    """
     pool = []
 
     def u2(number):
@@ -59,28 +66,62 @@ def class_file(name=FOO, source="Foo.kt", parent="java/lang/Object", declares=()
     def class_constant(value):
         return put(7, u2(text(value)))
 
-    this, above = class_constant(name), class_constant(parent)
-    methods = b"".join(u2(1) + u2(text(member)) + u2(text(descriptor)) + u2(0)
-                       for member, descriptor in declares)
-    for owner, member, descriptor in refers:
+    def attribute(key, data):
+        return u2(text(key)) + struct.pack(">I", len(data)) + data
+
+    this, above = class_constant(name), class_constant(parent) if parent else 0
+    interface_table = b"".join(u2(class_constant(item)) for item in interfaces)
+    methods = b""
+    for member, descriptor in declares:
+        flags = 0x0401 if access & 0x0200 else 1
+        attributes = b""
+        if not (flags & 0x0400) and not no_code:
+            # A return of the descriptor's kind, with no references of its own.
+            result = descriptor.partition(")")[2][:1]
+            code = {"V": b"\xb1", "J": b"\x09\xad", "F": b"\x0b\xae",
+                    "D": b"\x0e\xaf", "L": b"\x01\xb0", "[": b"\x01\xb0"}.get(result, b"\x03\xac")
+            payload = u2(2) + u2(64) + struct.pack(">I", len(code)) + code + u2(0) + u2(0)
+            attributes = attribute("Code", payload)
+        methods += u2(flags) + u2(text(member)) + u2(text(descriptor)) + u2(int(bool(attributes))) + attributes
+    for reference in refers:
+        if len(reference) == 4:
+            tag, owner, member, descriptor = reference
+        else:
+            owner, member, descriptor = reference
+            tag = 10 if descriptor.startswith("(") else 9
         pair = put(12, u2(text(member)) + u2(text(descriptor)))
-        put(10 if descriptor.startswith("(") else 9, u2(class_constant(owner)) + u2(pair))
+        put(tag, u2(class_constant(owner)) + u2(pair))
     for value in mentions:
         text(value)
     for tag, payload in constants:
         put(tag, payload)
-    attributes = b"" if source is None else u2(text("SourceFile")) + struct.pack(">I", 2) + u2(text(source))
+    attributes = []
+    if source is not None:
+        attributes.append(attribute("SourceFile", u2(text(source))))
+    if enum_annotation:
+        annotation, enum_type, member = enum_annotation
+        payload = u2(1) + u2(text("L" + annotation + ";")) + u2(1) + u2(text("value"))
+        payload += b"e" + u2(text("L" + enum_type + ";")) + u2(text(member))
+        attributes.append(attribute("RuntimeVisibleAnnotations", payload))
+    if inner_classes:
+        payload = u2(len(inner_classes))
+        for inner in inner_classes:
+            payload += u2(class_constant(inner)) + u2(this) + u2(text(inner.rpartition("$")[2])) + u2(1)
+        attributes.append(attribute("InnerClasses", payload))
     return (b"\xca\xfe\xba\xbe" + u2(version[1]) + u2(version[0]) + u2(len(pool) + 1) + b"".join(pool)
-            + u2(0x21) + u2(this) + u2(above) + u2(0) + u2(0) + u2(len(declares)) + methods
-            + u2(1 if attributes else 0) + attributes + tail)
+            + u2(access) + u2(this) + u2(above) + u2(len(interfaces)) + interface_table + u2(0)
+            + u2(len(declares)) + methods + u2(len(attributes)) + b"".join(attributes) + tail)
 
 
 class PolicyTest(unittest.TestCase):
     def test_reviewed_files_agree_with_each_other_and_with_the_sources(self):
         rules = read_policy(reviewed("platform-allowlist.json"))
-        sources = read_sources(MODULE, reviewed("source-identities.json"), rules)
+        manifest = reviewed("source-identities.json")
+        inventory = reviewed("source-inventory.json")
+        sources = read_sources(MODULE, manifest, rules)
         self.assertEqual(19, len(sources))
-        self.assertGreater(check_inventory(reviewed("source-inventory.json"), sources, rules), 0)
+        self.assertGreater(check_inventory(inventory, sources, rules), 0)
+        self.assertEqual(1695, check_sites(reviewed("source-sites.json"), manifest, inventory, sources, rules))
 
     def test_entries_above_api_24_inexact_members_and_unexplained_classes_are_rejected(self):
         good = {"schema": 2, "maxApi": 24, "contractMembers": [], "memberNames": [], "visibleNames": [],
@@ -329,7 +370,7 @@ class CompiledGateTest(unittest.TestCase):
         ClassFile(class_file(EQUAL[0], declares=[EQUAL[1:]])),
         ClassFile(class_file(KOTLIN_LIST, parent="java/util/AbstractList", declares=[("getSize", "()I")])))}
 
-    def run_gate(self, *files, rules=None, sources=None):
+    def run_gate(self, *files, rules=None, sources=None, platform=None, runtime=None, expected_output=None):
         """Write each class file where its name says, or at an explicit (path, data)."""
         with tempfile.TemporaryDirectory() as folder:
             for file in files:
@@ -337,7 +378,9 @@ class CompiledGateTest(unittest.TestCase):
                 path = Path(folder) / place
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
-            return compiled_gate(Path(folder), sources or self.SOURCES, rules or policy(), self.RUNTIME)
+            return compiled_gate(Path(folder), sources or self.SOURCES, rules or policy(),
+                                 self.RUNTIME if runtime is None else runtime,
+                                 platform=platform, expected_output=expected_output)
 
     def refuse(self, pattern, *files, **options):
         with self.assertRaisesRegex(ValueError, pattern):
@@ -347,7 +390,7 @@ class CompiledGateTest(unittest.TestCase):
         hashes, used = self.run_gate(
             class_file(refers=[("java/lang/Object", "<init>", "()V"), self.EQUAL], declares=[("work", "()V")]),
             ("META-INF/engine-numeric.kotlin_module", b"\0"))
-        self.assertEqual({FOO}, set(hashes))
+        self.assertEqual({FOO + ".class", "META-INF/engine-numeric.kotlin_module"}, set(hashes))
         self.assertEqual({OBJECT_INIT, " ".join(self.EQUAL)}, used)
 
     def test_descriptor_and_not_name_decides(self):
@@ -404,7 +447,7 @@ class CompiledGateTest(unittest.TestCase):
         """N05: the reviewed sources, not a list kept by hand, say which classes must be there."""
         foo, nested = class_file(), class_file(FOO + "$Nested")
         two = {"Foo": "class Foo { class Nested }"}
-        self.assertEqual({FOO, FOO + "$Nested"}, set(self.run_gate(foo, nested, sources=two)[0]))
+        self.assertEqual({FOO + ".class", FOO + "$Nested.class"}, set(self.run_gate(foo, nested, sources=two)[0]))
         self.refuse("incomplete.*Nested", foo, sources=two)
         self.refuse("incomplete.*Bar", foo, sources={"Foo": "class Foo", "Bar": "val x = 1"})
         self.refuse("incomplete")
@@ -422,6 +465,134 @@ class CompiledGateTest(unittest.TestCase):
         self.assertEqual(first, seal({"source-identities.json": "a" * 40}, dict(hashes)))
         self.assertNotEqual(first, seal({"source-identities.json": "b" * 40}, hashes))
         self.assertNotEqual(first, seal({"source-identities.json": "a" * 40}, changed))
+
+
+class ExactUseReviewTest(unittest.TestCase):
+    MEMBER = "java/math/BigDecimal divide (Ljava/math/BigDecimal;Ljava/math/MathContext;)Ljava/math/BigDecimal;"
+    GOOD = "val result = a.value.divide(b.value, MathContext(working, direction))"
+    BAD = "val result = a.value.divide(b.value, 2)"
+
+    def fixture(self, source):
+        inv = {"names": {"divide": [{"files": ["Foo"], "members": [self.MEMBER]}]}, "constructs": {}}
+        rules = policy((self.MEMBER,))
+        sources = {"Foo": source}
+        manifest = {"files": {"src/main/kotlin/Foo.kt": blob_id(source.encode())}}
+        sites = [loc + ["DIRECT", [self.MEMBER]] for loc, _, _ in site_locations(sources, inv)["Foo"]]
+        review = {"schema": 1, "files": {"Foo": {"reviewedBlob": manifest["files"]["src/main/kotlin/Foo.kt"],
+                                                "sites": sites}}}
+        return review, manifest, inv, sources, rules
+
+    def test_overload_change_with_rebound_identity_fails(self):
+        old = self.fixture(self.GOOD)
+        self.assertEqual(1, check_sites(*old))
+        new = self.fixture(self.BAD)
+        with self.assertRaisesRegex(ValueError, "approval has not been rebound"):
+            check_sites(old[0], *new[1:])
+        old[0]["files"]["Foo"]["reviewedBlob"] = new[0]["files"]["Foo"]["reviewedBlob"]
+        with self.assertRaisesRegex(ValueError, "unreviewed source use"):
+            check_sites(old[0], *new[1:])
+        with self.assertRaisesRegex(ValueError, "MathContext overload"):
+            check_sites(*new)
+
+    def test_local_name_and_platform_call_are_distinct_sites(self):
+        source = "fun divide(x: Foo) = x\n" + self.GOOD
+        review, manifest, inv, sources, rules = self.fixture(source)
+        sites = review["files"]["Foo"]["sites"]
+        self.assertEqual(2, len(sites))
+        sites[0][4:] = ["NONMEMBER", []]
+        self.assertEqual(2, check_sites(review, manifest, inv, sources, rules))
+        sites[1][4:] = ["NONMEMBER", []]
+        with self.assertRaisesRegex(ValueError, "per-use signatures"):
+            check_sites(review, manifest, inv, sources, rules)
+
+    def test_digit_prefix_is_not_an_integer_operand_proof(self):
+        for code in ("val x = a / 2.toBigDecimal()", "val x = a / 2.0",
+                     "val x = a / 2 as BigDecimal", "val x = a / 2\n.toBigDecimal()",
+                     "val x = a / 2[0]", "val x = a % 2e3"):
+            with self.subTest(code=code), self.assertRaises(ValueError):
+                clean_source(code, IMPORTABLE)
+        self.assertEqual("val x = a / 1_000L + 2", clean_source("val x = a / 1_000L + 2", IMPORTABLE))
+
+
+# Bind helpers without inheriting TestCase methods a second time.
+class Ir03CompiledTest(unittest.TestCase):
+    SOURCES = CompiledGateTest.SOURCES
+    RUNTIME = CompiledGateTest.RUNTIME
+    run_gate = CompiledGateTest.run_gate
+    refuse = CompiledGateTest.refuse
+
+    def hierarchy(self):
+        superclass = "java/util/ArrayList"
+        platform = {name: ClassFile(data) for name, data in (
+            ("java/lang/Object", class_file("java/lang/Object", parent=None, source=None)),
+            (superclass, class_file(superclass, source=None, declares=[("isEmpty", "()Z")])) )}
+        interface = FOO + "$Iface"
+        local = class_file(interface, access=0x0601, declares=[("isEmpty", "()Z")])
+        return superclass, platform, interface, local
+
+    def test_superclass_method_cannot_be_hidden_by_local_interface(self):
+        superclass, platform, interface, local = self.hierarchy()
+        child = class_file(parent=superclass, interfaces=[interface], refers=[(FOO, "isEmpty", "()Z")])
+        rules = policy((OBJECT_INIT, f"{superclass} <init> (I)V"))
+        self.refuse("ArrayList isEmpty", child, local, rules=rules, platform=platform,
+                    sources={"Foo": "class Foo { interface Iface }"})
+        allowed = policy((OBJECT_INIT, f"{superclass} <init> (I)V", f"{superclass} isEmpty ()Z"))
+        used = self.run_gate(child, local, rules=allowed, platform=platform,
+                             sources={"Foo": "class Foo { interface Iface }"})[1]
+        self.assertIn(f"{superclass} isEmpty ()Z", used)
+
+    def test_kotlin_inheritance_does_not_change_class_precedence(self):
+        superclass, platform, interface, local = self.hierarchy()
+        kotlin = "kotlin/FixtureParent"
+        runtime = {kotlin: ClassFile(class_file(kotlin, parent=superclass, source=None))}
+        child = class_file(parent=kotlin, interfaces=[interface], refers=[(FOO, "isEmpty", "()Z")])
+        rules = policy((OBJECT_INIT, f"{superclass} <init> (I)V"))
+        self.refuse("ArrayList isEmpty", child, local, rules=rules, platform=platform, runtime=runtime,
+                    sources={"Foo": "class Foo { interface Iface }"})
+
+    def test_concrete_code_attribute_is_mandatory(self):
+        with self.assertRaisesRegex(ValueError, "requires Code"):
+            module_class(class_file(declares=[("work", "()V")], no_code=True))
+        abstract = module_class(class_file(access=0x0601, declares=[("work", "()V")]))
+        self.assertIn(("work", "()V"), abstract.members)
+
+    def test_enum_annotation_reference_is_not_just_a_type(self):
+        annotation = FOO + "$Annotation"
+        enum = "java/math/RoundingMode"
+        data = class_file(enum_annotation=(annotation, enum, "FLOOR"))
+        item = module_class(data)
+        self.assertIn((enum, "FLOOR", "L" + enum + ";"), item.references())
+        local = class_file(annotation, access=0x0601)
+        rules = policy((OBJECT_INIT, f"{enum} CEILING L{enum};"))
+        self.refuse("RoundingMode FLOOR", data, local, rules=rules,
+                    sources={"Foo": "class Foo { interface Annotation }"})
+
+    def test_unlisted_kotlin_and_annotation_types_fail(self):
+        for owner in ("kotlin/Absent", "org/jetbrains/annotations/Absent"):
+            self.refuse(owner, class_file(mentions=["L" + owner + ";"]))
+
+    def test_inner_class_inventory_detects_missing_generated_class(self):
+        child = FOO + "$Generated"
+        self.refuse("missing nested/generated class", class_file(inner_classes=[child]))
+        self.assertIn(child + ".class", self.run_gate(
+            class_file(inner_classes=[child]), class_file(child))[0])
+
+    def test_full_capture_seals_metadata_and_every_output(self):
+        metadata = ("META-INF/engine-numeric.kotlin_module", b"metadata")
+        foo = class_file()
+        hashes = self.run_gate(foo, metadata)[0]
+        self.assertEqual(hashes, self.run_gate(foo, metadata, expected_output=hashes)[0])
+        self.refuse("differs from captured inventory", foo, expected_output=hashes)
+        self.refuse("differs from captured inventory", foo, (metadata[0], b"changed"), expected_output=hashes)
+        self.refuse("missing or duplicate Kotlin module metadata", foo,
+                    expected_output=self.run_gate(foo)[0])
+
+    def test_cli_compiled_mode_requires_sdk_evidence(self):
+        args = SimpleNamespace(api_versions=None, classes=Path("not-read"), runtime=Path("not-read"),
+                               sdk_jar=None, sdk_sha256=None, annotations=None,
+                               output_manifest=None, output_manifest_sha256=None, api_sha256=None)
+        with self.assertRaisesRegex(ValueError, "requires reviewed API metadata"):
+            run(args)
 
 
 class ApiLevelTest(unittest.TestCase):

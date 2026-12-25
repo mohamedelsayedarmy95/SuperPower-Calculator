@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "scope": "every file under src/main, the module build file and the Kotlin library jar",
+  "scope": "Every production source, module build file, pinned Kotlin runtime and pinned annotations jar",
   "identity": "Git blob SHA-1 after CRLF to LF for text files; SHA-256 for the jar, equal to its pin in gradle/verification-metadata.xml",
   "kotlinRuntime": {
     "file": "kotlin-stdlib-2.1.0.jar",
@@ -27,5 +27,9 @@
     "src/main/kotlin/com/superpowercalculator/math/numeric/ScientificLiteral.kt": "96506f44d6e9c60ed325efba5eaf5278bee8ebb6",
     "src/main/kotlin/com/superpowercalculator/math/numeric/ScientificParser.kt": "e53a1a8ba7b7fea853a391e47ad3094bc3417d9a",
     "src/main/kotlin/com/superpowercalculator/math/numeric/ScientificRequest.kt": "8b9f4c37178f2926d409784fe6745b9e6ee8a6c9"
+  },
+  "annotationsRuntime": {
+    "file": "annotations-13.0.jar",
+    "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
   }
 }
