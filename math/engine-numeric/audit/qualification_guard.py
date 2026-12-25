@@ -28,9 +28,12 @@ DISTRIBUTION = "gradle-8.9"
 WRAPPER_SETTINGS_SHA256 = "dc0c4f45f299ac2d51077dd1587e619128d091816ad9170d535a23694ddf355b"
 MOCK_EXECUTOR = "B1_HOST_SUBSTITUTE"
 PROBE_FLAGS = ("-I", "-S", "-B")
-ENV_KEYS = ("SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATH", "PATHEXT",
+ENV_KEYS = ("SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATH",
             "JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "USERPROFILE",
             "LOCALAPPDATA", "PROGRAMDATA")
+# Fixed rather than inherited: Windows PowerShell appends .CPL, so an inherited
+# value would tie the signed environment identity to the launching shell.
+PATHEXT = ".COM;.EXE;.BAT;.CMD"
 BLOCKED_OPTIONS = frozenset(("JAVA_OPTS", "GRADLE_OPTS", "JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS",
                              "_JAVA_OPTIONS", "GRADLE_HOME", "CLASSPATH", "JAVA_OPTIONS"))
 
@@ -138,6 +141,15 @@ def distribution_digest(workspace, home):
     return sha(encoded(distribution_inventory(workspace, home)))
 
 
+def require_no_ignored_build_configuration(workspace):
+    ignored = git(workspace, "ls-files", "-z", "--others", "--ignored", "--exclude-standard")
+    for path in ignored.split("\0")[:-1]:
+        name = path.lower()
+        config = (name.endswith((".gradle", ".gradle.kts", "/gradle.properties", "/local.properties"))
+                  or name == "gradle.properties" or name.startswith(("buildsrc/", "build-logic/", "gradle/")))
+        require(not config or name.startswith("tmp/"), "unauthorized ignored build configuration")
+
+
 def snapshot(workspace, home):
     safe_path(workspace)
     safe_path(home)
@@ -150,12 +162,7 @@ def snapshot(workspace, home):
     require({GUARD, WORKER, CONTRACT, OBSERVER, CLEANUP, WRAPPER, WRAPPER_SETTINGS,
              WRAPPER_JAR} <= inputs.keys(),
             "mandatory tracked input missing")
-    ignored = git(workspace, "ls-files", "-z", "--others", "--ignored", "--exclude-standard")
-    for path in ignored.split("\0")[:-1]:
-        name = path.lower()
-        config = (name.endswith((".gradle", ".gradle.kts", "/gradle.properties", "/local.properties"))
-                  or name == "gradle.properties" or name.startswith(("buildsrc/", "build-logic/", "gradle/")))
-        require(not config or name.startswith("tmp/"), "unauthorized ignored build configuration")
+    require_no_ignored_build_configuration(workspace)
     ensure_no_implicit_init(home)
     for label, path in (("projectLocalProperties", workspace / "local.properties"),
                         ("userGradleProperties", home / "gradle.properties")):
@@ -172,7 +179,7 @@ def child_environment(home, temp, inherited):
                     or key.startswith(("ORG_GRADLE_PROJECT_", "CALCULATOR_B1_"))
                     for key in inherited), "unauthorized option or project environment")
     result = {key: inherited[key] for key in ENV_KEYS if key in inherited}
-    result.update(GRADLE_USER_HOME=str(home), TEMP=str(temp), TMP=str(temp))
+    result.update(GRADLE_USER_HOME=str(home), TEMP=str(temp), TMP=str(temp), PATHEXT=PATHEXT)
     return result
 
 

@@ -18,8 +18,9 @@ from zipfile import ZipFile
 from api24_gate import AUDIT, MODULE, blob_id, read_policy, read_sources
 from qualification_capture import capture_classes, require_absent_output
 from qualification_guard import (CACHE_ENTRY, DISTRIBUTION, GIT, GUARD, WRAPPER, WRAPPER_JAR, child_environment,
-                                 encoded, file_digest, git, now, parse_canonical, parse_object, read_control,
-                                 require, safe_path, save_json, sha, snapshot)
+                                 distribution_digest, encoded, ensure_no_implicit_init, file_digest, git, now,
+                                 parse_canonical, parse_object, read_control, require,
+                                 require_no_ignored_build_configuration, safe_path, save_json, sha, snapshot)
 from qualification_plan import CLEANUP, HEX40, HEX64, OBSERVER, SUFFIX, WORKSPACE, validate_plan
 
 # Provision only via a separately reviewed change after the Director supplies
@@ -41,7 +42,11 @@ API_XML_PIN = "923f7e6367759e127679b6b5a4156ee801100e3cc07dc1d99cb811e791e45435"
 CLEANUP_PIN = "fc99acf4d8dd245c225671c8ee947ec6f67a9c0d1fa785606048c5fd96c39fa5"
 WRAPPER_JAR_PIN = "498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17"
 LOCK_BLOB = "442de5663dae31573d83108f18103c7dab66e02f"
-CLASSES_PATH = Path("math/engine-numeric/build/classes/kotlin/main")
+# The whole class tree must be absent before a compile stage; capture reads main.
+CLASSES_ROOT = Path("math/engine-numeric/build/classes")
+CLASSES_PATH = CLASSES_ROOT / "kotlin/main"
+# Largest accepted disagreement between wall-clock and monotonic durations.
+CLOCK_TOLERANCE_NS = 1_000_000_000
 CONTROL_FILES = frozenset(("director.json", "director.p7s", "plan.json", "preflight.json"))
 HISTORICAL_ALTERNATE = ("com.android.tools.build:transform-api:2.0.0-deprecated-use-gradle-api/"
                         "transform-api-2.0.0-deprecated-use-gradle-api.jar")
@@ -322,7 +327,7 @@ def require_stage_files(stage):
         require(not os.path.lexists(lock), "stage three requires a missing seventh lockfile")
     else:
         require(blob_id(read_control(exact_path(lock))) == LOCK_BLOB, "reviewed seventh lockfile missing or changed")
-        require_absent_output(ROOT / CLASSES_PATH)
+        require_absent_output(ROOT / CLASSES_ROOT)
 
 
 def verify_integrity(order, preflight, command, environment):
@@ -353,6 +358,47 @@ def verify_integrity(order, preflight, command, environment):
             "qualification disk space below protocol minimum")
     require_no_competing_processes(windows_query("tasklist.exe", "/fo", "csv", "/nh"))
     return installed, identities, sources
+
+
+def require_launch_state(folder, principal, controls, order, preflight, command, env):
+    """Repeat the integrity checks right before the receipt, costliest first.
+
+    This narrows the interval between check and use for cooperating tools. It
+    cannot exclude a privileged process of the same user acting inside it.
+    """
+    stage = order["stage"]
+    require(distribution_digest(ROOT, GRADLE_USER_HOME) == order["distributionSha256"],
+            "distribution changed before spawn")
+    require(executable_inventory(command) == preflight["executables"], "executable changed before spawn")
+    require(all(file_digest(exact_path(ROOT / path)) == expected for path, expected in
+                ((GUARD, order["guardSha256"]), (OBSERVER, order["observerSha256"]),
+                 (CLEANUP, order["cleanupSha256"]), (WRAPPER, order["wrapperSha256"]),
+                 (WRAPPER_JAR, WRAPPER_JAR_PIN))), "tracked launch input changed before spawn")
+    require_build_configuration(ROOT, GRADLE_USER_HOME, SDK)
+    require_no_ignored_build_configuration(ROOT)
+    ensure_no_implicit_init(GRADLE_USER_HOME)
+    ensure_no_implicit_init(GRADLE_DISTRIBUTION)
+    require(inspect_git_configuration(ROOT) == preflight["gitConfigSha256"],
+            "canonical Git config changed before spawn")
+    require(tuple(git(ROOT, "rev-parse", "HEAD", "HEAD^{tree}").splitlines()) ==
+            (order["launchCommit"], order["launchTree"])
+            and not git(ROOT, "status", "--porcelain=v1", "--untracked-files=all"),
+            "worktree or launch identity changed before spawn")
+    require(sha(encoded(command)) == order["commandSha256"]
+            and sha(encoded(env)) == order["environmentSha256"], "launch command or environment changed")
+    require_stage_files(stage)
+    require_unused(folder, order)
+    require(all(read_control(folder / name) == contents for name, contents in controls),
+            "authorization inputs changed before spawn")
+    require_no_competing_processes(windows_query("tasklist.exe", "/fo", "csv", "/nh"))
+    validate_order(dict(controls)["director.json"], stage, principal)
+
+
+def require_consistent_clocks(start_ns, finish_ns, start_monotonic_ns, finish_monotonic_ns):
+    """Output freshness compares wall-clock file times, so refuse a stepped clock."""
+    drift = (finish_ns - start_ns) - (finish_monotonic_ns - start_monotonic_ns)
+    require(finish_ns >= start_ns and abs(drift) <= CLOCK_TOLERANCE_NS,
+            "wall clock changed during execution; output freshness cannot be established")
 
 
 def require_stage_log(folder):
@@ -390,12 +436,14 @@ def execute_once(folder, order, command, env, workspace, complete):
             receipt.flush()
             os.fsync(receipt.fileno())
         with (folder / "stdout.log").open("xb") as stdout, (folder / "stderr.log").open("xb") as stderr:
-            start_ns = time.time_ns()
+            start_monotonic_ns, start_ns = time.monotonic_ns(), time.time_ns()
             child = subprocess.run(command, env=env, cwd=workspace, stdin=subprocess.DEVNULL,
                                    stdout=stdout, stderr=stderr, shell=False, check=False)
-            finish_ns = time.time_ns()
-        outcome.update(exitCode=child.returncode, spawnStartNs=start_ns, childExitNs=finish_ns)
+            finish_ns, finish_monotonic_ns = time.time_ns(), time.monotonic_ns()
+        outcome.update(exitCode=child.returncode, spawnStartNs=start_ns, childExitNs=finish_ns,
+                       elapsedMonotonicNs=finish_monotonic_ns - start_monotonic_ns)
         if child.returncode == 0:
+            require_consistent_clocks(start_ns, finish_ns, start_monotonic_ns, finish_monotonic_ns)
             complete(start_ns, finish_ns)
             outcome["status"] = "CAPTURED"
         else:
@@ -453,23 +501,8 @@ def production(stage):
                 lock = ROOT / "math/engine-numeric/gradle.lockfile"
                 require(blob_id(read_control(exact_path(lock))) == LOCK_BLOB, "unexpected seventh lockfile")
 
-        validate_order(signed, stage, principal)
-        require_unused(folder, order)
-        require(all(read_control(folder / name) == contents for name, contents in
-                    (("director.json", signed), ("director.p7s", signature), ("plan.json", plan),
-                     ("preflight.json", preflight))), "authorization inputs changed before spawn")
-        require_stage_files(stage)
-        require(inspect_git_configuration(ROOT) == preflight_json["gitConfigSha256"],
-                "canonical Git config changed before spawn")
-        require(tuple(git(ROOT, "rev-parse", "HEAD", "HEAD^{tree}").splitlines()) ==
-                (order["launchCommit"], order["launchTree"])
-                and not git(ROOT, "status", "--porcelain=v1", "--untracked-files=all"),
-                "worktree or launch identity changed before spawn")
-        require(all(file_digest(exact_path(ROOT / path)) == order[key] for path, key in
-                    ((GUARD, "guardSha256"), (OBSERVER, "observerSha256"),
-                     (CLEANUP, "cleanupSha256"), (WRAPPER, "wrapperSha256")))
-                and executable_inventory(command) == preflight_json["executables"],
-                "executable or init script changed before spawn")
-        require_no_competing_processes(windows_query("tasklist.exe", "/fo", "csv", "/nh"))
+        controls = (("director.json", signed), ("director.p7s", signature), ("plan.json", plan),
+                    ("preflight.json", preflight))
+        require_launch_state(folder, principal, controls, order, preflight_json, command, env)
         env.update(CALCULATOR_B1_PLAN=str(folder / "plan.json"), CALCULATOR_B1_PLAN_SHA256=order["planSha256"])
         return execute_once(folder, order, command, env, ROOT, complete)

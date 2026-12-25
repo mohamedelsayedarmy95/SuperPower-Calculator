@@ -85,6 +85,15 @@ class QualificationGuardTest(unittest.TestCase):
                                str(CANDIDATE / guard.GUARD), "-Mode", mode, "-Stage", "4",
                                "-Fixture", str(self.fixture)], capture_output=True, text=True, timeout=40)
 
+    def test_environment_identity_is_independent_of_the_launch_shell(self):
+        # Windows PowerShell 5.1 appends .CPL to PATHEXT; other shells do not.
+        inherited = {"SystemRoot": r"C:\Windows", "PATHEXT": ".COM;.EXE;.BAT;.CMD"}
+        shell = guard.child_environment(self.home, self.scratch, inherited)
+        powershell = guard.child_environment(self.home, self.scratch,
+                                             {**inherited, "PATHEXT": ".COM;.EXE;.BAT;.CMD;.CPL"})
+        self.assertEqual(shell, powershell)
+        self.assertEqual(".COM;.EXE;.BAT;.CMD", shell["PATHEXT"])
+
     def test_exact_vector_through_windows_powershell_51(self):
         result = self.powershell("Substitute")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)

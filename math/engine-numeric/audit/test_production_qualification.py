@@ -2,7 +2,7 @@
 
 import base64
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -19,9 +19,10 @@ import production_qualification as production
 import qualification_capture as capture
 import qualification_guard as guard
 from qualification_plan import PREFIX, SUFFIX, WORKSPACE
-from api24_gate import compiled_gate
+from api24_gate import blob_id, compiled_gate
 import test_api24_gate as audit_fixtures
 from test_api24_gate import FOO, class_file, policy
+from test_qualification_guard import fixture_git
 
 ROOT = Path(guard.__file__).resolve().parents[3]
 FIXTURE_ROOT = Path(WORKSPACE) / "tmp"
@@ -464,6 +465,18 @@ class ProductionReceiptTest(unittest.TestCase):
         with production.workspace_writer_lock(self.root):
             self.assertTrue((self.root / "workspace.lock").is_file())
 
+    def test_wall_clock_step_during_execution_is_not_captured(self):
+        self.command = (*self.command[:-2], "pass", "fixture argument")
+        base = time.time_ns()
+        captured = []
+        with patch.object(production.time, "time_ns", side_effect=[base, base + 3600 * 10**9]):
+            with self.assertRaisesRegex(ValueError, "clock"):
+                self.execute(lambda *args: captured.append(args))
+        self.assertEqual([], captured)
+        outcome = json.loads((self.folder / "outcome.json").read_bytes())
+        self.assertEqual("INCOMPLETE", outcome["status"])
+        self.assertIn("elapsedMonotonicNs", outcome)
+
     def test_capture_failure_leaves_consumed_receipt_and_logs(self):
         self.command = (*self.command[:-2], "pass", "fixture argument")
         self.assertEqual("pass", self.command[-2])
@@ -476,6 +489,189 @@ class ProductionReceiptTest(unittest.TestCase):
         outcome = json.loads((self.folder / "outcome.json").read_bytes())
         self.assertEqual((0, "INCOMPLETE"), (outcome["exitCode"], outcome["status"]))
         self.assertTrue((self.folder / "evidence-inventory.json").is_file())
+
+
+class LaunchStateTest(unittest.TestCase):
+    """The last checks before the receipt, against a real fixture repository."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="pg-launch-", dir=guard.safe_path(FIXTURE_ROOT))
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        self.project, self.home, sdk = root / "project", root / "gradle-home", root / "sdk"
+        self.folder = root / "stage-4"
+        for path in (self.project, sdk, self.folder):
+            path.mkdir()
+        for relative in (guard.GUARD, production.OBSERVER, production.CLEANUP, guard.WRAPPER,
+                         guard.WRAPPER_SETTINGS, guard.WRAPPER_JAR, "gradle.properties"):
+            destination = self.project / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / relative, destination)
+        lock = self.project / "math/engine-numeric/gradle.lockfile"
+        lock.parent.mkdir(parents=True)
+        lock.write_bytes(b"inert reviewed lock\n")
+        (self.project / ".gitignore").write_text("local.properties\nrogue.gradle\nbuild/\n",
+                                                 encoding="utf-8", newline="\n")
+        self.distribution = self.home / guard.CACHE_ENTRY / guard.DISTRIBUTION
+        launcher = self.distribution / "lib/gradle-launcher-8.9.jar"
+        launcher.parent.mkdir(parents=True)
+        launcher.write_bytes(b"inert distribution identity fixture")
+        (self.home / guard.CACHE_ENTRY / "gradle-8.9-bin.zip.ok").touch()
+        fixture_git(self.project, "init", "--initial-branch=fixture")
+        fixture_git(self.project, "add", "--all")
+        fixture_git(self.project, "commit", "-m", "fixture")
+
+        self.processes = [["fixture.exe", "1", "Console", "1", "1 K"]]
+        self.binaries = {"java": "8" * 64}
+        replacements = {"ROOT": self.project, "GRADLE_USER_HOME": self.home, "SDK": sdk,
+                        "GRADLE_DISTRIBUTION": self.distribution, "LOCK_BLOB": blob_id(lock.read_bytes()),
+                        "executable_inventory": lambda command: dict(self.binaries),
+                        "windows_query": lambda *args: list(self.processes)}
+        for name, value in replacements.items():
+            patcher = patch.object(production, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+        self.command = ("fixture-java", "--offline")
+        self.env = {"PATH": "fixture"}
+        head, tree = fixture_git(self.project, "rev-parse", "HEAD", "HEAD^{tree}").stdout.split()
+        now = datetime.now(timezone.utc)
+        stamp = "%Y-%m-%dT%H:%M:%SZ"
+        self.order = {**order_fixture(), "launchCommit": head, "launchTree": tree,
+                      "validFromUtc": (now - timedelta(minutes=5)).strftime(stamp),
+                      "validUntilUtc": (now + timedelta(hours=1)).strftime(stamp),
+                      "distributionSha256": guard.distribution_digest(self.project, self.home),
+                      "commandSha256": guard.sha(guard.encoded(self.command)),
+                      "environmentSha256": guard.sha(guard.encoded(self.env))}
+        for path, key in ((guard.GUARD, "guardSha256"), (production.OBSERVER, "observerSha256"),
+                          (production.CLEANUP, "cleanupSha256"), (guard.WRAPPER, "wrapperSha256")):
+            self.order[key] = guard.file_digest(self.project / path)
+        self.preflight = {"executables": dict(self.binaries),
+                          "gitConfigSha256": production.inspect_git_configuration(self.project)}
+        self.controls = (("director.json", guard.encoded(self.order)), ("director.p7s", b"fixture signature"),
+                         ("plan.json", b"fixture plan"), ("preflight.json", b"fixture preflight"))
+        for name, content in self.controls:
+            (self.folder / name).write_bytes(content)
+
+    def check(self):
+        production.require_launch_state(self.folder, ("FIXTURE\\host", "S-1-5-21-1-2-3-1000"), self.controls,
+                                        self.order, self.preflight, self.command, self.env)
+
+    def refused(self, message):
+        with self.assertRaisesRegex(ValueError, message):
+            self.check()
+
+    def write(self, path, content="fixture"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8", newline="\n")
+
+    def test_unchanged_launch_state_passes(self):
+        self.check()
+
+    def test_tampered_repository_build_settings(self):
+        self.write(self.project / "gradle.properties", "org.gradle.jvmargs=-javaagent:rogue.jar\n")
+        self.refused("Gradle JVM settings differ")
+
+    def test_unexpected_user_gradle_properties(self):
+        self.write(self.home / "gradle.properties", "org.gradle.caching=true\n")
+        self.refused("user Gradle properties")
+
+    def test_unauthorized_local_properties(self):
+        self.write(self.project / "local.properties", "org.gradle.jvmargs=-Xmx1g\n")
+        self.refused("local Gradle properties")
+
+    def test_rogue_user_home_init_script(self):
+        self.write(self.home / "init.d/rogue.gradle")
+        self.refused("unauthorized Gradle init input")
+
+    def test_rogue_distribution_init_script(self):
+        self.write(self.distribution / "init.d/rogue.gradle")
+        self.refused("unauthorized Gradle init input")
+
+    def test_changed_distribution_file(self):
+        self.write(self.distribution / "lib/gradle-launcher-8.9.jar", "substituted")
+        self.refused("distribution changed")
+
+    def test_ignored_build_script_appearing_late(self):
+        self.write(self.project / "rogue.gradle")
+        self.refused("ignored build configuration")
+
+    def test_launch_commit_moved(self):
+        fixture_git(self.project, "commit", "--allow-empty", "-m", "moved")
+        self.refused("worktree or launch identity")
+
+    def test_untracked_file_and_changed_tracked_input(self):
+        self.write(self.project / "untracked.txt")
+        self.refused("worktree or launch identity")
+        (self.project / "untracked.txt").unlink()
+        self.write(self.project / guard.WRAPPER, "substituted")
+        self.refused("tracked launch input changed")
+
+    def test_changed_environment_executable_and_authorization_bytes(self):
+        self.env["JAVA_HOME"] = "D:\\Other"
+        self.refused("command or environment")
+        self.env.pop("JAVA_HOME")
+        self.binaries["java"] = "9" * 64
+        self.refused("executable changed")
+        self.binaries["java"] = "8" * 64
+        (self.folder / "plan.json").write_bytes(b"substituted plan")
+        self.refused("authorization inputs changed")
+
+    def test_consumed_receipt_competing_process_and_expiry(self):
+        receipt = self.folder / "invocation.receipt"
+        receipt.write_bytes(b"consumed")
+        self.refused("collision or consumed")
+        receipt.unlink()
+        self.processes.append(["java.exe", "2", "Console", "1", "1 K"])
+        self.refused("competing")
+        self.processes.pop()
+        later = datetime.now(timezone.utc) + timedelta(hours=2)
+        with patch.object(production, "datetime", wraps=datetime) as clock:
+            clock.now.return_value = later
+            self.refused("outside its validity window")
+
+    def test_any_compiled_class_tree_blocks_compile_stages(self):
+        self.write(self.project / "math/engine-numeric/build/classes/kotlin/test/Stale.class")
+        self.refused("output tree is already present")
+
+
+class StageLogTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="pg-log-", dir=guard.safe_path(FIXTURE_ROOT))
+        self.addCleanup(temporary.cleanup)
+        self.folder = Path(temporary.name)
+
+    def logs(self, stdout, stderr=""):
+        (self.folder / "stdout.log").write_text(stdout, encoding="utf-8")
+        (self.folder / "stderr.log").write_text(stderr, encoding="utf-8")
+
+    def test_all_guard_markers_are_required(self):
+        self.logs("\n".join(production.GUARD_MARKERS) + "\n")
+        production.require_stage_log(self.folder)
+        for marker in production.GUARD_MARKERS:
+            self.logs("\n".join(m for m in production.GUARD_MARKERS if m != marker) + "\n")
+            with self.subTest(marker=marker), self.assertRaisesRegex(ValueError, "markers missing"):
+                production.require_stage_log(self.folder)
+
+    def test_download_indication_on_either_stream_fails(self):
+        markers = "\n".join(production.GUARD_MARKERS) + "\n"
+        for stdout, stderr in ((markers + "Downloading https://repo.invalid/a.jar\n", ""),
+                               (markers, "  Download https://repo.invalid/a.pom, took 1 s\n")):
+            self.logs(stdout, stderr)
+            with self.subTest(stderr=bool(stderr)), self.assertRaisesRegex(ValueError, "reported a download"):
+                production.require_stage_log(self.folder)
+
+
+class ClockTest(unittest.TestCase):
+    SECOND = 1_000_000_000
+
+    def test_wall_and_monotonic_durations_must_agree(self):
+        start, mono = 1_790_000_000 * self.SECOND, 5 * self.SECOND
+        production.require_consistent_clocks(start, start + 60 * self.SECOND, mono, mono + 60 * self.SECOND)
+        for label, finish in (("stepped back", start - self.SECOND), ("jumped ahead", start + 3660 * self.SECOND),
+                              ("fell behind", start + 57 * self.SECOND)):
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, "clock"):
+                production.require_consistent_clocks(start, finish, mono, mono + 60 * self.SECOND)
 
 
 class OutputCaptureTest(unittest.TestCase):
