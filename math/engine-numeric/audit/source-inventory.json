@@ -1614,7 +1614,8 @@
         "basis": "KOTLIN",
         "files": [
           "IndependentSourceProof",
-          "ScientificLiteral"
+          "ScientificLiteral",
+          "ScientificEngine"
         ],
         "note": "Int loop range, compiled to a counted loop."
       }

@@ -4,7 +4,7 @@
 
 **Mission of origin:** CAL-P05-B1-SOVEREIGN-AUTONOMOUS-CLOSURE-02
 
-**Status:** PREPARED, NOT EXECUTED. This document authorizes nothing. Every stage below needs its own Director authority.
+**Status:** BLOCKED FOR LAUNCH — IR03-01–03 remain open; RC-04 protocol correction prepared, guard integration NOT VERIFIED. NOT EXECUTED. The earlier source candidate and all numeric inventory values below are historical predictions until a final corrected source identity and new counts are independently accepted and bound to this protocol. This document authorizes nothing.
 
 ---
 
@@ -12,7 +12,7 @@
 
 This protocol qualifies the B1 numeric kernel (`:math:engine-numeric`) on the development laptop. It answers three questions:
 
-1. Does the source compile without a warning, and do its 223 tests pass?
+1. Does the source compile without a warning, and do its complete, independently recounted scientific test inventory passes?
 2. Do the compiled classes use only reviewed platform members (R-06)?
 3. Do the 1,484 test cases of Batch 10 still pass?
 
@@ -33,7 +33,7 @@ It cannot answer how the kernel behaves on a device, how fast it is or how much 
 | Protected `main` | `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0`, tree `9732cad41ebc09024fc87b28b205dd4346c8e7fe` |
 | Local checkout on 2026-12-25 | `7f991f7331e00ba6c7cfbfb7e9eb45a3aca4be12`, clean, 25 commits behind the source candidate |
 
-The **launch commit** is the exact commit that the Director's order names. Compared with the source candidate it may change only files under `docs/` and, from stage 4 on, add `math/engine-numeric/gradle.lockfile`. Any other difference is a different candidate, and this protocol must be bound to it again before use.
+The identities in this table describe the earlier Opus source candidate only, which Sol rejected for qualification. Before any launch, replace the binding table and derived counts with the accepted corrected candidate in a reviewed documentation-only commit. The **launch commit** is the exact commit that the Director's order names. Compared with the source candidate it may change only files under `docs/` and, from stage 4 on, add `math/engine-numeric/gradle.lockfile`. Any other difference is a different candidate, and this protocol must be bound to it again before use.
 
 ## 3. Conditions before stage 1
 
@@ -47,7 +47,7 @@ The **launch commit** is the exact commit that the Director's order names. Compa
 - Work in Windows PowerShell 5.1 in `D:\Job\calculator`, with `GRADLE_USER_HOME` set to `D:\Development\Caches\Gradle`, Gradle 8.9 from the wrapper, Temurin JDK 17.0.18 and the installed Python 3 (3.15.2 on 2026-12-25).
 - Write evidence to a new folder, `tmp/p05-b1-qualification/stage-N`. Git ignores `tmp/`. Never write into the folder of an earlier qualification.
 - Record the same facts before and after: HEAD, tree, branch, `git status --porcelain=v1 --untracked-files=all`, free bytes on C: and D:, the two remote branch heads, and the Actions state (0 runs, 0 workflows, disabled).
-- The working tree must be clean at the start. If it is not, stop and report. The owner of that work decides about it.
+- The tracked/untracked working tree must be clean at the start. Inspect ignored paths separately for collisions, provenance and executable inputs; if any check fails, stop and report without modifying user work.
 - Never use `git stash`, `reset`, `clean`, `rebase`, a forced push or `gradlew clean`.
 - Do not start Gradle while a `java`, `javaw`, `gradle`, `kotlin`, `kotlinc`, `studio64` or `git` process runs. Report the process. Do not stop it.
 - Before each Gradle run, both drives need at least 2 GiB free. Batch 10 used 46,592,000 bytes on C: and 90,636,288 bytes on D:.
@@ -62,7 +62,7 @@ Every Gradle run starts with this prefix, unchanged since Batch 09. `<arguments>
 .\gradlew.bat --offline --no-daemon --no-build-cache --no-configuration-cache --dependency-verification=strict --console=plain --info -I gradle/no-cache-cleanup.init.gradle.kts -I tmp/mission06-observe.init.gradle '-Dorg.gradle.caching=false' '-Dorg.gradle.configuration-cache=false' '-Djava.io.tmpdir=D:\Job\calculator\tmp\os-tmp' '-Pkotlin.incremental=false' <arguments>
 ```
 
-Nobody types it by hand. A copy of the Batch 10 guard starts it, so that identity, cleanliness, processes and script hashes are checked first and the run can happen only once. Each copy may differ from the original in two places, the evidence folder and the run name. Each run also gets its own plan, authority and preflight file, because the guard checks their hashes. A reviewer compares each copy with its original before launch.
+Nobody types it by hand. The historical Batch 10 guard is not by itself sufficient: forwarding caller-controlled @Tasks after checking plan hashes does not bind the actual invocation (IR03-P2). Its local source and the observer must be inspected and a corrected guard independently reviewed before launch. The guard MUST use an argument vector derived only from the stage's sealed plan; no free-form task or flag parameter, no shell interpolation, no appended arguments, no environment-supplied Gradle arguments. Every stage has an independent one-use authority, plan, preflight, receipt and output directory. See section 5A. The original guard and init scripts are evidence, not authorization.
 
 | Harness file | SHA-256 |
 |---|---|
@@ -79,6 +79,14 @@ Mission 06: no KAPT/KSP tasks in selected graph
 ```
 
 A log line that reports a download fails the stage. If an artifact is missing, report its exact coordinate and stop. Never drop `--offline` or strict verification to get past it.
+
+## 5A. Exact invocation and task-graph contract (IR03-P2)
+
+The new host-only `math/engine-numeric/audit/qualification_plan.py` defines the exact prefix and ordered stage suffixes for stages 3, 4 and 5 and validates a complete plan. Its tests are authored, NOT RUN. It is not a Gradle launcher and is not integrated with the local historical guard.
+
+Before any stage, the Director's distinct authority must identify stage, executor, launch commit and tree, plan SHA-256, preflight SHA-256, corrected guard/observer hashes and applicable renewed KGP disposition. The plan binds the same exact stage and launch identity, canonical workspace, wrapper path/hash, environment fingerprint, argument vector, reviewed exact task graph, and unique receipt path. Its bytes must be the bytes approved by the Director; never regenerate an approved plan with a different vector. The guard must reject any mismatch before a Gradle process starts. Compare the historical guard and observer against actual local bytes; check all Gradle user/project init sources, environment/ORG_GRADLE_PROJECT_* settings, wrapper, build files, local.properties and ignored inputs. Do not expose environment secrets in evidence: record reviewed keys and securely compute a digest over effective values.
+
+Required integration: obtain arguments exclusively from the validated plan, pass the literal array to the existing process invocation (no caller @Tasks, no command string evaluation), create a receipt atomically with exclusive creation immediately before spawn; no reuse after receipt even if launch fails. Validate that the receipt path belongs to the new stage directory, is not a symlink/reparse point, and that all planned input identities still match. Configure the separately reviewed observer to compare the actual ordered-independent task-path set against the sealed exact set in taskGraph.whenReady, before task actions; reject any unplanned/missing task, KAPT/KSP, dynamic additions or unauthorized init script. This graph gate is not a substitute for pre-launch configuration security. If the exact graph cannot be prepared from existing evidence and reviewed source, the stage stays blocked rather than using a dry run without authority. Test rejection of changed flag, reordered/substituted suffix, wrong stage or launch, altered plan digest, wrong graph, and repeated receipt before release of the actual guard. Preserve receipt and partial logs on every post-receipt failure. No execution is authorized by this specification.
 
 ## 6. Stages
 
@@ -97,15 +105,16 @@ git merge-base --is-ancestor HEAD <launch commit>
 ```
 
 ```powershell
-git diff --name-only 2101b7cb2705e12bb7654438fb74c4cd0cc21244 <launch commit>
+git diff --name-status --no-renames HEAD <launch commit>
+# Also compare accepted source candidate to launch and inspect all untracked/ignored paths.
 ```
 
 ```powershell
-git merge --ff-only <launch commit>
+git merge --ff-only --no-overwrite-ignore <launch commit>
 ```
 
-- Stop if the remote branch or `main` is not where the order says, if HEAD is not an ancestor, or if a file on disk has the path of an incoming new file. On 2026-12-25 there was no such file.
-- A fast-forward does not touch ignored folders (`tmp/`, `build/`, `.gradle/`) or `local.properties`.
+- Stop if remote branch or main differs from the authority, HEAD is not an ancestor, or any incoming path conflicts with a file or directory on disk that is not tracked by HEAD. Inspect both ancestor and descendant path collisions, case-insensitive Windows aliases and reparse points. Record untracked and ignored paths using Git plus filesystem inspection; a clean porcelain status alone is insufficient. Preserve evidence and stop on any conflict, including ignored files. No deletion or stash.
+- A fast-forward is not guaranteed to preserve every ignored path by default. The explicit --no-overwrite-ignore guard is mandatory, as is collision inspection. Verify settings.gradle.kts against the actual pre-sync HEAD blob before merging and the accepted launch blob afterwards; do not require the post-B1 settings identity before synchronization. Regression of the synchronization procedure must demonstrate a synthetic ignored-path collision stops the merge; no local execution is authorized here.
 
 **Pass:** HEAD and tree equal the launch commit, the status is empty, and every identity in sections 2 and 7 matches. The four legacy files have the same SHA-256 as before.
 
@@ -303,7 +312,7 @@ Use the statuses of `VERIFICATION_STANDARD.md`. A failed stage is `FAIL`, and it
 | Evidence | missing log, overwritten file, changed earlier manifest | yes | the run cannot be accepted |
 | Interruption | power loss, closed window, killed process | yes | keep the partial evidence. What did not run is `NOT RUN` |
 
-A Gradle stage is used up when the guard writes its receipt, whatever happens afterwards. No stage is repeated without a new order.
+A Gradle stage is used up at exclusive receipt creation immediately before attempted spawn, whatever happens afterwards. No stage is repeated without a new order. Pre-receipt failures never spawn Gradle. The stage contract and actual local guard integration must be reviewed first.
 
 ## 10. Stopping and going back
 
