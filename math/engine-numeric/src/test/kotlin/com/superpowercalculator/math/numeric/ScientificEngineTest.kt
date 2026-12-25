@@ -1,0 +1,236 @@
+package com.superpowercalculator.math.numeric
+
+import com.superpowercalculator.math.contracts.CancellationToken
+import com.superpowercalculator.math.contracts.MonotonicClock
+import com.superpowercalculator.math.contracts.Rational
+import org.junit.Assert.*
+import org.junit.Test
+import java.math.BigDecimal
+
+class ScientificEngineTest {
+    private val clock = MonotonicClock { 0L }
+
+    private fun request(raw: String, precision: ScientificPrecision = ScientificPrecision.P16,
+        mode: ScientificExactness = ScientificExactness.ALLOW_APPROXIMATE,
+        policy: ScientificVerification = ScientificVerification.REQUIRED,
+        budget: ScientificBudget = ScientificBudget(),
+        cancellation: CancellationToken = CancellationToken.NEVER) =
+        ScientificRequest(raw, "engine-test", ScientificProfile.REAL_LITERAL_V1,
+            precision, mode, policy, budget, cancellation)
+
+    private fun run(raw: String, precision: ScientificPrecision = ScientificPrecision.P16,
+        mode: ScientificExactness = ScientificExactness.ALLOW_APPROXIMATE,
+        policy: ScientificVerification = ScientificVerification.REQUIRED,
+        budget: ScientificBudget = ScientificBudget()) =
+        ScientificEngine.evaluateWithClock(request(raw, precision, mode, policy, budget), clock)
+
+    private fun success(outcome: ScientificOutcome): ScientificOutcome.Success =
+        outcome as ScientificOutcome.Success
+
+    private fun failure(outcome: ScientificOutcome, kind: ScientificFailureKind,
+        reason: ScientificFailureReason): ScientificOutcome.Failure {
+        val failed = outcome as ScientificOutcome.Failure
+        assertEquals(kind, failed.kind)
+        assertEquals(reason, failed.reason)
+        return failed
+    }
+
+    @Test fun exactResultHasCheckedAuthorityAndContext() {
+        val s = success(run("١e−٣+0.009"))
+        val v = s.value as ScientificValue.ExactReal
+        assertEquals(Rational.of(1, 100), v.rational)
+        assertEquals("1/100", v.displayText)
+        assertEquals("١e−٣+0.009", s.metadata.expression)
+        assertEquals("engine-test", s.metadata.sourceId)
+        assertEquals(ScientificProfile.REAL_LITERAL_V1, s.metadata.profile)
+        assertEquals(ScientificCheckStatus.VERIFIED, s.metadata.checkStatus)
+        assertEquals(ScientificCheckMethod.SCIENTIFIC_SOURCE_AND_CERTIFICATE_V1, s.metadata.checkMethod)
+        assertEquals(ScientificCheckScope.FULL_EXPRESSION, s.metadata.checkScope)
+        assertNull(s.metadata.checkUnavailable)
+    }
+
+    @Test fun exactOnlyHasNoWorkingPrecisionAndNoApproximateValue() {
+        val s = success(run("sqrt(81/16)", mode = ScientificExactness.EXACT_ONLY,
+            budget = ScientificBudget(workingDigits = 0)))
+        assertEquals(Rational.of(9, 4), (s.value as ScientificValue.ExactReal).rational)
+        assertNull(s.metadata.workingDigits)
+        assertEquals(1, s.metadata.passes)
+    }
+
+    @Test fun approximateResultCarriesBoundsDisplayAndError() {
+        val s = success(run("sqrt(2)"))
+        val v = s.value as ScientificValue.EnclosedReal
+        assertEquals("1.414213562373095", v.displayText)
+        assertEquals(0, BigDecimal(v.lowerText).compareTo(v.lower))
+        assertEquals(0, BigDecimal(v.upperText).compareTo(v.upper))
+        assertEquals(0, BigDecimal(v.absoluteErrorText).compareTo(v.absoluteError))
+        assertTrue(v.lower.multiply(v.lower).compareTo(BigDecimal("2")) <= 0)
+        assertTrue(v.upper.multiply(v.upper).compareTo(BigDecimal("2")) >= 0)
+        assertTrue(v.absoluteError.compareTo(v.rounded.subtract(v.lower).abs()) >= 0)
+        assertTrue(v.absoluteError.compareTo(v.upper.subtract(v.rounded).abs()) >= 0)
+        assertEquals(32, s.metadata.workingDigits)
+        assertEquals(1, s.metadata.passes)
+        assertEquals(ScientificCheckStatus.VERIFIED, s.metadata.checkStatus)
+    }
+
+    @Test fun singletonEnclosureIsNotExactAuthority() {
+        val v = success(run("0/sqrt(2)")).value as ScientificValue.EnclosedReal
+        assertEquals(0, v.lower.signum())
+        assertEquals(0, v.upper.signum())
+        assertEquals(0, v.absoluteError.signum())
+        assertTrue(success(run("0*sqrt(2)")).value is ScientificValue.ExactReal)
+    }
+
+    @Test fun exactOnlyIrrationalRootAndNegativeRootAreDistinct() {
+        failure(run("sqrt(2)", mode = ScientificExactness.EXACT_ONLY),
+            ScientificFailureKind.UNSUPPORTED, ScientificFailureReason.UNSUPPORTED_OPERATION)
+        failure(run("sqrt(-2)", mode = ScientificExactness.EXACT_ONLY),
+            ScientificFailureKind.UNDEFINED, ScientificFailureReason.DOMAIN_UNDEFINED)
+    }
+
+    @Test fun undefinedAndUnsupportedDoNotReturnValues() {
+        for (raw in listOf("0*(1/0)", "1/(0/sqrt(2))", "(0/sqrt(2))^0", "0^0")) {
+            failure(run(raw), ScientificFailureKind.UNDEFINED, ScientificFailureReason.DOMAIN_UNDEFINED)
+        }
+        failure(run("2^(1/2)"), ScientificFailureKind.UNSUPPORTED, ScientificFailureReason.UNSUPPORTED_OPERATION)
+    }
+
+    @Test fun syntaxClassificationPrecedesEvaluation() {
+        val f = failure(run("1/0+1e+"), ScientificFailureKind.ERROR, ScientificFailureReason.SYNTAX)
+        assertEquals(ScientificDiagnosticCode.MALFORMED_TOKEN, f.syntax)
+        assertEquals(4, f.span?.start)
+        failure(run("1/0+pi"), ScientificFailureKind.UNSUPPORTED, ScientificFailureReason.UNSUPPORTED_SYNTAX)
+    }
+
+    @Test fun initialWorkingCapIsHardEvenForOtherwiseExactExpression() {
+        val f = failure(run("1", budget = ScientificBudget(workingDigits = 31)),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals("WORKING_DIGITS", f.limit?.limit)
+        assertEquals(32L, f.limit?.measured)
+    }
+
+    @Test fun refinementUsesNextScheduledPrecisionWhenDomainIsUnresolved() {
+        val raw = "1/(sqrt(2)-1.4142135623730950488016887242096980785696)"
+        val s = success(run(raw))
+        assertEquals(64, s.metadata.workingDigits)
+        assertEquals(2, s.metadata.passes)
+    }
+
+    @Test fun excludedNextScheduledPassIsHardNotScheduleExhaustion() {
+        val f = failure(run("1/(sqrt(2)*sqrt(2)-2)", budget = ScientificBudget(workingDigits = 32)),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals("WORKING_DIGITS", f.limit?.limit)
+        assertEquals(64L, f.limit?.measured)
+    }
+
+    @Test fun normalScheduleExhaustionIsValueFreeInconclusive() {
+        failure(run("1/(sqrt(2)*sqrt(2)-2)"),
+            ScientificFailureKind.INCONCLUSIVE, ScientificFailureReason.DOMAIN_UNRESOLVED)
+    }
+
+    @Test fun verifierUnavailableRequiredCannotIssueValue() {
+        val f = failure(run("sqrt(2)", budget = ScientificBudget(verifierOperations = 0)),
+            ScientificFailureKind.INCONCLUSIVE, ScientificFailureReason.CHECK_UNAVAILABLE)
+        assertEquals("OPERATIONS", f.limit?.limit)
+    }
+
+    @Test fun verifierUnavailableOptionalIssuesExplicitlyUncheckedValueWithoutRetry() {
+        val s = success(run("sqrt(2)", policy = ScientificVerification.OPTIONAL,
+            budget = ScientificBudget(verifierOperations = 0)))
+        assertEquals(ScientificCheckStatus.NOT_CHECKED, s.metadata.checkStatus)
+        assertNull(s.metadata.checkMethod)
+        assertNull(s.metadata.checkScope)
+        assertEquals("OPERATIONS", s.metadata.checkUnavailable?.limit)
+        assertEquals(1, s.metadata.passes)
+        assertEquals(32, s.metadata.workingDigits)
+    }
+
+    @Test fun optionalStillChecksWhenQuotaIsAvailable() {
+        val s = success(run("2+3", policy = ScientificVerification.OPTIONAL))
+        assertEquals(ScientificCheckStatus.VERIFIED, s.metadata.checkStatus)
+        assertNull(s.metadata.checkUnavailable)
+    }
+
+    @Test fun outputLimitIncludesExactFractionSeparatorAndDigits() {
+        val f = failure(run("1/3", budget = ScientificBudget(outputUnits = 2)),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals("OUTPUT", f.limit?.limit)
+        assertEquals(3L, f.limit?.measured)
+        assertEquals("1/3", success(run("1/3", budget = ScientificBudget(outputUnits = 3))).value.displayText)
+    }
+
+    @Test fun outputLimitIncludesAllFourEnclosedTexts() {
+        val v = success(run("sqrt(2)")).value as ScientificValue.EnclosedReal
+        val count = v.displayText.length + v.lowerText.length + v.upperText.length + v.absoluteErrorText.length
+        failure(run("sqrt(2)", budget = ScientificBudget(outputUnits = count - 1)),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals(v.displayText, success(run("sqrt(2)", budget = ScientificBudget(outputUnits = count))).value.displayText)
+    }
+
+    @Test fun immediateCancellationBeatsInputAndDeadlineLimits() {
+        val req = request("@", budget = ScientificBudget(inputUnits = 0, deadlineMillis = 0),
+            cancellation = CancellationToken { true })
+        failure(ScientificEngine.evaluateWithClock(req, clock),
+            ScientificFailureKind.CANCELLED, ScientificFailureReason.CANCELLED)
+    }
+
+    @Test fun deadlineZeroFailsBeforeSyntax() {
+        val f = failure(run("@", budget = ScientificBudget(deadlineMillis = 0)),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals("DEADLINE", f.limit?.limit)
+    }
+
+    @Test fun cancellationAtLastCheckpointRejectsPreviouslyComputedResult() {
+        var checks = 0
+        val baseline = request("2+3", cancellation = CancellationToken { checks++; false })
+        success(ScientificEngine.evaluateWithClock(baseline, clock))
+        val terminalCheck = checks
+        checks = 0
+        val late = request("2+3", cancellation = CancellationToken { ++checks >= terminalCheck })
+        failure(ScientificEngine.evaluateWithClock(late, clock),
+            ScientificFailureKind.CANCELLED, ScientificFailureReason.CANCELLED)
+    }
+
+    @Test fun deadlineAtLastCheckpointRejectsPreviouslyComputedResult() {
+        var calls = 0
+        val req = request("2+3")
+        success(ScientificEngine.evaluateWithClock(req, MonotonicClock { calls++; 0L }))
+        val terminalCall = calls
+        calls = 0
+        val f = failure(ScientificEngine.evaluateWithClock(req,
+            MonotonicClock { if (++calls >= terminalCall) 5_000_000_000L else 0L }),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals("DEADLINE", f.limit?.limit)
+    }
+
+    @Test fun zeroWorkspaceAndOutputHaveBoundedValueFreeFailure() {
+        val f = failure(run("1", budget = ScientificBudget(workspaceUnits = 0, outputUnits = 0)),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals("WORKSPACE", f.limit?.limit)
+    }
+
+    @Test fun precisionPresetsUseOnlyPrescribedFirstPass() {
+        for ((p, w) in listOf(ScientificPrecision.P16 to 32, ScientificPrecision.P34 to 50,
+            ScientificPrecision.P50 to 66, ScientificPrecision.P100 to 116)) {
+            val s = success(run("sqrt(2)", p))
+            assertEquals(w, s.metadata.workingDigits)
+            assertEquals(1, s.metadata.passes)
+            assertEquals(p, s.metadata.precision)
+        }
+    }
+
+    @Test fun rationalComponentLimitNeverReturnsApproximateFallback() {
+        val f = failure(run("1.0041667^360"),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals("COMPONENT_BITS", f.limit?.limit)
+    }
+
+    @Test fun requestsDoNotShareStateOrCachedAuthority() {
+        val a = success(run("sqrt(2)"))
+        val b = success(run("sqrt(2)", policy = ScientificVerification.OPTIONAL,
+            budget = ScientificBudget(verifierIterations = 0)))
+        assertEquals(a.value.displayText, b.value.displayText)
+        assertEquals(ScientificCheckStatus.VERIFIED, a.metadata.checkStatus)
+        assertEquals(ScientificCheckStatus.NOT_CHECKED, b.metadata.checkStatus)
+    }
+}
