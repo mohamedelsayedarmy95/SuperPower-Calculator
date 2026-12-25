@@ -1,0 +1,961 @@
+{
+  "schema": 1,
+  "maxApi": 24,
+  "status": "AUTHOR_CANDIDATE_PENDING_NONAUTHOR_AND_COMPILED_SCAN",
+  "classes": [
+    {
+      "owner": "java/math/BigInteger",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigDecimal",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    },
+    {
+      "owner": "java/math/MathContext",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/math/MathContext"
+    },
+    {
+      "owner": "java/math/RoundingMode",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/math/RoundingMode"
+    },
+    {
+      "owner": "java/lang/String",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/String"
+    },
+    {
+      "owner": "java/lang/StringBuilder",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
+    },
+    {
+      "owner": "java/util/ArrayList",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/util/ArrayList"
+    },
+    {
+      "owner": "java/util/List",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/util/List"
+    },
+    {
+      "owner": "java/util/Collection",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/util/Collection"
+    },
+    {
+      "owner": "java/util/Iterator",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/util/Iterator"
+    },
+    {
+      "owner": "java/lang/Object",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Object"
+    },
+    {
+      "owner": "java/lang/Enum",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Enum"
+    },
+    {
+      "owner": "java/lang/RuntimeException",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/RuntimeException"
+    },
+    {
+      "owner": "java/lang/Boolean",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Boolean"
+    },
+    {
+      "owner": "java/lang/Integer",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Integer"
+    },
+    {
+      "owner": "java/lang/Long",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Long"
+    },
+    {
+      "owner": "java/lang/Number",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Number"
+    },
+    {
+      "owner": "java/lang/IllegalArgumentException",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/IllegalArgumentException"
+    },
+    {
+      "owner": "java/lang/IllegalStateException",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/IllegalStateException"
+    },
+    {
+      "owner": "java/lang/UnsupportedOperationException",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/UnsupportedOperationException"
+    },
+    {
+      "owner": "java/lang/Math",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Math"
+    },
+    {
+      "owner": "java/lang/Throwable",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Throwable"
+    },
+    {
+      "owner": "java/lang/Exception",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Exception"
+    },
+    {
+      "owner": "java/lang/Error",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Error"
+    },
+    {
+      "owner": "java/lang/Class",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Class"
+    },
+    {
+      "owner": "java/lang/Comparable",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Comparable"
+    },
+    {
+      "owner": "java/lang/CharSequence",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/CharSequence"
+    },
+    {
+      "owner": "java/lang/Iterable",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Iterable"
+    },
+    {
+      "owner": "java/io/Serializable",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/io/Serializable"
+    },
+    {
+      "owner": "java/lang/NoSuchFieldError",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/NoSuchFieldError"
+    },
+    {
+      "owner": "java/lang/System",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/System"
+    },
+    {
+      "owner": "java/util/Arrays",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/util/Arrays"
+    }
+  ],
+  "members": [
+    {
+      "owner": "java/math/BigInteger",
+      "name": "<init>",
+      "descriptor": "(Ljava/lang/String;)V",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "ZERO",
+      "descriptor": "Ljava/math/BigInteger;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "ONE",
+      "descriptor": "Ljava/math/BigInteger;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "TEN",
+      "descriptor": "Ljava/math/BigInteger;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "signum",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "bitLength",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "getLowestSetBit",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "intValue",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "longValue",
+      "descriptor": "()J",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "testBit",
+      "descriptor": "(I)Z",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "compareTo",
+      "descriptor": "(Ljava/math/BigInteger;)I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "abs",
+      "descriptor": "()Ljava/math/BigInteger;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "negate",
+      "descriptor": "()Ljava/math/BigInteger;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "add",
+      "descriptor": "(Ljava/math/BigInteger;)Ljava/math/BigInteger;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "subtract",
+      "descriptor": "(Ljava/math/BigInteger;)Ljava/math/BigInteger;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "multiply",
+      "descriptor": "(Ljava/math/BigInteger;)Ljava/math/BigInteger;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "divide",
+      "descriptor": "(Ljava/math/BigInteger;)Ljava/math/BigInteger;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "gcd",
+      "descriptor": "(Ljava/math/BigInteger;)Ljava/math/BigInteger;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "shiftLeft",
+      "descriptor": "(I)Ljava/math/BigInteger;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "shiftRight",
+      "descriptor": "(I)Ljava/math/BigInteger;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "valueOf",
+      "descriptor": "(J)Ljava/math/BigInteger;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigInteger",
+      "name": "toString",
+      "descriptor": "()Ljava/lang/String;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+    },
+    {
+      "owner": "java/math/BigDecimal",
+      "name": "<init>",
+      "descriptor": "(Ljava/math/BigInteger;I)V",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    },
+    {
+      "owner": "java/math/BigDecimal",
+      "name": "signum",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    },
+    {
+      "owner": "java/math/BigDecimal",
+      "name": "scale",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    },
+    {
+      "owner": "java/math/BigDecimal",
+      "name": "precision",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    },
+    {
+      "owner": "java/math/BigDecimal",
+      "name": "unscaledValue",
+      "descriptor": "()Ljava/math/BigInteger;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    },
+    {
+      "owner": "java/math/BigDecimal",
+      "name": "compareTo",
+      "descriptor": "(Ljava/math/BigDecimal;)I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    },
+    {
+      "owner": "java/math/BigDecimal",
+      "name": "add",
+      "descriptor": "(Ljava/math/BigDecimal;)Ljava/math/BigDecimal;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    },
+    {
+      "owner": "java/math/BigDecimal",
+      "name": "subtract",
+      "descriptor": "(Ljava/math/BigDecimal;)Ljava/math/BigDecimal;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    },
+    {
+      "owner": "java/math/BigDecimal",
+      "name": "multiply",
+      "descriptor": "(Ljava/math/BigDecimal;)Ljava/math/BigDecimal;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    },
+    {
+      "owner": "java/math/BigDecimal",
+      "name": "divide",
+      "descriptor": "(Ljava/math/BigDecimal;Ljava/math/MathContext;)Ljava/math/BigDecimal;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    },
+    {
+      "owner": "java/math/BigDecimal",
+      "name": "round",
+      "descriptor": "(Ljava/math/MathContext;)Ljava/math/BigDecimal;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    },
+    {
+      "owner": "java/math/BigDecimal",
+      "name": "negate",
+      "descriptor": "()Ljava/math/BigDecimal;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    },
+    {
+      "owner": "java/math/BigDecimal",
+      "name": "toString",
+      "descriptor": "()Ljava/lang/String;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    },
+    {
+      "owner": "java/math/MathContext",
+      "name": "<init>",
+      "descriptor": "(ILjava/math/RoundingMode;)V",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/MathContext"
+    },
+    {
+      "owner": "java/math/RoundingMode",
+      "name": "FLOOR",
+      "descriptor": "Ljava/math/RoundingMode;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/RoundingMode"
+    },
+    {
+      "owner": "java/math/RoundingMode",
+      "name": "CEILING",
+      "descriptor": "Ljava/math/RoundingMode;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/RoundingMode"
+    },
+    {
+      "owner": "java/math/RoundingMode",
+      "name": "HALF_EVEN",
+      "descriptor": "Ljava/math/RoundingMode;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/math/RoundingMode"
+    },
+    {
+      "owner": "java/lang/String",
+      "name": "length",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/lang/String"
+    },
+    {
+      "owner": "java/lang/String",
+      "name": "charAt",
+      "descriptor": "(I)C",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/lang/String"
+    },
+    {
+      "owner": "java/lang/String",
+      "name": "equals",
+      "descriptor": "(Ljava/lang/Object;)Z",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/lang/String"
+    },
+    {
+      "owner": "java/lang/String",
+      "name": "hashCode",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/lang/String"
+    },
+    {
+      "owner": "java/lang/StringBuilder",
+      "name": "<init>",
+      "descriptor": "(I)V",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
+    },
+    {
+      "owner": "java/lang/StringBuilder",
+      "name": "append",
+      "descriptor": "(C)Ljava/lang/StringBuilder;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
+    },
+    {
+      "owner": "java/lang/StringBuilder",
+      "name": "toString",
+      "descriptor": "()Ljava/lang/String;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
+    },
+    {
+      "owner": "java/lang/StringBuilder",
+      "name": "length",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
+    },
+    {
+      "owner": "java/util/ArrayList",
+      "name": "<init>",
+      "descriptor": "(I)V",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/ArrayList"
+    },
+    {
+      "owner": "java/util/ArrayList",
+      "name": "add",
+      "descriptor": "(Ljava/lang/Object;)Z",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/ArrayList"
+    },
+    {
+      "owner": "java/util/ArrayList",
+      "name": "get",
+      "descriptor": "(I)Ljava/lang/Object;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/ArrayList"
+    },
+    {
+      "owner": "java/util/ArrayList",
+      "name": "remove",
+      "descriptor": "(I)Ljava/lang/Object;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/ArrayList"
+    },
+    {
+      "owner": "java/util/ArrayList",
+      "name": "size",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/ArrayList"
+    },
+    {
+      "owner": "java/util/ArrayList",
+      "name": "isEmpty",
+      "descriptor": "()Z",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/ArrayList"
+    },
+    {
+      "owner": "java/util/ArrayList",
+      "name": "iterator",
+      "descriptor": "()Ljava/util/Iterator;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/ArrayList"
+    },
+    {
+      "owner": "java/util/List",
+      "name": "get",
+      "descriptor": "(I)Ljava/lang/Object;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/List"
+    },
+    {
+      "owner": "java/util/List",
+      "name": "size",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/List"
+    },
+    {
+      "owner": "java/util/List",
+      "name": "isEmpty",
+      "descriptor": "()Z",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/List"
+    },
+    {
+      "owner": "java/util/List",
+      "name": "iterator",
+      "descriptor": "()Ljava/util/Iterator;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/List"
+    },
+    {
+      "owner": "java/util/Collection",
+      "name": "isEmpty",
+      "descriptor": "()Z",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/Collection"
+    },
+    {
+      "owner": "java/util/Collection",
+      "name": "size",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/Collection"
+    },
+    {
+      "owner": "java/util/Collection",
+      "name": "iterator",
+      "descriptor": "()Ljava/util/Iterator;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/Collection"
+    },
+    {
+      "owner": "java/util/Iterator",
+      "name": "hasNext",
+      "descriptor": "()Z",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/Iterator"
+    },
+    {
+      "owner": "java/util/Iterator",
+      "name": "next",
+      "descriptor": "()Ljava/lang/Object;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/util/Iterator"
+    },
+    {
+      "owner": "java/lang/Object",
+      "name": "getClass",
+      "descriptor": "()Ljava/lang/Class;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/lang/Object"
+    },
+    {
+      "owner": "java/lang/Enum",
+      "name": "name",
+      "descriptor": "()Ljava/lang/String;",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/lang/Enum"
+    },
+    {
+      "owner": "java/lang/RuntimeException",
+      "name": "<init>",
+      "descriptor": "()V",
+      "apiAtMost": 24,
+      "basis": "SOURCE_OR_STANDARD_LOWERING",
+      "reference": "https://developer.android.com/reference/java/lang/RuntimeException"
+    },
+    {
+      "owner": "java/lang/Object",
+      "name": "<init>",
+      "descriptor": "()V",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Object"
+    },
+    {
+      "owner": "java/lang/Object",
+      "name": "equals",
+      "descriptor": "(Ljava/lang/Object;)Z",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Object"
+    },
+    {
+      "owner": "java/lang/Object",
+      "name": "hashCode",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Object"
+    },
+    {
+      "owner": "java/lang/Object",
+      "name": "toString",
+      "descriptor": "()Ljava/lang/String;",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Object"
+    },
+    {
+      "owner": "java/lang/Enum",
+      "name": "<init>",
+      "descriptor": "(Ljava/lang/String;I)V",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Enum"
+    },
+    {
+      "owner": "java/lang/Enum",
+      "name": "ordinal",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Enum"
+    },
+    {
+      "owner": "java/lang/Enum",
+      "name": "valueOf",
+      "descriptor": "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Enum"
+    },
+    {
+      "owner": "java/lang/StringBuilder",
+      "name": "<init>",
+      "descriptor": "()V",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
+    },
+    {
+      "owner": "java/lang/StringBuilder",
+      "name": "append",
+      "descriptor": "(I)Ljava/lang/StringBuilder;",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
+    },
+    {
+      "owner": "java/lang/StringBuilder",
+      "name": "append",
+      "descriptor": "(J)Ljava/lang/StringBuilder;",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
+    },
+    {
+      "owner": "java/lang/StringBuilder",
+      "name": "append",
+      "descriptor": "(Z)Ljava/lang/StringBuilder;",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
+    },
+    {
+      "owner": "java/lang/StringBuilder",
+      "name": "append",
+      "descriptor": "(Ljava/lang/String;)Ljava/lang/StringBuilder;",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
+    },
+    {
+      "owner": "java/lang/StringBuilder",
+      "name": "append",
+      "descriptor": "(Ljava/lang/Object;)Ljava/lang/StringBuilder;",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
+    },
+    {
+      "owner": "java/lang/Boolean",
+      "name": "valueOf",
+      "descriptor": "(Z)Ljava/lang/Boolean;",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Boolean"
+    },
+    {
+      "owner": "java/lang/Boolean",
+      "name": "booleanValue",
+      "descriptor": "()Z",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Boolean"
+    },
+    {
+      "owner": "java/lang/Boolean",
+      "name": "hashCode",
+      "descriptor": "(Z)I",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Boolean"
+    },
+    {
+      "owner": "java/lang/Integer",
+      "name": "valueOf",
+      "descriptor": "(I)Ljava/lang/Integer;",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Integer"
+    },
+    {
+      "owner": "java/lang/Integer",
+      "name": "intValue",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Integer"
+    },
+    {
+      "owner": "java/lang/Integer",
+      "name": "hashCode",
+      "descriptor": "(I)I",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Integer"
+    },
+    {
+      "owner": "java/lang/Long",
+      "name": "valueOf",
+      "descriptor": "(J)Ljava/lang/Long;",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Long"
+    },
+    {
+      "owner": "java/lang/Long",
+      "name": "longValue",
+      "descriptor": "()J",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Long"
+    },
+    {
+      "owner": "java/lang/Long",
+      "name": "hashCode",
+      "descriptor": "(J)I",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Long"
+    },
+    {
+      "owner": "java/lang/Number",
+      "name": "intValue",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Number"
+    },
+    {
+      "owner": "java/lang/Number",
+      "name": "longValue",
+      "descriptor": "()J",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Number"
+    },
+    {
+      "owner": "java/lang/IllegalArgumentException",
+      "name": "<init>",
+      "descriptor": "(Ljava/lang/String;)V",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/IllegalArgumentException"
+    },
+    {
+      "owner": "java/lang/IllegalStateException",
+      "name": "<init>",
+      "descriptor": "(Ljava/lang/String;)V",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/IllegalStateException"
+    },
+    {
+      "owner": "java/lang/UnsupportedOperationException",
+      "name": "<init>",
+      "descriptor": "(Ljava/lang/String;)V",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/UnsupportedOperationException"
+    },
+    {
+      "owner": "java/lang/Math",
+      "name": "max",
+      "descriptor": "(II)I",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Math"
+    },
+    {
+      "owner": "java/lang/Math",
+      "name": "max",
+      "descriptor": "(JJ)J",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Math"
+    },
+    {
+      "owner": "java/lang/Math",
+      "name": "min",
+      "descriptor": "(II)I",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Math"
+    },
+    {
+      "owner": "java/lang/Math",
+      "name": "min",
+      "descriptor": "(JJ)J",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Math"
+    },
+    {
+      "owner": "java/util/Arrays",
+      "name": "copyOf",
+      "descriptor": "([Ljava/lang/Object;I)[Ljava/lang/Object;",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/util/Arrays"
+    },
+    {
+      "owner": "java/math/RoundingMode",
+      "name": "ordinal",
+      "descriptor": "()I",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/math/RoundingMode"
+    }
+  ]
+}
