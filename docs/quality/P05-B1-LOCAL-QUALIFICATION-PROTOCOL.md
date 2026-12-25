@@ -39,7 +39,7 @@ The source-candidate rows bind the tested PG-08 infrastructure. CAP-10 changed t
 | CAP-10 item | Value |
 |---|---|
 | `math/engine-numeric/src` (unchanged) | tree `5fe82cb34e9dc41bee1e4c8e8f57638944e1d960` |
-| `math/engine-numeric/audit` | tree `7f46a3b200ee47977b76bb52c430fb042152e2d7` |
+| `math/engine-numeric/audit` | tree `6fdd2975fee3819326a07f2102912b9f6c137043` |
 | `gradle/qualification` | tree `ebbebfb1a3d1a3d900b9a5c9fdfcf52b610474e5` |
 | `math/engine-numeric/build.gradle.kts` (unchanged) | blob `dea9c5d007dd40348c91ccab234f9e51114eb875` |
 
