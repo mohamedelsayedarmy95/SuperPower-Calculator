@@ -159,14 +159,16 @@ def clean_source(raw, importable):
     # the independently reviewed per-use record binds that source expression.
     for occurrence in re.finditer(r"[/%]", text):
         rest = text[occurrence.end():]
-        literal = re.match(r"[ \t]*[0-9]+(?:_[0-9]+)*(?:L)?(?![\w.])", rest)
+        literal = re.match(r"\s*[0-9]+(?:_[0-9]+)*(?:L)?(?![\w.])", rest)
         require(literal is not None, "division is reviewed only by a complete integer literal")
         suffix = rest[literal.end():]
+        continuation = suffix.lstrip()
+        require(not continuation.startswith((".", "?.", "::", "[", "(", "!!", "++", "--"))
+                and not re.match(r"as\b|<[^<>]+>\s*\(", continuation),
+                "postfix or cast division operand requires review")
         tail = suffix.lstrip(" \t")
         require(not tail or tail[0] in "\n),]}+-*/%<>=!&|?:;",
                 "nonliteral division operand requires review")
-        require(not suffix.lstrip().startswith((".", "?.", "::", "[", "(")),
-                "postfix division operand requires review")
     return text
 
 
@@ -277,15 +279,47 @@ def check_direct_form(location, member):
         if descriptor.startswith("(") and name not in ("name", "size", "length"):
             require(re.match(rf"{re.escape(name)}\s*\(", suffix),
                     "method form differs from reviewed signature")
-    if owner == "java/math/BigDecimal" and name == "divide":
-        # The B1 dialect has exactly this explicit directed-context form.
-        require(descriptor == "(Ljava/math/BigDecimal;Ljava/math/MathContext;)Ljava/math/BigDecimal;"
-                and re.match(r"divide\(b\.value,\s*MathContext\(working,\s*direction\)\)", suffix),
-                "BigDecimal.divide must use the reviewed MathContext overload")
-    if owner == "java/math/BigDecimal" and name == "round":
-        require(descriptor == "(Ljava/math/MathContext;)Ljava/math/BigDecimal;"
-                and re.match(r"round\(MathContext\((?:working|precision),\s*direction\)\)", suffix),
-                "BigDecimal.round must use the reviewed MathContext overload")
+
+
+# These exact reviewed blobs use divide/round as module methods, or as
+# BigInteger.divide in BoundedIntegers. Rebinding a manifest or a per-use
+# certificate cannot extend this separate, restricted set.
+NON_DECIMAL_CALL_SOURCES = {
+    "BoundedIntegers": "e89414d2a436cd7bbd4156259c74ffe76206c77e",
+    "DirectedRoots": "174a59ecaee80f4214246b01b74d11ebc5a8d040",
+    "IndependentArithmetic": "e07b19c556a6eec736990bbac5012f054e93e4eb",
+    "IndependentRounding": "5b8b81e3ec3e1a951d8c1cfd380f32434e00a44c",
+    "ScientificEvaluator": "ff15cfa6ee27e4027d0f86c9aa0b5152a1df757a",
+    "ScientificExact": "9daa23f657172c81a4d1f80d63c1ada798a977a6",
+    "ScientificIntervals": "9484366c0f4ed5d4eb05d7ba5ae5d9c7b8739500",
+}
+DECIMAL_CALLS = {
+    "divide": ("(Ljava/math/BigDecimal;Ljava/math/MathContext;)Ljava/math/BigDecimal;",
+               r"divide\(b\.value,\s*MathContext\(working,\s*direction\)\)"),
+    "round": ("(Ljava/math/MathContext;)Ljava/math/BigDecimal;",
+              r"round\(MathContext\((?:working|precision),\s*direction\)\)"),
+}
+
+
+def guarded_decimal_sites(source, file, identity):
+    """Find protected spellings without reading the inventory or classifications."""
+    if NON_DECIMAL_CALL_SOURCES.get(file) == identity:
+        return set()
+    declarations = {match.start(1) for match in DECLARATIONS[0].finditer(source)}
+    return {(name.group(), source.count("\n", 0, name.start()) + 1,
+             name.start() - source.rfind("\n", 0, name.start()))
+            for name in re.finditer(r"\b(?:divide|round)\b", source)
+            if name.start() not in declarations}
+
+
+def check_decimal_form(location, basis, members):
+    name, _, column, line = location
+    descriptor, form = DECIMAL_CALLS[name]
+    member = f"java/math/BigDecimal {name} {descriptor}"
+    require(re.match(form, line[column - 1:]),
+            f"BigDecimal.{name} must use the reviewed MathContext overload")
+    require(basis == "DIRECT" and members == [member],
+            f"BigDecimal.{name} requires its exact DIRECT MathContext descriptor")
 
 
 def check_sites(review, manifest, inventory, sources, policy):
@@ -309,6 +343,7 @@ def check_sites(review, manifest, inventory, sources, policy):
         document = files[file]
         require(document["reviewedBlob"] == identities[file],
                 f"per-use approval has not been rebound to reviewed bytes: {file}")
+        protected = guarded_decimal_sites(sources[file], file, identities[file])
         records = document["sites"]
         require(len(records) == len(locations), f"per-use location count differs: {file}")
         for record, (location, row, construct) in zip(records, locations):
@@ -325,6 +360,10 @@ def check_sites(review, manifest, inventory, sources, policy):
                     or (basis == "DIRECT" and not construct and len(members) == 1)
                     or (basis == "LOWERING" and bool(members)),
                     f"per-use member cardinality differs: {file}:{location[1]}")
+            position = tuple(location[:3])
+            if position in protected:
+                check_decimal_form(location, basis, members)
+                protected.remove(position)
             if basis == "DIRECT":
                 check_direct_form(location, members[0])
             row_key = (file, location[0])
@@ -332,6 +371,7 @@ def check_sites(review, manifest, inventory, sources, policy):
             explained_by_row.setdefault(row_key, set()).update(members)
             explained.update(members)
             count += 1
+        require(not protected, f"missing protected divide/round use: {file} {sorted(protected)}")
     require(explained_by_row == expected_by_row, "per-use signatures do not cover every reviewed file/name row")
     require(explained == set(policy.members),
             f"platform members not covered by exact uses: {sorted(set(policy.members) - explained)}")

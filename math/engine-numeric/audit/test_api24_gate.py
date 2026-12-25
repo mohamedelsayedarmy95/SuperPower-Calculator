@@ -472,12 +472,12 @@ class ExactUseReviewTest(unittest.TestCase):
     GOOD = "val result = a.value.divide(b.value, MathContext(working, direction))"
     BAD = "val result = a.value.divide(b.value, 2)"
 
-    def fixture(self, source):
-        inv = {"names": {"divide": [{"files": ["Foo"], "members": [self.MEMBER]}]}, "constructs": {}}
-        rules = policy((self.MEMBER,))
+    def fixture(self, source, name="divide", member=MEMBER):
+        inv = {"names": {name: [{"files": ["Foo"], "members": [member]}]}, "constructs": {}}
+        rules = policy((member,))
         sources = {"Foo": source}
         manifest = {"files": {"src/main/kotlin/Foo.kt": blob_id(source.encode())}}
-        sites = [loc + ["DIRECT", [self.MEMBER]] for loc, _, _ in site_locations(sources, inv)["Foo"]]
+        sites = [loc + ["DIRECT", [member]] for loc, _, _ in site_locations(sources, inv)["Foo"]]
         review = {"schema": 1, "files": {"Foo": {"reviewedBlob": manifest["files"]["src/main/kotlin/Foo.kt"],
                                                 "sites": sites}}}
         return review, manifest, inv, sources, rules
@@ -502,7 +502,7 @@ class ExactUseReviewTest(unittest.TestCase):
         sites[0][4:] = ["NONMEMBER", []]
         self.assertEqual(2, check_sites(review, manifest, inv, sources, rules))
         sites[1][4:] = ["NONMEMBER", []]
-        with self.assertRaisesRegex(ValueError, "per-use signatures"):
+        with self.assertRaisesRegex(ValueError, "exact DIRECT"):
             check_sites(review, manifest, inv, sources, rules)
 
     def test_digit_prefix_is_not_an_integer_operand_proof(self):
@@ -512,6 +512,59 @@ class ExactUseReviewTest(unittest.TestCase):
             with self.subTest(code=code), self.assertRaises(ValueError):
                 clean_source(code, IMPORTABLE)
         self.assertEqual("val x = a / 1_000L + 2", clean_source("val x = a / 1_000L + 2", IMPORTABLE))
+
+
+    def test_round_requires_exact_math_context(self):
+        member = "java/math/BigDecimal round (Ljava/math/MathContext;)Ljava/math/BigDecimal;"
+        good = "val result = a.value.round(MathContext(precision, direction))"
+        self.assertEqual(1, check_sites(*self.fixture(good, "round", member)))
+        with self.assertRaisesRegex(ValueError, "MathContext overload"):
+            check_sites(*self.fixture("val result = a.value.round(context)", "round", member))
+
+    def test_same_name_cannot_hide_an_unreviewed_overload(self):
+        source = self.GOOD + "\nval result2 = a.value.divide(b.value)"
+        for basis, members in (("LOWERING", [self.MEMBER]), ("NONMEMBER", [])):
+            review, *inputs = self.fixture(source)
+            review["files"]["Foo"]["sites"][1][4:] = [basis, members]
+            with self.subTest(basis=basis), self.assertRaisesRegex(ValueError, "MathContext overload"):
+                check_sites(review, *inputs)
+
+    def test_correct_overload_requires_exact_direct_classification(self):
+        for basis, members in (("LOWERING", [self.MEMBER]), ("NONMEMBER", [])):
+            review, *inputs = self.fixture(self.GOOD)
+            review["files"]["Foo"]["sites"][0][4:] = [basis, members]
+            with self.subTest(basis=basis), self.assertRaisesRegex(ValueError, "exact DIRECT"):
+                check_sites(review, *inputs)
+        member = "java/math/BigDecimal divide (Ljava/math/BigDecimal;)Ljava/math/BigDecimal;"
+        with self.assertRaisesRegex(ValueError, "exact DIRECT"):
+            check_sites(*self.fixture(self.GOOD, "divide", member))
+
+    def test_certificate_cannot_omit_a_protected_call(self):
+        review, manifest, _, sources, _ = self.fixture(self.GOOD)
+        review["files"]["Foo"]["sites"] = []
+        with self.assertRaisesRegex(ValueError, "missing protected"):
+            check_sites(review, manifest, {"names": {}, "constructs": {}}, sources, policy(()))
+
+    def test_reviewed_local_division_and_rounding_survive(self):
+        manifest = reviewed("source-identities.json")
+        rules = read_policy(reviewed("platform-allowlist.json"))
+        sources = read_sources(MODULE, manifest, rules)
+        self.assertIn("ints.divide", sources["DirectedRoots"])
+        self.assertIn("decimals.round", sources["DirectedRoots"])
+        self.assertEqual(1695, check_sites(reviewed("source-sites.json"), manifest,
+                                          reviewed("source-inventory.json"), sources, rules))
+
+    def test_division_continuation_across_whitespace(self):
+        for continuation in ("as Int", "as? Int", "!!", ".toInt()", "?.toInt()", "::toString",
+                             "[0]", "(0)", "++", "--", "<Int>()"):
+            for gap in ("", " ", "\n \t", " /* space */ \n"):
+                code = "val x = a / 2" + gap + continuation
+                with self.subTest(code=code), self.assertRaises(ValueError):
+                    clean_source(code, IMPORTABLE)
+        for code in ("val x = a / \n 2L\nval y = 3", "val x = (a %\n 2)\nval y = 3",
+                     "val x = a / 2\n + 3", "val x = a / 2 < 3", "val x = a / 2 != 3"):
+            with self.subTest(code=code):
+                self.assertEqual(code, clean_source(code, IMPORTABLE))
 
 
 # Bind helpers without inheriting TestCase methods a second time.
