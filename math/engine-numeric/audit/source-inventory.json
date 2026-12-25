@@ -594,7 +594,7 @@
     "maxOf": [
       {
         "basis": "KOTLIN",
-        "files": ["BoundedIntegers", "NumericLedger"],
+        "files": ["BoundedIntegers"],
         "members": [
           "java/lang/Math max (JJ)J"
         ],
@@ -915,8 +915,8 @@
     "set": [
       {
         "basis": "MODULE",
-        "files": ["IndependentCertificateChecker", "NumericLedger"],
-        "note": "Local value, or the visibility of a property setter."
+        "files": ["IndependentCertificateChecker"],
+        "note": "Local value of the module."
       }
     ],
     "shiftLeft": [

@@ -318,6 +318,101 @@ class ScientificSourceTest {
         expect<IllegalStateException> { parser.parse(tokens) }
     }
 
+    // Finding N12 in docs/reports/CAL-P05-B1-SOVEREIGN-AUTONOMOUS-CLOSURE-02.md: no test used
+    // a unary plus.
+    @Test fun unaryPlusIsKeptAsItsOwnNode() = run("+2^+3") { req, arena ->
+        val tree = parse(req, arena)
+        assertEquals(listOf(ScientificNodeKind.LITERAL, ScientificNodeKind.LITERAL, ScientificNodeKind.POSITIVE,
+            ScientificNodeKind.POWER, ScientificNodeKind.POSITIVE), tree.nodes.map { it.kind })
+        val root = tree.nodes[tree.rootIndex]
+        assertEquals(0, root.span.start)
+        assertEquals(5, root.span.endExclusive)
+        assertEquals(1, root.token.span.endExclusive)
+    }
+
+    // Finding N12, continued: only CR LF was tested. Here LF CR is two line breaks.
+    @Test fun loneCarriageReturnAndLineFeedAreLineBreaks() = run("1\r+\n2\n\r+\r\n3") { req, arena ->
+        val tokens = ScientificLexer(req, arena).scan().dropLast(1)
+        assertEquals(listOf(1, 2, 3, 5, 6), tokens.map { it.span.line })
+        assertEquals(listOf(1, 1, 1, 1, 1), tokens.map { it.span.column })
+    }
+
+    // Finding N12, continued.
+    @Test fun firstMalformedTokenInRawOrderIsReported() {
+        syntax("1e+@", ScientificDiagnosticCode.MALFORMED_TOKEN, 0, 3)
+        syntax("@ 1e", ScientificDiagnosticCode.MALFORMED_TOKEN, 0, 1)
+    }
+
+    // Finding N12, continued: the last characters inside each range and the first ones outside.
+    @Test fun nameAndDigitRangesEndWhereTheGrammarSays() {
+        for (c in "azAZ_") syntax(c.toString(), ScientificDiagnosticCode.UNSUPPORTED_SYNTAX, 0, 1)
+        for (c in "`{@[:\u065f\u066a") syntax(c.toString(), ScientificDiagnosticCode.MALFORMED_TOKEN, 0, 1)
+    }
+
+    private fun coordinates(s: ScientificSpan) =
+        listOf(s.start, s.endExclusive, s.line, s.column, s.endLine, s.endColumn)
+
+    /** The nodes that the evaluator's parser builds, or null if it refuses the source. */
+    private fun evaluatorNodes(raw: String): List<List<Any>>? {
+        var nodes: List<List<Any>>? = null
+        run(raw) { req, arena ->
+            nodes = try {
+                parse(req, arena).nodes.map {
+                    listOf(it.kind, coordinates(it.span), coordinates(it.token.span), it.left, it.right, it.depth)
+                }
+            } catch (_: ScientificSyntaxFailure) {
+                null
+            }
+        }
+        return nodes
+    }
+
+    /** The same for the checker's own parser. */
+    private fun checkerNodes(raw: String): List<List<Any>>? {
+        val req = request(raw)
+        val arena = NumericArena(NumericLedger(req.budget, req.cancellation, clock), NumericLane.VERIFIER)
+        return try {
+            IndependentSource(req, arena).reconstruct().map {
+                listOf(it.kind, coordinates(it.span), coordinates(it.operator), it.left, it.right, it.depth)
+            }
+        } catch (_: ScientificVerificationMismatch) {
+            null
+        } finally {
+            arena.close()
+        }
+    }
+
+    // Finding N12, continued: the evaluator and the checker parse a source independently.
+    @Test fun bothParsersAgreeOnEveryShortTokenSequence() {
+        val alphabet = listOf("1", "+", "-", "*", "/", "^", "(", ")", "sqrt")
+        var sources = listOf("")
+        var expressions = 0
+        repeat(4) {
+            sources = sources.flatMap { start -> alphabet.map { token -> "$start $token" } }
+            for (raw in sources) {
+                val nodes = evaluatorNodes(raw)
+                assertEquals(raw, nodes, checkerNodes(raw))
+                if (nodes != null) expressions++
+            }
+        }
+        // Counted from the grammar: 1, 2, 10 and 33 expressions of one, two, three and four tokens.
+        assertEquals(46, expressions)
+    }
+
+    // Finding N12, continued.
+    @Test fun bothParsersAgreeOnMalformedUnsupportedAndMixedSources() {
+        for (raw in listOf("", "1.", "1e", "1e+", ".1", "sqr(4)", "sqrx(4)", "sqrt4", "sqrt*4)", "1%", "1!", "1=1",
+            "π", "x", "2(3)", "@", "1,2")) {
+            assertNull(raw, evaluatorNodes(raw))
+            assertNull(raw, checkerNodes(raw))
+        }
+        for (raw in listOf("-(+2^-3)^2*(1/3+sqrt(2))-4/(5*6)^7", "1\r+\n2\n\r+\r\n3", "٢.٥e−٣ × sqrt (٤)")) {
+            val nodes = evaluatorNodes(raw)
+            assertNotNull(raw, nodes)
+            assertEquals(raw, nodes, checkerNodes(raw))
+        }
+    }
+
     @Test fun literalPreallocationRejectsOversizedCoefficientPrediction() =
         run("123456789", ScientificBudget(temporaryBits = 16)) { req, arena ->
             val tree = parse(req, arena)

@@ -109,9 +109,6 @@ internal class DirectedDecimals(private val arena: NumericArena, val working: In
         return arena.primitive(bits) { a.value.compareTo(b.value) }
     }
 
-    fun exactAdd(a: Decimal, b: Decimal): Decimal =
-        compute(alignedBits(a, b) + 1L) { a.value.add(b.value) }
-
     fun exactSubtract(a: Decimal, b: Decimal): Decimal =
         compute(alignedBits(a, b) + 1L) { a.value.subtract(b.value) }
 

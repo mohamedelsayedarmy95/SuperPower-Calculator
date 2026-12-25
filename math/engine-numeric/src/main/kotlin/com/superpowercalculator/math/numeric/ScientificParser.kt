@@ -47,9 +47,9 @@ internal class ScientificParser(private val arena: NumericArena) {
         throw ScientificSyntaxFailure(ScientificDiagnostic(code, span))
     }
 
+    /** Tokens are visited in raw order, so the first span recorded is the earliest one. */
     private fun unsupported(span: ScientificSpan) {
-        val previous = firstUnsupported
-        if (previous == null || span.start < previous.start) firstUnsupported = span
+        if (firstUnsupported == null) firstUnsupported = span
     }
 
     private fun join(first: ScientificSpan, last: ScientificSpan): ScientificSpan {
@@ -132,7 +132,6 @@ internal class ScientificParser(private val arena: NumericArena) {
         }
 
         fun close(token: ScientificToken) {
-            if (grouping == 0) fail(ScientificDiagnosticCode.UNMATCHED_CLOSE_PAREN, token.span)
             while (operators.isNotEmpty() && !operators.last().marker) reduce()
             check(operators.isNotEmpty())
             val pending = operators.removeAt(operators.lastIndex)

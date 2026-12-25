@@ -317,6 +317,39 @@ class ScientificEvaluatorTest {
         assertEquals(0L, ledger.heldUnits)
     }
 
+    // Finding N12 in docs/reports/CAL-P05-B1-SOVEREIGN-AUTONOMOUS-CLOSURE-02.md: no test used
+    // a unary plus.
+    @Test fun unaryPlusKeepsValueAndAuthority() {
+        exact("+2", Rational.of(2))
+        exact("-(+2)", Rational.of(-2))
+        exact("2^+3", Rational.of(8))
+        exact("+2^2", Rational.of(4))
+        run("+sqrt(2)") { c, _ ->
+            val last = c.evidence.last()
+            assertEquals(NumericRule.UNARY_PLUS, last.rule)
+            assertSame((c.evidence[last.left].result as NumericCandidate.Enclosed).interval, interval(c))
+        }
+    }
+
+    // Finding N12, continued: here zero is an end of the enclosure, not inside it.
+    @Test fun enclosureThatEndsAtZeroLeavesTheDomainUnresolved() {
+        for (base in listOf("((sqrt(2)*sqrt(2)-2)^2)", "(-(sqrt(2)*sqrt(2)-2)^2)")) {
+            issue("1/$base", EvaluationIssue.UNRESOLVED_DOMAIN)
+            issue("$base^0", EvaluationIssue.UNRESOLVED_DOMAIN)
+            issue("$base^-1", EvaluationIssue.UNRESOLVED_DOMAIN)
+        }
+    }
+
+    // Finding N12, continued.
+    @Test fun exponentMeasurementSaturatesOnlyBeyondLong() {
+        for ((raw, predicted) in listOf("2^9223372036854775807" to false, "2^9223372036854775808" to true)) {
+            val failure = expect<NumericLimitReached> { run(raw) { _, _ -> } }
+            assertEquals(NumericLimit.EXPONENT, failure.limit)
+            assertEquals(Long.MAX_VALUE, failure.measured)
+            assertEquals(raw, predicted, failure.predicted)
+        }
+    }
+
     @Test fun cancellationAfterParseDiscardsPassBeforeArithmetic() {
         var cancelled = false
         val req = ScientificRequest("1+2", "eval-test", ScientificProfile.REAL_LITERAL_V1,

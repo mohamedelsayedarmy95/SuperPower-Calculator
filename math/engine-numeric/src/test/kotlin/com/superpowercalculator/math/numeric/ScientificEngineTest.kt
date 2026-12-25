@@ -12,7 +12,8 @@ import java.math.RoundingMode
 
 /**
  * Findings A01 to A11 are listed in docs/reports/CAL-P05-B1-SOURCE-CORRECTION-01.md, findings
- * N01 to N10 in docs/reports/CAL-P05-B1-SOURCE-CORRECTION-01-INDEPENDENT-REVIEW.md.
+ * N01 to N10 in docs/reports/CAL-P05-B1-SOURCE-CORRECTION-01-INDEPENDENT-REVIEW.md, and
+ * finding N12 in docs/reports/CAL-P05-B1-SOVEREIGN-AUTONOMOUS-CLOSURE-02.md.
  */
 class ScientificEngineTest {
     private val clock = MonotonicClock { 0L }
@@ -586,6 +587,28 @@ class ScientificEngineTest {
                 assertEquals(success(run(raw)).value.displayText, optional.value.displayText)
             }
         }
+    }
+
+    // Finding N12: no test used a unary plus.
+    @Test fun unaryPlusIsVerifiedForExactAndEnclosedOperands() {
+        for ((raw, text) in listOf("+2" to "2", "+(1/3)" to "1/3", "-(+2)" to "-2", "2^+3" to "8", "+2^2" to "4",
+            "+sqrt(2)" to "1.414213562373095")) {
+            val s = success(run(raw))
+            assertEquals(raw, text, s.value.displayText)
+            assertEquals(raw, ScientificCheckStatus.VERIFIED, s.metadata.checkStatus)
+        }
+    }
+
+    // Finding N12, continued: rounding concerns the whole expression, a domain question one operator.
+    @Test fun unresolvedOutcomesPointToTheirCause() {
+        val rounding = failure(run("sqrt(2)*sqrt(2)-2"),
+            ScientificFailureKind.INCONCLUSIVE, ScientificFailureReason.ROUNDING_UNRESOLVED)
+        assertEquals(0, rounding.span?.start)
+        assertEquals(17, rounding.span?.endExclusive)
+        val domain = failure(run("1+1/(sqrt(2)*sqrt(2)-2)"),
+            ScientificFailureKind.INCONCLUSIVE, ScientificFailureReason.DOMAIN_UNRESOLVED)
+        assertEquals(3, domain.span?.start)
+        assertEquals(4, domain.span?.endExclusive)
     }
 
     @Test fun everyInterruptionPointEndsWithoutAValue() {

@@ -16,8 +16,6 @@ internal class NumericLedger(
     private var checkOperations = 0
     private var checkIterations = 0
     private var held = 0L
-    var peakUnits = 0L
-        private set
 
     val heldUnits: Long get() = held
 
@@ -97,7 +95,6 @@ internal class NumericLedger(
             hard(NumericLimit.WORKSPACE, budget.workspaceUnits, measured, true)
         }
         held += units
-        peakUnits = maxOf(peakUnits, held)
     }
 
     /** Cleanup must work after cancellation or a hard breach. */
