@@ -28,11 +28,18 @@ internal class IndependentArithmetic(private val arena: NumericArena, private va
     fun zero(): Ratio = ratio(BigInteger.ZERO, BigInteger.ONE)
     fun one(): Ratio = ratio(BigInteger.ONE, BigInteger.ONE)
 
+    // Exact magnitude bound without allocation, including negative powers of two.
+    private fun magnitudeBits(n: BigInteger): Long {
+        val bits = n.bitLength()
+        return bits.toLong() + if (n.signum() < 0 && n.getLowestSetBit() == bits) 1L else 0L
+    }
+
     fun exact(value: Rational): Ratio {
         val n = value.numerator
         val d = value.denominator
         claim(n.javaClass == BigInteger::class.java && d.javaClass == BigInteger::class.java)
         claim(d.signum() > 0)
+        claim(magnitudeBits(n) <= ledger.budget.componentBits && magnitudeBits(d) <= ledger.budget.componentBits)
         claim(ints.bits(n) <= ledger.budget.componentBits && ints.bits(d) <= ledger.budget.componentBits)
         claim(ints.compare(ints.gcd(n, d), BigInteger.ONE) == 0)
         return ratio(n, d)
@@ -46,6 +53,7 @@ internal class IndependentArithmetic(private val arena: NumericArena, private va
         claim(scale in -4096..4351)
         val coefficient = decimal.unscaledValue()
         claim(coefficient.javaClass == BigInteger::class.java)
+        claim(magnitudeBits(coefficient) <= 851L)
         val bits = ints.bits(coefficient)
         // 256 decimal digits occupy at most 851 bits.
         claim(bits <= 851)
@@ -130,22 +138,18 @@ internal class IndependentArithmetic(private val arena: NumericArena, private va
         claim(compare(multiply(result.hi, result.hi), hi) >= 0)
     }
 
-    /** Independent perfect-square decision by bracket bisection, not evaluator Newton. */
-    fun perfectSquare(n: BigInteger): Boolean {
-        claim(n.signum() >= 0)
-        if (n.signum() == 0) return true
-        var low = BigInteger.ZERO
-        var high = ints.shiftLeft(BigInteger.ONE, (n.bitLength() + 1) / 2)
-        while (true) {
-            ledger.iterate(NumericLane.VERIFIER)
-            val distance = ints.subtract(high, low)
-            if (ints.compare(distance, BigInteger.ONE) <= 0)
-                return ints.compare(ints.multiply(low, low), n) == 0
-            val middle = ints.shiftRight(ints.add(low, high), 1)
-            val relation = ints.compare(ints.multiply(middle, middle), n)
-            if (relation == 0) return true
-            if (relation < 0) low = middle else high = middle
-        }
+    /**
+     * A reduced rational is a square iff both integer components are squares.
+     * Prove a nonsquare component by a strict adjacent-square bracket; never
+     * trust the evaluator's root routine or recompute its iteration.
+     */
+    fun provesNonsquare(n: BigInteger, floor: BigInteger) {
+        claim(floor.javaClass == BigInteger::class.java)
+        claim(n.signum() >= 0 && floor.signum() >= 0)
+        claim(floor.bitLength() <= (n.bitLength() + 1) / 2)
+        claim(ints.compare(ints.multiply(floor, floor), n) < 0)
+        val successor = ints.add(floor, BigInteger.ONE)
+        claim(ints.compare(n, ints.multiply(successor, successor)) < 0)
     }
 
     fun integerExponent(value: Ratio): Int {

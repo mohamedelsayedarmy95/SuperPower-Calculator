@@ -6,6 +6,7 @@ import com.superpowercalculator.math.contracts.Rational
 import org.junit.Assert.*
 import org.junit.Test
 import java.math.BigDecimal
+import java.math.BigInteger
 
 class IndependentCertificateTest {
     private val clock = MonotonicClock { 0L }
@@ -65,9 +66,9 @@ class IndependentCertificateTest {
         rule: NumericRule = r.rule, span: ScientificSpan = r.span,
         token: ScientificSpan = r.tokenSpan, left: Int = r.left, right: Int = r.right,
         index: Int = r.nodeIndex, promotion: ScientificIntervals.Interval? = r.leftPromotion,
-        power: EnclosedPowerEvidence? = r.power): NodeEvidence =
+        power: EnclosedPowerEvidence? = r.power, nonsquare: NonsquareWitness? = r.nonsquare): NodeEvidence =
         NodeEvidence(index, r.kind, span, token, left, right, rule, result,
-            promotion, r.rightPromotion, power)
+            promotion, r.rightPromotion, power, nonsquare)
 
     private fun replace(c: ScientificPassCandidate, index: Int, node: NodeEvidence): ScientificPassCandidate {
         val records = c.evidence.toMutableList()
@@ -155,9 +156,14 @@ class IndependentCertificateTest {
     }
 
     @Test fun perfectSquareCannotBeDowngradedToIrrationalRoot() = run("sqrt(4)") { req, c, m, ledger ->
-        val bad = replace(c, c.evidence.lastIndex, altered(c.evidence.last(),
-            rule = NumericRule.IRRATIONAL_ROOT, result = NumericCandidate.Enclosed(interval(m, "2", "2"))))
-        expect<ScientificVerificationMismatch> { check(req, bad, round(req, bad, m), ledger) }
+        for ((component, floor) in listOf(RootComponent.NUMERATOR to 1L, RootComponent.NUMERATOR to 2L,
+            RootComponent.DENOMINATOR to 0L, RootComponent.DENOMINATOR to 1L)) {
+            val witness = NonsquareWitness(component, BigInteger.valueOf(floor))
+            val bad = replace(c, c.evidence.lastIndex, altered(c.evidence.last(),
+                rule = NumericRule.IRRATIONAL_ROOT, result = NumericCandidate.Enclosed(interval(m, "2", "2")),
+                nonsquare = witness))
+            expect<ScientificVerificationMismatch> { check(req, bad, round(req, bad, m), ledger) }
+        }
     }
 
     @Test fun narrowRootIsRejectedDespiteIdenticalDisplayedDigits() = run("sqrt(2)") { req, c, m, ledger ->
@@ -273,6 +279,59 @@ class IndependentCertificateTest {
             expect<CheckUnavailable> { check(req, c, null, ledger) }
             ledger.checkpoint()
         }
+
+    @Test fun largeNonsquareWitnessesAreIndependentlyVerified() {
+        for (raw in listOf("sqrt(1e999)", "sqrt(1e-999)", "sqrt(2/3)", "sqrt(4/3)", "sqrt(3/4)"))
+            good(raw)
+        val term = "sqrt(" + "1".repeat(100) + ")"
+        good(List(20) { term }.joinToString("+"))
+    }
+
+    @Test fun missingOrInvalidNonsquareWitnessIsRejected() = run("sqrt(2)") { req, c, m, ledger ->
+        val r = c.evidence.last()
+        val rounded = round(req, c, m)
+        for (witness in listOf(null, NonsquareWitness(RootComponent.NUMERATOR, BigInteger.ZERO),
+            NonsquareWitness(RootComponent.NUMERATOR, BigInteger.valueOf(2)),
+            NonsquareWitness(RootComponent.NUMERATOR, BigInteger.ONE.negate()))) {
+            val bad = replace(c, c.evidence.lastIndex, altered(r, nonsquare = witness))
+            expect<ScientificVerificationMismatch> { check(req, bad, rounded, ledger) }
+        }
+    }
+
+    @Test fun nonsquareWitnessMustIdentifyActualNonsquareComponent() = run("sqrt(4/3)") { req, c, m, ledger ->
+        val r = c.evidence.last()
+        assertEquals(RootComponent.DENOMINATOR, requireNotNull(r.nonsquare).component)
+        val bad = replace(c, c.evidence.lastIndex, altered(r,
+            nonsquare = NonsquareWitness(RootComponent.NUMERATOR, BigInteger.valueOf(2))))
+        expect<ScientificVerificationMismatch> { check(req, bad, round(req, c, m), ledger) }
+    }
+
+    @Test fun nonsquareWitnessOnNonRootNodeIsRejected() = run("1+2") { req, c, _, ledger ->
+        val bad = replace(c, c.evidence.lastIndex, altered(c.evidence.last(),
+            nonsquare = NonsquareWitness(RootComponent.NUMERATOR, BigInteger.ONE)))
+        expect<ScientificVerificationMismatch> { check(req, bad, null, ledger) }
+    }
+
+    @Test fun oversizedForgedClaimsAreMismatchBeforeVerifierAllocation() {
+        val budget = ScientificBudget(componentBits = 1000, verifierBits = 1000)
+        val ledger = NumericLedger(budget, clock = clock)
+        val arena = NumericArena(ledger, NumericLane.VERIFIER)
+        try {
+            val math = IndependentArithmetic(arena, 32)
+            for (coefficient in listOf(BigInteger.ONE.shiftLeft(40000), BigInteger.ONE.shiftLeft(40000).negate(),
+                BigInteger.ONE.shiftLeft(851).negate())) {
+                val forged = DirectedDecimals.Decimal(BigDecimal(coefficient, 0), 1L, 1, 0L)
+                expect<ScientificVerificationMismatch> { math.decimal(forged) }
+            }
+            for (value in listOf(BigInteger.ONE.shiftLeft(5000), BigInteger.ONE.shiftLeft(5000).negate(),
+                BigInteger.ONE.shiftLeft(1000).negate())) {
+                expect<ScientificVerificationMismatch> { math.exact(Rational.of(value, BigInteger.ONE)) }
+            }
+            assertEquals(0, ledger.operations(NumericLane.VERIFIER))
+        } finally {
+            arena.close()
+        }
+    }
 
     @Test fun cancellationBeforeIndependentCheckOverridesCandidate() {
         var cancelled = false

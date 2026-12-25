@@ -1,6 +1,7 @@
 package com.superpowercalculator.math.numeric
 
 import com.superpowercalculator.math.contracts.Rational
+import java.math.BigInteger
 
 /**
  * Evaluator candidates are not admitted scientific results. These records are
@@ -36,6 +37,11 @@ internal class PowerStep(
 
 internal class EnclosedPowerEvidence(val exponent: Int, val steps: List<PowerStep>)
 
+/** A nonsquare reduced component proves the rational root cannot be rational. */
+internal enum class RootComponent { NUMERATOR, DENOMINATOR }
+
+internal class NonsquareWitness(val component: RootComponent, val floor: BigInteger)
+
 /** Exactly one record for each independently reconstructable postorder node. */
 internal class NodeEvidence(
     val nodeIndex: Int,
@@ -49,6 +55,7 @@ internal class NodeEvidence(
     val leftPromotion: ScientificIntervals.Interval?,
     val rightPromotion: ScientificIntervals.Interval?,
     val power: EnclosedPowerEvidence?,
+    val nonsquare: NonsquareWitness? = null,
 )
 
 /** A complete pass, never exposed as a public success or a verified value. */

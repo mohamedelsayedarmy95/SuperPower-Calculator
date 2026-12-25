@@ -46,6 +46,7 @@ internal class IndependentCertificateChecker(
         if (expected != NumericRule.ENCLOSED_BINARY)
             verifyClaim(record.leftPromotion == null && record.rightPromotion == null)
         if (expected != NumericRule.ENCLOSED_POWER) verifyClaim(record.power == null)
+        if (expected != NumericRule.IRRATIONAL_ROOT) verifyClaim(record.nonsquare == null)
     }
 
     private fun promote(math: IndependentArithmetic, child: Checked,
@@ -91,7 +92,12 @@ internal class IndependentCertificateChecker(
                     }
                     is Checked.Enclosed -> {
                         rule(r, NumericRule.IRRATIONAL_ROOT)
-                        verifyClaim(!math.perfectSquare(child.value.n) || !math.perfectSquare(child.value.d))
+                        val witness = r.nonsquare ?: throw ScientificVerificationMismatch()
+                        val component = when (witness.component) {
+                            RootComponent.NUMERATOR -> child.value.n
+                            RootComponent.DENOMINATOR -> child.value.d
+                        }
+                        math.provesNonsquare(component, witness.floor)
                         math.encloseRoot(child.value, child.value, out.value)
                     }
                 }

@@ -18,11 +18,13 @@
     "IndependentArithmetic": [
       "Object.getClass; BigInteger/BigDecimal class literals",
       "BigInteger signum/bitLength/intValue (<=10 bits); ZERO/ONE",
-      "BigDecimal scale/unscaledValue/precision"
+      "BigDecimal scale/unscaledValue/precision",
+      "Strict nonsquare bracket replaces verifier bisection; getLowestSetBit supports preflight exact magnitude."
     ],
     "IndependentCertificateChecker": [
       "BigInteger signum",
-      "ArrayList(int)/add/get; List size/get; last lowered through Kotlin"
+      "ArrayList(int)/add/get; List size/get; last lowered through Kotlin",
+      "Select independently checked reduced component and verify strict adjacent-square bracket; no direct platform additions."
     ],
     "IndependentRounding": [
       "BigInteger signum/testBit(int); ONE",
@@ -49,13 +51,16 @@
     "ScientificEvaluator": [
       "BigInteger signum/bitLength/intValue (<=10 bits)/longValue (<=63 bits); ZERO/ONE",
       "ArrayList(int)/add/get; List size/get",
-      "Collection.isEmpty()Z through Kotlin isNotEmpty lowering; predicted compiled reference."
+      "Collection.isEmpty()Z through Kotlin isNotEmpty lowering; predicted compiled reference.",
+      "Nonsquare witness retained only on IRRATIONAL_ROOT."
     ],
     "ScientificEvidence": [
-      "List last via Kotlin"
+      "List last via Kotlin",
+      "NonsquareWitness holds a BigInteger already owned by evaluator; enum generated refs pending."
     ],
     "ScientificExact": [
-      "BigInteger signum; ONE"
+      "BigInteger signum; ONE",
+      "ExactRoot closed square/nonsquare result; precharged witness construction; no new direct platform calls."
     ],
     "ScientificIntervals": [
       "RoundingMode FLOOR/CEILING/HALF_EVEN; no direct java.math arithmetic beyond wrapped helper"
@@ -321,6 +326,11 @@
         "java/lang/Object",
         "getClass",
         "()Ljava/lang/Class;"
+      ],
+      [
+        "java/math/BigInteger",
+        "getLowestSetBit",
+        "()I"
       ]
     ],
     "IndependentCertificateChecker": [
@@ -1174,6 +1184,17 @@
             "java/math/BigDecimal",
             "unscaledValue",
             "()Ljava/math/BigInteger;"
+          ]
+        ]
+      },
+      "getLowestSetBit": {
+        "basis": "PLATFORM",
+        "note": "Allocation-free exact magnitude for negative powers of two before verifier arithmetic",
+        "descriptors": [
+          [
+            "java/math/BigInteger",
+            "getLowestSetBit",
+            "()I"
           ]
         ]
       }
@@ -2342,16 +2363,6 @@
             "()I"
           ]
         ]
-      },
-      "shiftLeft": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "shiftRight": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
       },
       "subtract": {
         "basis": "MODULE_OR_PLATFORM",

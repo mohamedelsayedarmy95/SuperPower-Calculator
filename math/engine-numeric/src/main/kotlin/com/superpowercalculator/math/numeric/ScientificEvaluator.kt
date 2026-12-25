@@ -64,6 +64,7 @@ internal class ScientificEvaluator(
         val leftPromotion: ScientificIntervals.Interval? = null,
         val rightPromotion: ScientificIntervals.Interval? = null,
         val power: EnclosedPowerEvidence? = null,
+        val nonsquare: NonsquareWitness? = null,
     )
 
     private fun computed(
@@ -71,9 +72,10 @@ internal class ScientificEvaluator(
         leftPromotion: ScientificIntervals.Interval? = null,
         rightPromotion: ScientificIntervals.Interval? = null,
         power: EnclosedPowerEvidence? = null,
+        nonsquare: NonsquareWitness? = null,
     ): Computed {
-        arena.retain(NumericUnits.RECORD + 5L * NumericUnits.REFERENCE)
-        return Computed(result, rule, leftPromotion, rightPromotion, power)
+        arena.retain(NumericUnits.RECORD + 6L * NumericUnits.REFERENCE)
+        return Computed(result, rule, leftPromotion, rightPromotion, power, nonsquare)
     }
 
     private fun isExactZero(value: NumericCandidate): Boolean =
@@ -130,12 +132,14 @@ internal class ScientificEvaluator(
     private fun root(node: ScientificNode, child: NumericCandidate): Computed = when (child) {
         is NumericCandidate.Exact -> {
             // exactRoot tests the negative domain before exactness-mode handling (R-03).
-            val rational = exact.exactRoot(child.value)
-            if (rational != null) computed(exactValue(rational), NumericRule.EXACT_ROOT)
-            else {
-                if (request.exactness == ScientificExactness.EXACT_ONLY)
-                    failure(EvaluationIssue.UNSUPPORTED_OPERATION, node.token.span)
-                computed(enclosure(intervals().rootOfExact(child.value)), NumericRule.IRRATIONAL_ROOT)
+            when (val root = exact.exactRoot(child.value)) {
+                is ExactRoot.Square -> computed(exactValue(root.value), NumericRule.EXACT_ROOT)
+                is ExactRoot.Nonsquare -> {
+                    if (request.exactness == ScientificExactness.EXACT_ONLY)
+                        failure(EvaluationIssue.UNSUPPORTED_OPERATION, node.token.span)
+                    computed(enclosure(intervals().rootOfExact(child.value)), NumericRule.IRRATIONAL_ROOT,
+                        nonsquare = root.witness)
+                }
             }
         }
         is NumericCandidate.Enclosed ->
@@ -258,9 +262,9 @@ internal class ScientificEvaluator(
             } catch (_: ScientificIntervals.Unresolved) {
                 failure(EvaluationIssue.UNRESOLVED_DOMAIN, node.token.span)
             }
-            arena.retain(NumericUnits.RECORD + 8L * NumericUnits.REFERENCE)
+            arena.retain(NumericUnits.RECORD + 9L * NumericUnits.REFERENCE)
             records.add(NodeEvidence(index, node.kind, node.span, node.token.span, node.left, node.right,
-                value.rule, value.result, value.leftPromotion, value.rightPromotion, value.power))
+                value.rule, value.result, value.leftPromotion, value.rightPromotion, value.power, value.nonsquare))
         }
         ledger.checkpoint()
         arena.retain(NumericUnits.RECORD + NumericUnits.REFERENCE)

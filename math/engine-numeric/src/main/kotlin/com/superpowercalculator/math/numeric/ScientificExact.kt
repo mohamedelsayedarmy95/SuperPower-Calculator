@@ -3,6 +3,11 @@ package com.superpowercalculator.math.numeric
 import com.superpowercalculator.math.contracts.Rational
 import java.math.BigInteger
 
+internal sealed class ExactRoot {
+    class Square(val value: Rational) : ExactRoot()
+    class Nonsquare(val witness: NonsquareWitness) : ExactRoot()
+}
+
 /**
  * Exact operations owned by the scientific kernel, not adapters to the old text engine.
  * Reduce before applying the component cap; the wider temporary cap is applied before
@@ -78,14 +83,23 @@ internal class ScientificExact(private val arena: NumericArena) {
         return result
     }
 
-    /** Null means a defined but non-rational root, never a fabricated exact approximation. */
-    fun exactRoot(a: Rational): Rational? {
+    private fun nonsquare(component: RootComponent, floor: BigInteger): ExactRoot.Nonsquare {
+        arena.retain(2L * NumericUnits.RECORD + 3L * NumericUnits.REFERENCE)
+        return ExactRoot.Nonsquare(NonsquareWitness(component, floor))
+    }
+
+    /** Distinguish a rational root from a defined irrational root with a checked witness. */
+    fun exactRoot(a: Rational): ExactRoot {
         ledger.checkpoint()
         if (a.numerator.signum() < 0) throw UndefinedArithmetic()
         val n = ints.floorRoot(a.numerator)
+        if (ints.compare(ints.multiply(n, n), a.numerator) != 0)
+            return nonsquare(RootComponent.NUMERATOR, n)
         val d = ints.floorRoot(a.denominator)
-        if (ints.compare(ints.multiply(n, n), a.numerator) != 0 ||
-            ints.compare(ints.multiply(d, d), a.denominator) != 0) return null
-        return canonical(n, d)
+        if (ints.compare(ints.multiply(d, d), a.denominator) != 0)
+            return nonsquare(RootComponent.DENOMINATOR, d)
+        val value = canonical(n, d)
+        arena.retain(NumericUnits.RECORD + NumericUnits.REFERENCE)
+        return ExactRoot.Square(value)
     }
 }

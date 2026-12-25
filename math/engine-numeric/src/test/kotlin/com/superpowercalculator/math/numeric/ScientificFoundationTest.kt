@@ -108,9 +108,11 @@ class ScientificFoundationTest {
 
     @Test fun rootExactnessAndNegativeDomain() = run { arena ->
         val exact = ScientificExact(arena)
-        assertEquals(Rational.of(9, 4), exact.exactRoot(Rational.of(81, 16)))
-        assertEquals(Rational.ZERO, exact.exactRoot(Rational.ZERO))
-        assertNull(exact.exactRoot(Rational.of(2)))
+        assertEquals(Rational.of(9, 4), (exact.exactRoot(Rational.of(81, 16)) as ExactRoot.Square).value)
+        assertEquals(Rational.ZERO, (exact.exactRoot(Rational.ZERO) as ExactRoot.Square).value)
+        val witness = (exact.exactRoot(Rational.of(2)) as ExactRoot.Nonsquare).witness
+        assertEquals(RootComponent.NUMERATOR, witness.component)
+        assertEquals(BigInteger.ONE, witness.floor)
         expect<UndefinedArithmetic> { exact.exactRoot(Rational.of(-2)) }
     }
 
