@@ -82,7 +82,7 @@ Corrected frozen source candidate `122584eab1b4f9aac56a364845227947ce2ccdb4` / `
 
 ### 2.6 P05 B1 Numeric Kernel (source candidate, 2026-12-25)
 
-Module `:math:engine-numeric`, source candidate `2101b7cb2705e12bb7654438fb74c4cd0cc21244` / `8e2be5f27ee08ba300dd731923ed673f9178e26c`. Nothing has been compiled or run: 223 JUnit methods and 33 host tests of the audit gate are `NOT RUN`. The app does not use the module. [Closure report](../reports/CAL-P05-B1-SOVEREIGN-AUTONOMOUS-CLOSURE-02.md), [qualification protocol](../quality/P05-B1-LOCAL-QUALIFICATION-PROTOCOL.md).
+Module `:math:engine-numeric`, source correction candidate `b27c377952d932d8c6c0920e4b27804f2710a046` / `fdb27f367ee0051ffd1cf0e8b2b2dc760bee01c3`. Sol IR03 partial acceptance, focused non-author review and local guard integration pending. Nothing has been compiled or run: 225 JUnit methods and 49 host audit/plan tests are `NOT RUN`. The app does not use the module. [RC-01–04 correction report](../reports/CAL-P05-B1-SOVEREIGN-BLOCKER-CLOSURE-04.md), [qualification protocol](../quality/P05-B1-LOCAL-QUALIFICATION-PROTOCOL.md).
 
 | ID | Capability | Status | Primary evidence & explicit limitations |
 |---|---|---|---|

@@ -2,9 +2,9 @@
 
 **Document ID:** QUAL-P05-B1-001
 
-**Mission of origin:** CAL-P05-B1-SOVEREIGN-AUTONOMOUS-CLOSURE-02
+**Mission of origin:** CAL-P05-B1-SOVEREIGN-AUTONOMOUS-CLOSURE-02; revised by CAL-P05-B1-SOVEREIGN-BLOCKER-CLOSURE-04
 
-**Status:** BLOCKED FOR LAUNCH — IR03-01–03 remain open; RC-04 protocol correction prepared, guard integration NOT VERIFIED. NOT EXECUTED. The earlier source candidate and all numeric inventory values below are historical predictions until a final corrected source identity and new counts are independently accepted and bound to this protocol. This document authorizes nothing.
+**Status:** BLOCKED FOR LAUNCH — RC-01/02/03/04 correction candidate is published, non-author review pending; actual local guard/observer integration and KGP disposition not accepted. NOT EXECUTED. Bound to the corrected source candidate below; all expected numeric execution counts are predictions. This document authorizes nothing.
 
 ---
 
@@ -25,19 +25,19 @@ It cannot answer how the kernel behaves on a device, how fast it is or how much 
 | Workspace | `D:\Job\calculator`, the only workspace |
 | Remote | `origin`, private repository `mohamedelsayedarmy95/SuperPower-Calculator` |
 | Branch | `engineering/p04-direct-batch-01` |
-| Source candidate | commit `2101b7cb2705e12bb7654438fb74c4cd0cc21244`, tree `8e2be5f27ee08ba300dd731923ed673f9178e26c` |
-| `math/engine-numeric/src` | tree `273b0095b6abe2b01d79236e3e9e6599c5e47d9b` |
-| `math/engine-numeric/audit` | tree `406efde432fa90dc4611087be1732523d51366bb` |
+| Source candidate | commit `b27c377952d932d8c6c0920e4b27804f2710a046`, tree `fdb27f367ee0051ffd1cf0e8b2b2dc760bee01c3` |
+| `math/engine-numeric/src` | tree `5fe82cb34e9dc41bee1e4c8e8f57638944e1d960` |
+| `math/engine-numeric/audit` | tree `5c747824892e783590fdb4eb8f8e53705c90cef1` |
 | `math/engine-numeric/build.gradle.kts` | blob `dea9c5d007dd40348c91ccab234f9e51114eb875` |
 | Last qualified baseline | Batch 10, launch `42000402e0b4109bf2c0f151a94e1407731deeb3`, tree `b0710f16b080aff9898d60faaefa3271677a02d8` |
 | Protected `main` | `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0`, tree `9732cad41ebc09024fc87b28b205dd4346c8e7fe` |
-| Local checkout on 2026-12-25 | `7f991f7331e00ba6c7cfbfb7e9eb45a3aca4be12`, clean, 25 commits behind the source candidate |
+| Local checkout on 2026-12-25 | `7f991f7331e00ba6c7cfbfb7e9eb45a3aca4be12`, clean at Sol's inspection; current local status/ancestry must be rechecked |
 
-The identities in this table describe the earlier Opus source candidate only, which Sol rejected for qualification. Before any launch, replace the binding table and derived counts with the accepted corrected candidate in a reviewed documentation-only commit. The **launch commit** is the exact commit that the Director's order names. Compared with the source candidate it may change only files under `docs/` and, from stage 4 on, add `math/engine-numeric/gradle.lockfile`. Any other difference is a different candidate, and this protocol must be bound to it again before use.
+The identities in this table bind the corrected source candidate, which is not yet accepted by a non-author. A change outside documentation or the separately authorized seventh lockfile requires a new binding and review. The **launch commit** is the exact commit that the Director's order names. Compared with the source candidate it may change only files under `docs/` and, from stage 4 on, add `math/engine-numeric/gradle.lockfile`. Any other difference is a different candidate, and this protocol must be bound to it again before use.
 
 ## 3. Conditions before stage 1
 
-1. A reviewer who did not write packages 1 to 5 has accepted the source candidate.
+1. A reviewer who did not write RC-01–RC-04 has accepted the corrected source delta; a non-author has reviewed the actual corrected local guard/observer and their stage-vector, task-graph and one-use receipt enforcement.
 2. A Director's order names the stages, the executor and the launch commit. One order may cover several stages, and each stage can be used once. `D-45/B10` is consumed and covers nothing here.
 3. The Director has renewed the disposition of the build-tool advisories, `CVE-2026-53914` first, for exactly these Gradle runs. The dependency register requires this before any mission starts Gradle.
 4. The work costs nothing. It uses installed tools only: no download, no paid service, no GitHub Actions, no emulator, and no device before stage 6.
@@ -68,7 +68,7 @@ Nobody types it by hand. The historical Batch 10 guard is not by itself sufficie
 |---|---|
 | `tmp/p04-direct-batch-10-qualification/guard.ps1` | `85142774328dbd744ee566b92fbb4e6c2e4240dbfc029a236a366497842e9958` |
 | `gradle/no-cache-cleanup.init.gradle.kts` | `fc99acf4d8dd245c225671c8ee947ec6f67a9c0d1fa785606048c5fd96c39fa5` |
-| `tmp/mission06-observe.init.gradle` | `6a0886f8f83d6223ed3e90920bbc9a1b0140ec1012e5d37b0a0428120d43b545` |
+| `tmp/mission06-observe.init.gradle` | `6a0886f8f83d6225ed3e90920bbc9a1b0140ec1012e5d37b0a0428120d43b545` |
 
 Every log must contain these three lines:
 
@@ -125,22 +125,22 @@ New-Item -ItemType Directory tmp\p05-b1-qualification\stage-2
 ```
 
 ```powershell
-cmd.exe /d /c "python -B -m unittest discover -s math/engine-numeric/audit -p test_api24_gate.py > tmp\p05-b1-qualification\stage-2\host-tests.log 2>&1"
+cmd.exe /d /c "python -B -m unittest discover -s math/engine-numeric/audit -p test_*.py > tmp\p05-b1-qualification\stage-2\host-tests.log 2>&1"
 ```
 
 ```powershell
-cmd.exe /d /c "python -B math/engine-numeric/audit/api24_gate.py --api-versions D:\Development\Android\Sdk\platforms\android-36\data\api-versions.xml > tmp\p05-b1-qualification\stage-2\source-scan.log 2>&1"
+cmd.exe /d /c "python -B math/engine-numeric/audit/api24_gate.py --api-versions D:\Development\Android\Sdk\platforms\android-36\data\api-versions.xml --api-sha256 923f7e6367759e127679b6b5a4156ee801100e3cc07dc1d99cb811e791e45435 > tmp\p05-b1-qualification\stage-2\source-scan.log 2>&1"
 ```
 
-**Pass:** both commands exit with 0. The first log reports `Ran 33 tests` and `OK`, with nothing skipped. The second log is exactly:
+**Pass:** both commands exit with 0. The first log reports `Ran 49 tests` and `OK`, with nothing skipped. The second log is exactly:
 
 ```text
-SOURCE_GATE_PASS: 19 files; 160 rows; 82 platform members
+SOURCE_GATE_PASS: 19 files; 161 rows; 1695 reviewed uses; 82 platform members
 API_LEVELS_PASS: 923f7e6367759e127679b6b5a4156ee801100e3cc07dc1d99cb811e791e45435
 COMPILED_GATE_NOT_RUN; source names alone do not establish API 24 compatibility
 ```
 
-This stage proves that the gate works as written and that the reviewed lists match the source. It does not prove API 24 compatibility.
+This stage, only after actual successful execution and independent reconciliation, proves the gate's host fixtures and contextual inventory match the reviewed source. Manual exact per-use classification still requires non-author review; this does not prove generated references or Android compatibility. The recorded SDK XML digest must be rechecked against the approved local input.
 
 ### Stage 3: seventh lockfile
 
@@ -175,19 +175,25 @@ One Gradle run with these arguments:
 
 **Pass for the compilation:** exit code 0, the three log lines, five Kotlin compilations (main code of the four math modules, test code of this one), and no compiler warning or error in main or test code. One warning fails the stage, as it did in Batch 09.
 
-Then scan the classes that this run produced:
+Then scan the classes that this run produced. Before any other process can alter them, the reviewed guard must record the complete output inventory and provenance from the fresh compilation. All paths and hashes below come from reviewed installed inputs, never a download or an inferred hash:
 
 ```powershell
 $runtime = 'D:\Development\Caches\Gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-stdlib\2.1.0\85f8b81009cda5890e54ba67d64b5e599c645020\kotlin-stdlib-2.1.0.jar'
 ```
 
 ```powershell
-cmd.exe /d /c "python -B math/engine-numeric/audit/api24_gate.py --classes math/engine-numeric/build/classes/kotlin/main --runtime $runtime --api-versions D:\Development\Android\Sdk\platforms\android-36\data\api-versions.xml > tmp\p05-b1-qualification\stage-4\compiled-scan.log 2>&1"
+$apiVersions = 'D:\Development\Android\Sdk\platforms\android-36\data\api-versions.xml'
+$apiSha256 = '923f7e6367759e127679b6b5a4156ee801100e3cc07dc1d99cb811e791e45435'
+$sdkJar = 'D:\Development\Android\Sdk\platforms\android-36\android.jar'
+# $sdkSha256: actual approved installed SDK jar hash, never a guessed value.
+# $annotations: actual pinned annotations-13.0.jar path, verified before launch.
+# $capture and $captureSha256: trusted stage-4 output capture and its actual digest.
+cmd.exe /d /c "python -B math/engine-numeric/audit/api24_gate.py --classes math/engine-numeric/build/classes/kotlin/main --runtime $runtime --annotations $annotations --api-versions $apiVersions --api-sha256 $apiSha256 --sdk-jar $sdkJar --sdk-sha256 $sdkSha256 --output-manifest $capture --output-manifest-sha256 $captureSha256 > tmp\p05-b1-qualification\stage-4\compiled-scan.log 2>&1"
 ```
 
 **Pass for the scan:** exit code 0 and a last line that starts with `COMPILED_REFERENCE_PASS`. A reviewer explains every `NOT_USED` line or has the entry removed in a new candidate. The number of classes is not predicted.
 
-Keep a provenance record: launch commit and tree, start time of the run, compile log, the list of class files with size, time and SHA-256, the SHA-256 of `api-versions.xml` and of the library jar, and the printed `SOURCE_CLASS_SEAL_SHA256`. Every class file must be younger than the start of the run.
+Keep the actual launch commit/tree, start time, compile log and exclusive receipt, every production output file's relative path/size/time/SHA-256, SDK XML and jar hashes, pinned runtime and annotations hashes, and the printed SOURCE_CLASS_SEAL_SHA256. Require empty output before the run and fresh outputs afterwards. The trusted capture JSON schema 1 has exactly: schema, sourceIdentities (the reviewed manifest files map), buildFile (reviewed blob), apiSha256, sdkSha256, runtimeSha256, annotationsSha256, launchCommit, launchTree, compileLogSha256, compileReceiptSha256, outputs (relative path -> SHA-256, including every .class and the nonempty META-INF/*.kotlin_module file). Preserve the raw capture and bind its SHA-256 into the scan. The pinned annotations-13.0.jar SHA-256 is ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478 (existing pin). Do not synthesize SDK or capture hashes. The capture's freshness and completeness depend on the independently reviewed actual guard and evidence, not the digest alone. The scanner checks structural classfile attributes and exact reference resolution, not general JVM bytecode verification or Kotlin metadata decoding.
 
 Read two more things in the compiled output with the installed `javap`:
 
@@ -206,9 +212,9 @@ The preflight and reconciliation scripts of Batch 10 are copied to the new folde
 
 | Value | Batch 10 | This run |
 |---|---|---|
-| Launch commit and frozen source | Batch 10 identities | launch commit of this stage and source candidate `2101b7cb…` |
+| Launch commit and frozen source | Batch 10 identities | launch commit of this stage and source candidate `b27c3779…` |
 | Entry tasks | 9 | 10 |
-| Test cases and XML files | 1,484 in 89 | 1,707 in 95 |
+| Test cases and XML files | 1,484 in 89 | 1,709 in 95 |
 | Kotlin compilations | 14 | 16 |
 | Lockfiles | 6 | 7 |
 | Pins and components | 598 and 354 | unchanged |
@@ -226,22 +232,22 @@ Expected result by suite:
 | `:math:contracts:test` | 89 | 89 | 6 |
 | `:math:parser:test` | 128 | 128 | 10 |
 | `:math:engine-exact:test` | 611 | 611 | 27 |
-| `:math:engine-numeric:test` | none | 223 | 6 |
+| `:math:engine-numeric:test` | none | 225 | 6 |
 | `:core:designsystem`, debug and release | 4 + 4 | 4 + 4 | 1 + 1 |
 | `:app:testDebugUnitTest` | 324 | 324 | 22 |
 | `:app:testReleaseUnitTest` | 324 | 324 | 22 |
-| **Total** | **1,484** | **1,707** | **95** |
+| **Total** | **1,484** | **1,709** | **95** |
 
-The 223 numeric cases are plain `@Test` methods, none parameterized: `IndependentCertificateTest` 53, `ScientificEngineTest` 51, `ScientificSourceTest` 37, `ScientificEvaluatorTest` 31, `ScientificIntervalsTest` 26, `ScientificFoundationTest` 25.
+The 225 numeric cases are plain `@Test` methods, none parameterized: `IndependentCertificateTest` 53, `ScientificEngineTest` 53, `ScientificSourceTest` 37, `ScientificEvaluatorTest` 31, `ScientificIntervalsTest` 26, `ScientificFoundationTest` 25.
 
 **Pass:** all of the following hold.
 
 - Exit code 0, the three log lines, no download, no compiler warning or error in 16 compilations.
-- 1,707 cases pass, with no failure, error or skip. Every XML file is younger than the start of the run.
+- 1,709 cases pass, with no failure, error or skip. Every XML file is younger than the start of the run.
 - The Batch 10 cases are all there, with the same names and the same number of occurrences.
 - Both lint variants are fresh, with no error and no fatal finding. The only finding is the historical `OldTargetApi`, once per variant.
 - Every test named in section 8 is found in the XML and passed.
-- The compiled scan, run again on the new classes, passes. Its seal equals the seal of stage 4. If it does not, the two class lists are compared and the difference explained before anyone accepts the run.
+- The compiled scan, run again on the new classes with its own trusted fresh output capture and receipt/log hashes, passes. Full seals intentionally differ when their provenance differs. Compare the complete per-output SHA-256 map and stable reviewed source/SDK/runtime identities against stage 4; investigate any byte difference before acceptance. Never reuse stage-4 capture as stage-5 evidence.
 - Lockfiles, pins, protected paths, earlier manifests and the historical APK are unchanged.
 
 ### Stage 6: physical device
@@ -250,7 +256,7 @@ This stage follows `QUAL-DEV-001` and needs a separate order after stages 1 to 5
 
 - **Minimum version.** Only a device with API 24 can confirm the minimum version, because old Android versions have their own `java.math` implementation. The only device with recorded evidence so far is a HONOR JSN-L22 with API 29. Without an API 24 device this item stays `BLOCKED`.
 - **Test vehicle.** The kernel is not connected to the app, so there is nothing to install yet. Either block B4 brings an instrumented test, or a reviewed script turns the test classes into a dex file with the installed `d8` and runs them with `app_process`. The second way has not been tried.
-- **To record.** Everything `QUAL-DEV-001` section 3 asks for, plus the results of the 223 numeric tests, time and peak heap of the largest accepted expressions, the time from a cancellation to the end of the calculation, and one run with Arabic as the device language.
+- **To record.** Everything `QUAL-DEV-001` section 3 asks for, plus the results of the 225 numeric tests, time and peak heap of the largest accepted expressions, the time from a cancellation to the end of the calculation, and one run with Arabic as the device language.
 - One device does not prove the others.
 
 ## 7. Protected identities
@@ -292,7 +298,7 @@ A total can hide a missing test. The report of stage 5 lists the result of each 
 | Ratified ceilings hold at the boundary | `budgetRejectsRaisedCaps`, `ledgerQuotasAdmitTheirCeilingAndRejectOneMore`, `eachEvaluatorQuotaIsReportedByItsOwnName`, `exactReducedComponentLimitBoundaryVectors`, `exponentAndComponentBoundariesHoldForBothSigns`, `decimalLimitsHoldAtTheirBoundaries`, `workspaceUnitsFollowTheRatifiedModel`, `zeroWorkspaceAndOutputHaveBoundedValueFreeFailure` |
 | Size is predicted before allocation | `predictedTemporaryLimitPrecedesAllocation`, `integerPredictionsFollowTheRatifiedBounds`, `predictionsCoverTheAlignedOperands` |
 | The checker's own limits never look like a mismatch | `eachCheckerQuotaOnlyMakesTheCheckUnavailable`, `verifierQuotaIsUnavailableNotMismatchOrSharedFailure`, `verifierIterationQuotaIsUnavailableAndPreservesSharedLedger`, `verifierBitQuotaIsUnavailableNotMismatch`, `partialVerifierQuotasDoNotMasqueradeAsMismatch`, `sharedWorkspaceFailureIsTerminalForVerifier`, `requestLimitsBindTheCheckerToo` |
-| A false claim is never published or called unavailable | `forgedEvidenceIsAMismatchUnderBothPolicies`, `forgedIntervalsAreMismatchesUnderBothPolicies`, `forgedRoundingClaimsAreMismatchesUnderBothPolicies`, `claimForAnotherScheduledPrecisionIsAMismatch`, `eachPresetAcceptsOnlyItsOwnSchedule`, `unexpectedInternalExceptionIsNeverCheckUnavailable`, `verifierUnavailableRequiredCannotIssueValue`, `verifierUnavailableOptionalIssuesExplicitlyUncheckedValueWithoutRetry` |
+| A false claim is never published or called unavailable | `forgedEvidenceIsAMismatchUnderBothPolicies`, `forgedIntervalsAreMismatchesUnderBothPolicies`, `forgedRoundingClaimsAreMismatchesUnderBothPolicies`, `claimForAnotherScheduledPrecisionIsAMismatch`, `verifiedPublicationUsesOwnedEvidenceNotCallerList`, `verifiedPowerStepsAreCopiedExactlyOnce`, `disprovedLiteralClaimIsNotReportedAsUnchecked`, `eachPresetAcceptsOnlyItsOwnSchedule`, `unexpectedInternalExceptionIsNeverCheckUnavailable`, `verifierUnavailableRequiredCannotIssueValue`, `verifierUnavailableOptionalIssuesExplicitlyUncheckedValueWithoutRetry` |
 
 These tests use a controlled clock and a scripted cancellation signal, except the one for the system clock. They show the order of outcomes. They do not measure how long a real cancellation takes.
 
@@ -306,7 +312,7 @@ Use the statuses of `VERIFICATION_STANDARD.md`. A failed stage is `FAIL`, and it
 | Environment | Gradle cannot start, an artifact is missing offline | yes | report the exact cause, download nothing |
 | Compile error or warning | any `e:` or `w:` line | yes | back to the author, new candidate |
 | Audit gate | `GATE_FAIL`, or a `NOT_USED` line nobody can explain | yes | back to the author. Never add an entry only to pass |
-| Numeric tests | one of the 223 cases fails, errors, is skipped or is missing | yes | find the root cause first. An expected value changes only with independent proof |
+| Numeric tests | one of the 225 cases fails, errors, is skipped or is missing | yes | find the root cause first. An expected value changes only with independent proof |
 | Regression | a Batch 10 case is missing or does not pass | yes | stop work on P05 until it is explained |
 | Accounting | everything passes, but the counts differ from section 6 | yes | explain each difference. Correct a wrong prediction here, never in the evidence |
 | Evidence | missing log, overwritten file, changed earlier manifest | yes | the run cannot be accepted |
@@ -330,7 +336,7 @@ A Gradle stage is used up at exclusive receipt creation immediately before attem
 | Stage 2 | the reviewed lists match the source, and the gate passes its own tests | R-06 |
 | Stage 3 | the module's dependencies are locked without a new pin | compilation |
 | Stage 4 | the source compiles without a warning, and its classes use only reviewed members up to API 24 | test results |
-| Stage 5 | 1,707 cases pass on the host JVM, after independent reconciliation of the evidence | device behaviour, speed, heap use, release |
+| Stage 5 | 1,709 cases pass on the host JVM, after independent reconciliation of the evidence | device behaviour, speed, heap use, release |
 | Stage 6 | the kernel works on the tested devices | every other device |
 
 No stage approves a release. Full P04 stays `PARTIAL` and production release stays `NO-GO` until their own gates close.

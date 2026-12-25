@@ -454,22 +454,22 @@ Neon independently reconciled all ER-01–12; GPT-6.2 accepts Batch 10 technical
 
 ## P05 B1 numeric kernel: source candidate — 2026-12-25 Cairo
 
-Source `2101b7cb2705e12bb7654438fb74c4cd0cc21244` / `8e2be5f27ee08ba300dd731923ed673f9178e26c`. **No Gradle task, compiler, lint, test or audit script ran for this candidate.** Batch 10 stays the last executed evidence and does not cover it. This section replaces "P05 not started" in the entries above.
+Corrected source `b27c377952d932d8c6c0920e4b27804f2710a046` / `fdb27f367ee0051ffd1cf0e8b2b2dc760bee01c3` (Sol IR03 PARTIALLY ACCEPTED; RC-01–04 author corrections, non-author review and local guard integration pending). **No Gradle task, compiler, lint, test or audit script ran for this candidate.** Batch 10 stays the last executed evidence and does not cover it. This section replaces "P05 not started" in the entries above.
 
 | Suite | Batch 10, executed | Added, `NOT RUN` | Expected next |
 |---|---:|---:|---:|
 | `math/contracts/test` | 89 | 0 | 89 |
 | `math/parser/test` | 128 | 0 | 128 |
 | `math/engine-exact/test` | 611 | 0 | 611 |
-| `math/engine-numeric/test` | none | 223 | 223 |
+| `math/engine-numeric/test` | none | 225 | 225 |
 | `core/designsystem`, debug and release | 4 + 4 | 0 | 4 + 4 |
 | `app/testDebugUnitTest` | 324 | 0 | 324 |
 | `app/testReleaseUnitTest` | 324 | 0 | 324 |
-| **Runner cases** | **1,484** | **223** | **1,707** |
+| **Runner cases** | **1,484** | **225** | **1,709** |
 | **XML reports** | **89** | **6** | **95** |
 
 The added figures count the authored `@Test` methods, none of them parameterized, and the test classes. They are a plan to compare against, not a result.
 
-Also `NOT RUN`: the 33 host tests of the API 24 audit gate, its source scan and compiled scan, the generation of the seventh lockfile, and every device check. R-06 stays open until the compiled scan passes.
+Also `NOT RUN`: the 44 API24 audit tests and five stage-plan contract tests, its source scan and compiled scan, the generation of the seventh lockfile, and every device check. R-06 stays open until the focused non-author source review and actual compiled scan pass. Local guard/observer integration and renewed KGP disposition are separate launch prerequisites.
 
-The author compared the source with a separate model kept outside the repository. That is analysis by the author, not a test run and not independent acceptance. [Qualification protocol](P05-B1-LOCAL-QUALIFICATION-PROTOCOL.md), [closure report](../reports/CAL-P05-B1-SOVEREIGN-AUTONOMOUS-CLOSURE-02.md), [independent verdict](../reports/CAL-P05-B1-SOURCE-CORRECTION-01-INDEPENDENT-REVIEW.md).
+The author compared the source with a separate model kept outside the repository. That is analysis by the author, not a test run and not independent acceptance. [Qualification protocol](P05-B1-LOCAL-QUALIFICATION-PROTOCOL.md), [correction report](../reports/CAL-P05-B1-SOVEREIGN-BLOCKER-CLOSURE-04.md), [independent verdict](../reports/CAL-P05-B1-SOURCE-CORRECTION-01-INDEPENDENT-REVIEW.md).
