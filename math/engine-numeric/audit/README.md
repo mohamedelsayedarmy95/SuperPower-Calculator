@@ -12,7 +12,12 @@
 | jvm_signatures.py | Bounded reference-bearing signature parser for the admitted JVM dialect |
 | test_api24_gate.py | 60 host methods on source policy, SDK resolution and synthetic classfiles |
 | qualification_plan.py / test_qualification_plan.py | Exact stage-vector and graph contract with five host methods |
-| qualification_guard.py / test_qualification_guard.py | Substitute-only PowerShell worker, 19 guard methods and six isolated Git cases |
+| qualification_guard.py / test_qualification_guard.py | Shared identity, canonical JSON and environment checks; substitute worker on isolated Git fixtures |
+| production_qualification.py / test_production_qualification.py | Production launcher (disabled): signed order, one measurement of host inputs, final pre-spawn recheck, one-use receipt |
+| qualification_capture.py | Fresh class-output capture for stages 4 and 5 |
+| stage_transition.py / test_stage_transition.py | Non-destructive move of stage 4 class output before stage 5 |
+| control_package.py / test_control_package.py | Unsigned plan, preflight, order and approval summary; no signing, activation or launch |
+| test_director_signing.py | Host tests of `gradle/qualification/p05-b1-director-sign.ps1` with in-memory fixture keys |
 
 ## Source-side proof
 
