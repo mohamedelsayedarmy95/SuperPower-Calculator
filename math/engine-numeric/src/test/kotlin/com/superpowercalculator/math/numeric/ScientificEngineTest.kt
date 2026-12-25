@@ -6,6 +6,9 @@ import com.superpowercalculator.math.contracts.Rational
 import org.junit.Assert.*
 import org.junit.Test
 import java.math.BigDecimal
+import java.math.BigInteger
+import java.math.MathContext
+import java.math.RoundingMode
 
 class ScientificEngineTest {
     private val clock = MonotonicClock { 0L }
@@ -233,4 +236,108 @@ class ScientificEngineTest {
         assertEquals(ScientificCheckStatus.VERIFIED, a.metadata.checkStatus)
         assertEquals(ScientificCheckStatus.NOT_CHECKED, b.metadata.checkStatus)
     }
+
+    private fun forgeExactThree(candidate: ScientificPassCandidate): ScientificPassCandidate {
+        val records = candidate.evidence.toMutableList()
+        val r = records.last()
+        records[records.lastIndex] = NodeEvidence(r.nodeIndex, r.kind, r.span, r.tokenSpan,
+            r.left, r.right, r.rule, NumericCandidate.Exact(Rational.of(3)), r.leftPromotion,
+            r.rightPromotion, r.power, r.nonsquare)
+        return ScientificPassCandidate(candidate.workingDigits, records)
+    }
+
+    @Test fun actualVerificationMismatchIsErrorUnderBothPolicies() {
+        for (policy in ScientificVerification.entries) {
+            val req = request("1+1", policy = policy)
+            failure(ScientificEngine.evaluateWithClock(req, clock, ::forgeExactThree),
+                ScientificFailureKind.ERROR, ScientificFailureReason.SCIENTIFIC_VERIFICATION_MISMATCH)
+        }
+    }
+
+    @Test fun testInjectionCannotIssueUncheckedAuthority() {
+        val req = request("1+1", policy = ScientificVerification.OPTIONAL,
+            budget = ScientificBudget(verifierOperations = 0))
+        failure(ScientificEngine.evaluateWithClock(req, clock, ::forgeExactThree),
+            ScientificFailureKind.INCONCLUSIVE, ScientificFailureReason.CHECK_UNAVAILABLE)
+    }
+
+    @Test fun unexpectedInternalExceptionIsNeverCheckUnavailable() {
+        for (policy in ScientificVerification.entries) {
+            val req = request("1+1", policy = policy)
+            failure(ScientificEngine.evaluateWithClock(req, clock) {
+                throw IllegalStateException("synthetic internal failure")
+            }, ScientificFailureKind.ERROR, ScientificFailureReason.INTERNAL_ERROR)
+        }
+    }
+
+    @Test fun roundingAmbiguityExhaustsScheduleWithoutWrongValue() {
+        for (raw in listOf("sqrt(2)*sqrt(2)-2", "sqrt(2)*sqrt(2)*0.50000000000000025",
+            "(sqrt(2)*sqrt(2)-2)+1.0000000000000005",
+            "sqrt(1.0000000000000005^2+10^-1000)")) {
+            failure(run(raw), ScientificFailureKind.INCONCLUSIVE, ScientificFailureReason.ROUNDING_UNRESOLVED)
+        }
+    }
+
+    @Test fun squareRootOfUnresolvedSignRemainsValueFree() {
+        failure(run("sqrt(sqrt(2)*sqrt(2)-2)"),
+            ScientificFailureKind.INCONCLUSIVE, ScientificFailureReason.DOMAIN_UNRESOLVED)
+    }
+
+    @Test fun extremeScaleVectorAcrossEveryPrecisionPreset() {
+        val raw = "(sqrt(2)/10^1000/10^1000)^2"
+        for (p in listOf(ScientificPrecision.P16, ScientificPrecision.P34, ScientificPrecision.P50)) {
+            val s = success(run(raw, p))
+            assertEquals(ScientificCheckStatus.VERIFIED, s.metadata.checkStatus)
+            assertEquals(0, (s.value as ScientificValue.EnclosedReal).rounded.compareTo(BigDecimal("2E-4000")))
+        }
+        val f = failure(run(raw, ScientificPrecision.P100),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals("DECIMAL_EXPONENT", f.limit?.limit)
+        assertEquals(4096L, f.limit?.ceiling)
+        // Independent reviewer predicted the actual error exponent at this vector.
+        assertEquals(4115L, f.limit?.measured)
+    }
+
+    @Test fun exactReducedComponentLimitBoundaryVectors() {
+        val s = success(run("10^1000*10^1000*10^466"))
+        assertEquals(ScientificCheckStatus.VERIFIED, s.metadata.checkStatus)
+        val value = (s.value as ScientificValue.ExactReal).rational
+        assertEquals(BigInteger.TEN.pow(2466), value.numerator)
+        assertEquals(BigInteger.ONE, value.denominator)
+        assertEquals(8192, value.numerator.bitLength())
+        val f = failure(run("10^1000*10^1000*10^467"),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals("COMPONENT_BITS", f.limit?.limit)
+        assertEquals(8192L, f.limit?.ceiling)
+        assertEquals(8196L, f.limit?.measured)
+    }
+
+    @Test fun exactPowerAndWrittenExponentRefuseWithActualMeasurements() {
+        val power = failure(run("1.0041667^360"),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals("COMPONENT_BITS", power.limit?.limit)
+        assertEquals(8192L, power.limit?.ceiling)
+        assertEquals(8374L, power.limit?.measured)
+        val literal = failure(run("1e2466"),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals("EXPONENT", literal.limit?.limit)
+        assertEquals(1000L, literal.limit?.ceiling)
+        assertEquals(2466L, literal.limit?.measured)
+    }
+
+    @Test fun p100LargePowerMatchesIndependentExactOracle() {
+        val s = success(run("sqrt(2)^1000", ScientificPrecision.P100))
+        assertEquals(ScientificCheckStatus.VERIFIED, s.metadata.checkStatus)
+        val target = BigDecimal(BigInteger.ONE.shiftLeft(500)).round(MathContext(100, RoundingMode.HALF_EVEN))
+        assertEquals(0, target.compareTo((s.value as ScientificValue.EnclosedReal).rounded))
+    }
+
+    @Test fun twentyIrrationalRootsAtP34MatchIndependentOracle() {
+        val raw = (2..24).filter { it !in listOf(4, 9, 16) }.joinToString("+") { "sqrt(" + it + ")" }
+        val s = success(run(raw, ScientificPrecision.P34))
+        assertEquals(ScientificCheckStatus.VERIFIED, s.metadata.checkStatus)
+        assertEquals(0, BigDecimal("70.63378027507814609751902924566828")
+            .compareTo((s.value as ScientificValue.EnclosedReal).rounded))
+    }
+
 }

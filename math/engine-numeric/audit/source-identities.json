@@ -13,7 +13,7 @@
     "src/main/kotlin/com/superpowercalculator/math/numeric/IndependentSourceProof.kt": "85aa8df4590a79e57560e1e4f44754804df33a3b",
     "src/main/kotlin/com/superpowercalculator/math/numeric/NumericLedger.kt": "90c98f20cdaff0e27556f6faebef2c41958d053f",
     "src/main/kotlin/com/superpowercalculator/math/numeric/ScientificBudget.kt": "c7317566643a9158cffb582ced6e9272494b718f",
-    "src/main/kotlin/com/superpowercalculator/math/numeric/ScientificEngine.kt": "e25162c667ae91d4393345aaffda70fafffd74a0",
+    "src/main/kotlin/com/superpowercalculator/math/numeric/ScientificEngine.kt": "247dd69196b7cf4b00a0358ee0c98c5936243851",
     "src/main/kotlin/com/superpowercalculator/math/numeric/ScientificEvaluator.kt": "ff15cfa6ee27e4027d0f86c9aa0b5152a1df757a",
     "src/main/kotlin/com/superpowercalculator/math/numeric/ScientificEvidence.kt": "8d96061909e2e95e9e5737f72c983af9ce6302b6",
     "src/main/kotlin/com/superpowercalculator/math/numeric/ScientificExact.kt": "9daa23f657172c81a4d1f80d63c1ada798a977a6",

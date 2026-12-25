@@ -46,7 +46,8 @@
       "Generated data-class toString uses inline StringBuilder concatenation under CP-1 option; compiled result NOT RUN."
     ],
     "ScientificEngine": [
-      "BigInteger.toString(); BigDecimal.toString(); String.length; Enum.name; Kotlin concatenation expected to lower to StringBuilder with -Xstring-concat=inline; compiled result NOT RUN; private sealed result classes"
+      "BigInteger.toString(); BigDecimal.toString(); String.length; Enum.name; Kotlin concatenation expected to lower to StringBuilder with -Xstring-concat=inline; compiled result NOT RUN; private sealed result classes",
+      "Internal JVM-synthetic test candidate injection seam; no public path, unchecked injected candidates refused; no new direct platform references. Kotlin Function1 lowering pending compiled scan."
     ],
     "ScientificEvaluator": [
       "BigInteger signum/bitLength/intValue (<=10 bits)/longValue (<=63 bits); ZERO/ONE",

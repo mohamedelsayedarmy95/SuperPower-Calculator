@@ -352,4 +352,47 @@ class IndependentCertificateTest {
         }
         assertEquals(0L, ledger.heldUnits)
     }
+
+    @Test fun widerButSoundRootCertificateCanVerify() = run("sqrt(2)") { req, candidate, m, ledger ->
+        val actual = (candidate.result as NumericCandidate.Enclosed).interval
+        val ten = BigDecimal.TEN
+        val lower = actual.lower.value.subtract(actual.lower.value.ulp().multiply(ten))
+        val upper = actual.upper.value.add(actual.upper.value.ulp().multiply(ten))
+        val widened = m.interval(m.decimals.decimal(lower.unscaledValue(), lower.scale()),
+            m.decimals.decimal(upper.unscaledValue(), upper.scale()))
+        val r = candidate.evidence.last()
+        val widenedCandidate = replace(candidate, candidate.evidence.lastIndex,
+            altered(r, result = NumericCandidate.Enclosed(widened)))
+        val originalRounded = requireNotNull(round(req, candidate, m))
+        val widerRounded = requireNotNull(round(req, widenedCandidate, m))
+        assertEquals(0, originalRounded.value.value.compareTo(widerRounded.value.value))
+        check(req, widenedCandidate, widerRounded, ledger)
+    }
+
+    @Test fun partialVerifierQuotasDoNotMasqueradeAsMismatch() =
+        run("1/3+sqrt(2)") { req, candidate, m, ledger ->
+            val rounded = requireNotNull(round(req, candidate, m))
+            check(req, candidate, rounded, ledger)
+            val n = ledger.operations(NumericLane.VERIFIER)
+            assertTrue(n > 2)
+            val expected = rounded.value.value.toString()
+            for (limit in listOf(0, 1, n/2, n-1, n)) {
+                for (policy in ScientificVerification.entries) {
+                    val fresh = ScientificRequest(req.expression, req.sourceId, req.profile,
+                        req.precision, req.exactness, policy, req.budget.copy(verifierOperations = limit))
+                    val outcome = ScientificEngine.evaluateWithClock(fresh, clock)
+                    if (limit < n && policy == ScientificVerification.REQUIRED) {
+                        val f = outcome as ScientificOutcome.Failure
+                        assertEquals(ScientificFailureKind.INCONCLUSIVE, f.kind)
+                        assertEquals(ScientificFailureReason.CHECK_UNAVAILABLE, f.reason)
+                    } else {
+                        val s = outcome as ScientificOutcome.Success
+                        assertEquals(expected, s.value.displayText)
+                        assertEquals(if (limit == n) ScientificCheckStatus.VERIFIED else ScientificCheckStatus.NOT_CHECKED,
+                            s.metadata.checkStatus)
+                    }
+                }
+            }
+        }
+
 }

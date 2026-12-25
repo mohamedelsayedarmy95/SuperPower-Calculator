@@ -91,9 +91,16 @@ object ScientificEngine {
     fun evaluate(request: ScientificRequest): ScientificOutcome =
         evaluateWithClock(request, MonotonicClock.SYSTEM)
 
+    /**
+     * Deterministic host-test seam only. Public evaluate never injects a candidate.
+     * An injected candidate must still pass the full independent checker and
+     * cannot receive unchecked authority even under OPTIONAL.
+     */
     @JvmSynthetic
-    internal fun evaluateWithClock(request: ScientificRequest, clock: MonotonicClock): ScientificOutcome =
-        Coordinator(request, clock).evaluate()
+    internal fun evaluateWithClock(
+        request: ScientificRequest, clock: MonotonicClock,
+        forge: ((ScientificPassCandidate) -> ScientificPassCandidate)? = null,
+    ): ScientificOutcome = Coordinator(request, clock, forge).evaluate()
 
     private class ExactResult(
         override val rational: Rational,
@@ -213,7 +220,10 @@ object ScientificEngine {
         }
     }
 
-    private class Coordinator(private val request: ScientificRequest, clock: MonotonicClock) {
+    private class Coordinator(
+        private val request: ScientificRequest, clock: MonotonicClock,
+        private val forge: ((ScientificPassCandidate) -> ScientificPassCandidate)?,
+    ) {
         private val ledger = NumericLedger(request.budget, request.cancellation, clock)
         private var admittedPass: NumericArena? = null
 
@@ -263,7 +273,7 @@ object ScientificEngine {
         private fun attempt(tree: ScientificTree, working: Int?, number: Int): Attempt {
             val pass = NumericArena(ledger, NumericLane.EVALUATOR)
             try {
-                val candidate = try {
+                val evaluated = try {
                     ScientificEvaluator(request, pass, working).evaluate(tree)
                 } catch (e: ScientificEvaluationFailure) {
                     return when (e.issue) {
@@ -274,6 +284,7 @@ object ScientificEngine {
                         EvaluationIssue.UNRESOLVED_DOMAIN -> Attempt.Retry(ScientificFailureReason.DOMAIN_UNRESOLVED, e.span)
                     }
                 }
+                val candidate = if (forge == null) evaluated else forge(evaluated)
                 val result = candidate.result
                 val rounded = if (result is NumericCandidate.Enclosed) {
                     check(working != null)
@@ -295,7 +306,7 @@ object ScientificEngine {
                     verifier.close()
                 }
                 ledger.checkpoint()
-                if (unavailable != null && request.verification == ScientificVerification.REQUIRED)
+                if (unavailable != null && (request.verification == ScientificVerification.REQUIRED || forge != null))
                     return Attempt.Finished(failure(ScientificFailureKind.INCONCLUSIVE,
                         ScientificFailureReason.CHECK_UNAVAILABLE, limit = detail(unavailable)))
 
