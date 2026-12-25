@@ -95,7 +95,8 @@ object ScientificEngine {
     /**
      * Deterministic host-test seam only. Public evaluate never replaces a claim.
      * A replacement takes the place of the pass's finished claim, so the independent
-     * checker is the first code to read it, and it cannot receive unchecked
+     * bounded snapshot is the first code to read it; the checker then reads only
+     * owned evidence, and it cannot receive unchecked
      * authority even under OPTIONAL.
      */
     @JvmSynthetic
@@ -272,6 +273,44 @@ object ScientificEngine {
             class Retry(val reason: ScientificFailureReason, val span: ScientificSpan?) : Attempt()
         }
 
+        /**
+         * An injected claim may supply a stateful List, including inside power evidence.
+         * Copy each reference exactly once into private, bounded, accounted storage before
+         * checking. All other evidence fields are immutable; the checker validates their
+         * numeric representations. No callback receives these owned lists.
+         */
+        private fun snapshot(injected: ScientificPassClaim, tree: ScientificTree,
+            working: Int?, pass: NumericArena): ScientificPassClaim {
+            val original = injected.candidate
+            verifyClaim(original.workingDigits == working)
+            val recordCount = original.evidence.size
+            verifyClaim(recordCount == tree.nodes.size && recordCount in 1..ledger.budget.astNodes)
+            pass.retain(3L * NumericUnits.RECORD + (recordCount.toLong() + 4L) * NumericUnits.REFERENCE)
+            val ownedRecords = ArrayList<NodeEvidence>(recordCount)
+            for (i in 0 until recordCount) {
+                ledger.iterate(NumericLane.EVALUATOR)
+                val record = original.evidence[i]
+                val certificate = record.power
+                if (certificate == null) {
+                    ownedRecords.add(record)
+                } else {
+                    val stepCount = certificate.steps.size
+                    verifyClaim(stepCount in 0..19)
+                    pass.retain(3L * NumericUnits.RECORD + (stepCount.toLong() + 11L) * NumericUnits.REFERENCE)
+                    val ownedSteps = ArrayList<PowerStep>(stepCount)
+                    for (j in 0 until stepCount) {
+                        ledger.iterate(NumericLane.EVALUATOR)
+                        ownedSteps.add(certificate.steps[j])
+                    }
+                    ownedRecords.add(NodeEvidence(record.nodeIndex, record.kind, record.span,
+                        record.tokenSpan, record.left, record.right, record.rule, record.result,
+                        record.leftPromotion, record.rightPromotion,
+                        EnclosedPowerEvidence(certificate.exponent, ownedSteps), record.nonsquare))
+                }
+            }
+            return ScientificPassClaim(ScientificPassCandidate(working, ownedRecords), injected.rounded)
+        }
+
         private fun attempt(tree: ScientificTree, working: Int?, number: Int): Attempt {
             val pass = NumericArena(ledger, NumericLane.EVALUATOR)
             try {
@@ -298,7 +337,7 @@ object ScientificEngine {
                 } else null
                 pass.retain(NumericUnits.RECORD + 2L * NumericUnits.REFERENCE)
                 val computed = ScientificPassClaim(evaluated, rounded)
-                val claim = if (forge == null) computed else forge(computed)
+                val claim = if (forge == null) computed else snapshot(forge(computed), tree, working, pass)
 
                 val verifier = NumericArena(ledger, NumericLane.VERIFIER)
                 val unavailable = try {

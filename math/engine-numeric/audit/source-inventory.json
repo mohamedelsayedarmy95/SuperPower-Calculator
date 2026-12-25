@@ -5,7 +5,9 @@
     "abs": [
       {
         "basis": "PLATFORM",
-        "files": ["BoundedIntegers"],
+        "files": [
+          "BoundedIntegers"
+        ],
         "members": [
           "java/math/BigInteger abs ()Ljava/math/BigInteger;"
         ],
@@ -15,7 +17,9 @@
     "add": [
       {
         "basis": "PLATFORM",
-        "files": ["BoundedIntegers"],
+        "files": [
+          "BoundedIntegers"
+        ],
         "members": [
           "java/math/BigInteger add (Ljava/math/BigInteger;)Ljava/math/BigInteger;"
         ],
@@ -23,7 +27,9 @@
       },
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals"],
+        "files": [
+          "DirectedDecimals"
+        ],
         "members": [
           "java/math/BigDecimal add (Ljava/math/BigDecimal;)Ljava/math/BigDecimal;"
         ],
@@ -32,8 +38,12 @@
       {
         "basis": "PLATFORM",
         "files": [
-          "IndependentCertificateChecker", "IndependentSource", "ScientificEvaluator",
-          "ScientificLexer", "ScientificParser"
+          "IndependentCertificateChecker",
+          "IndependentSource",
+          "ScientificEvaluator",
+          "ScientificLexer",
+          "ScientificParser",
+          "ScientificEngine"
         ],
         "members": [
           "java/util/ArrayList add (Ljava/lang/Object;)Z"
@@ -43,8 +53,12 @@
       {
         "basis": "MODULE",
         "files": [
-          "DirectedRoots", "IndependentArithmetic", "IndependentRounding", "IndependentSourceProof",
-          "ScientificExact", "ScientificIntervals"
+          "DirectedRoots",
+          "IndependentArithmetic",
+          "IndependentRounding",
+          "IndependentSourceProof",
+          "ScientificExact",
+          "ScientificIntervals"
         ],
         "note": "Declared by the bounded integer, exact, interval and checker layers."
       }
@@ -52,7 +66,11 @@
     "also": [
       {
         "basis": "KOTLIN",
-        "files": ["IndependentSourceProof", "ScientificEngine", "ScientificEvaluator"],
+        "files": [
+          "IndependentSourceProof",
+          "ScientificEngine",
+          "ScientificEvaluator"
+        ],
         "note": "Inline scope function."
       }
     ],
@@ -60,7 +78,10 @@
       {
         "basis": "KOTLIN",
         "files": [
-          "BoundedIntegers", "IndependentCertificateChecker", "ScientificEvaluator", "ScientificExact"
+          "BoundedIntegers",
+          "IndependentCertificateChecker",
+          "ScientificEvaluator",
+          "ScientificExact"
         ],
         "note": "Bit operation on int."
       }
@@ -68,7 +89,9 @@
     "append": [
       {
         "basis": "PLATFORM",
-        "files": ["ScientificLiteral"],
+        "files": [
+          "ScientificLiteral"
+        ],
         "members": [
           "java/lang/StringBuilder append (C)Ljava/lang/StringBuilder;"
         ],
@@ -79,8 +102,12 @@
       {
         "basis": "PLATFORM",
         "files": [
-          "IndependentCertificateChecker", "IndependentSource", "ScientificEvaluator",
-          "ScientificLexer", "ScientificParser"
+          "IndependentCertificateChecker",
+          "IndependentSource",
+          "ScientificEvaluator",
+          "ScientificLexer",
+          "ScientificParser",
+          "ScientificEngine"
         ],
         "members": [
           "java/util/ArrayList <init> (I)V"
@@ -91,7 +118,10 @@
     "BigDecimal": [
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals", "IndependentRounding"],
+        "files": [
+          "DirectedDecimals",
+          "IndependentRounding"
+        ],
         "members": [
           "java/math/BigDecimal <init> (Ljava/math/BigInteger;I)V"
         ],
@@ -99,14 +129,19 @@
       },
       {
         "basis": "PLATFORM",
-        "files": ["IndependentArithmetic", "ScientificEngine"],
+        "files": [
+          "IndependentArithmetic",
+          "ScientificEngine"
+        ],
         "note": "Type or class literal."
       }
     ],
     "BigInteger": [
       {
         "basis": "PLATFORM",
-        "files": ["ScientificLiteral"],
+        "files": [
+          "ScientificLiteral"
+        ],
         "members": [
           "java/math/BigInteger <init> (Ljava/lang/String;)V"
         ],
@@ -115,9 +150,16 @@
       {
         "basis": "PLATFORM",
         "files": [
-          "BoundedIntegers", "DirectedDecimals", "DirectedRoots", "IndependentArithmetic",
-          "IndependentRounding", "IndependentSourceProof", "ScientificEngine", "ScientificEvaluator",
-          "ScientificEvidence", "ScientificExact"
+          "BoundedIntegers",
+          "DirectedDecimals",
+          "DirectedRoots",
+          "IndependentArithmetic",
+          "IndependentRounding",
+          "IndependentSourceProof",
+          "ScientificEngine",
+          "ScientificEvaluator",
+          "ScientificEvidence",
+          "ScientificExact"
         ],
         "note": "Type, class literal or qualifier; its constants and factory have their own rows."
       }
@@ -126,8 +168,12 @@
       {
         "basis": "PLATFORM",
         "files": [
-          "BoundedIntegers", "DirectedDecimals", "DirectedRoots", "IndependentArithmetic",
-          "ScientificEvaluator", "ScientificLiteral"
+          "BoundedIntegers",
+          "DirectedDecimals",
+          "DirectedRoots",
+          "IndependentArithmetic",
+          "ScientificEvaluator",
+          "ScientificLiteral"
         ],
         "members": [
           "java/math/BigInteger bitLength ()I"
@@ -139,9 +185,17 @@
       {
         "basis": "KOTLIN",
         "files": [
-          "DirectedDecimals", "IndependentArithmetic", "IndependentCertificateChecker",
-          "IndependentRounding", "IndependentSource", "IndependentSourceProof", "NumericLedger",
-          "ScientificBudget", "ScientificEngine", "ScientificEvaluator", "ScientificLexer",
+          "DirectedDecimals",
+          "IndependentArithmetic",
+          "IndependentCertificateChecker",
+          "IndependentRounding",
+          "IndependentSource",
+          "IndependentSourceProof",
+          "NumericLedger",
+          "ScientificBudget",
+          "ScientificEngine",
+          "ScientificEvaluator",
+          "ScientificLexer",
           "ScientificParser"
         ],
         "note": "Primitive type."
@@ -150,35 +204,48 @@
     "build": [
       {
         "basis": "MODULE",
-        "files": ["ScientificEngine"],
+        "files": [
+          "ScientificEngine"
+        ],
         "note": "Function of the module."
       }
     ],
     "CancellationToken": [
       {
         "basis": "CONTRACTS",
-        "files": ["NumericLedger", "ScientificRequest"],
+        "files": [
+          "NumericLedger",
+          "ScientificRequest"
+        ],
         "note": "Contracts type; the members in use are listed in the allowlist."
       }
     ],
     "capacity": [
       {
         "basis": "MODULE",
-        "files": ["ScientificLexer", "ScientificParser"],
+        "files": [
+          "ScientificLexer",
+          "ScientificParser"
+        ],
         "note": "Local value of the module."
       }
     ],
     "ceil": [
       {
         "basis": "MODULE",
-        "files": ["ScientificIntervals"],
+        "files": [
+          "ScientificIntervals"
+        ],
         "note": "Local value of the module."
       }
     ],
     "CEILING": [
       {
         "basis": "PLATFORM",
-        "files": ["DirectedRoots", "ScientificIntervals"],
+        "files": [
+          "DirectedRoots",
+          "ScientificIntervals"
+        ],
         "members": [
           "java/math/RoundingMode CEILING Ljava/math/RoundingMode;"
         ],
@@ -188,7 +255,10 @@
     "Char": [
       {
         "basis": "KOTLIN",
-        "files": ["IndependentSource", "ScientificLexer"],
+        "files": [
+          "IndependentSource",
+          "ScientificLexer"
+        ],
         "note": "Primitive type; the nullable form is a construct row."
       }
     ],
@@ -196,9 +266,16 @@
       {
         "basis": "KOTLIN",
         "files": [
-          "BoundedIntegers", "DirectedDecimals", "IndependentCertificateChecker", "IndependentSource",
-          "IndependentSourceProof", "ScientificEngine", "ScientificEvaluator", "ScientificLexer",
-          "ScientificLiteral", "ScientificParser"
+          "BoundedIntegers",
+          "DirectedDecimals",
+          "IndependentCertificateChecker",
+          "IndependentSource",
+          "IndependentSourceProof",
+          "ScientificEngine",
+          "ScientificEvaluator",
+          "ScientificLexer",
+          "ScientificLiteral",
+          "ScientificParser"
         ],
         "members": [
           "java/lang/IllegalStateException <init> (Ljava/lang/String;)V",
@@ -208,14 +285,19 @@
       },
       {
         "basis": "MODULE",
-        "files": ["IndependentRounding"],
+        "files": [
+          "IndependentRounding"
+        ],
         "note": "Function of the module."
       }
     ],
     "checkNotNull": [
       {
         "basis": "KOTLIN",
-        "files": ["IndependentSource", "ScientificEngine"],
+        "files": [
+          "IndependentSource",
+          "ScientificEngine"
+        ],
         "members": [
           "java/lang/IllegalStateException <init> (Ljava/lang/String;)V",
           "java/lang/Object toString ()Ljava/lang/String;"
@@ -226,12 +308,20 @@
     "code": [
       {
         "basis": "KOTLIN",
-        "files": ["IndependentSource", "IndependentSourceProof", "ScientificLiteral"],
+        "files": [
+          "IndependentSource",
+          "IndependentSourceProof",
+          "ScientificLiteral"
+        ],
         "note": "Char.code; primitive char to int."
       },
       {
         "basis": "MODULE",
-        "files": ["ScientificEngine", "ScientificParser", "ScientificRequest"],
+        "files": [
+          "ScientificEngine",
+          "ScientificParser",
+          "ScientificRequest"
+        ],
         "note": "Property or parameter of the module."
       }
     ],
@@ -239,8 +329,14 @@
       {
         "basis": "MODULE",
         "files": [
-          "BoundedIntegers", "DirectedDecimals", "DirectedRoots", "IndependentArithmetic",
-          "IndependentRounding", "IndependentSourceProof", "ScientificEvaluator", "ScientificExact",
+          "BoundedIntegers",
+          "DirectedDecimals",
+          "DirectedRoots",
+          "IndependentArithmetic",
+          "IndependentRounding",
+          "IndependentSourceProof",
+          "ScientificEvaluator",
+          "ScientificExact",
           "ScientificIntervals"
         ],
         "note": "Declared by the bounded integer, directed decimal and checker layers."
@@ -249,7 +345,9 @@
     "compareTo": [
       {
         "basis": "PLATFORM",
-        "files": ["BoundedIntegers"],
+        "files": [
+          "BoundedIntegers"
+        ],
         "members": [
           "java/math/BigInteger compareTo (Ljava/math/BigInteger;)I"
         ],
@@ -257,7 +355,9 @@
       },
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals"],
+        "files": [
+          "DirectedDecimals"
+        ],
         "members": [
           "java/math/BigDecimal compareTo (Ljava/math/BigDecimal;)I"
         ],
@@ -267,35 +367,52 @@
     "contains": [
       {
         "basis": "MODULE",
-        "files": ["IndependentArithmetic", "IndependentCertificateChecker"],
+        "files": [
+          "IndependentArithmetic",
+          "IndependentCertificateChecker"
+        ],
         "note": "Function of the checker's interval arithmetic."
       }
     ],
     "count": [
       {
         "basis": "MODULE",
-        "files": ["BoundedIntegers", "IndependentSource", "IndependentSourceProof", "NumericLedger"],
+        "files": [
+          "BoundedIntegers",
+          "IndependentSource",
+          "IndependentSourceProof",
+          "NumericLedger"
+        ],
         "note": "Parameter or local value of the module."
       }
     ],
     "decode": [
       {
         "basis": "MODULE",
-        "files": ["ScientificEvaluator", "ScientificLiteral"],
+        "files": [
+          "ScientificEvaluator",
+          "ScientificLiteral"
+        ],
         "note": "Function of the module."
       }
     ],
     "digit": [
       {
         "basis": "MODULE",
-        "files": ["IndependentSource", "ScientificLexer", "ScientificLiteral"],
+        "files": [
+          "IndependentSource",
+          "ScientificLexer",
+          "ScientificLiteral"
+        ],
         "note": "Function or local value of the module."
       }
     ],
     "divide": [
       {
         "basis": "PLATFORM",
-        "files": ["BoundedIntegers"],
+        "files": [
+          "BoundedIntegers"
+        ],
         "members": [
           "java/math/BigInteger divide (Ljava/math/BigInteger;)Ljava/math/BigInteger;"
         ],
@@ -303,7 +420,9 @@
       },
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals"],
+        "files": [
+          "DirectedDecimals"
+        ],
         "members": [
           "java/math/BigDecimal divide (Ljava/math/BigDecimal;Ljava/math/MathContext;)Ljava/math/BigDecimal;"
         ],
@@ -312,8 +431,12 @@
       {
         "basis": "MODULE",
         "files": [
-          "DirectedRoots", "IndependentArithmetic", "IndependentRounding", "ScientificEvaluator",
-          "ScientificExact", "ScientificIntervals"
+          "DirectedRoots",
+          "IndependentArithmetic",
+          "IndependentRounding",
+          "ScientificEvaluator",
+          "ScientificExact",
+          "ScientificIntervals"
         ],
         "note": "Declared by the bounded integer, exact, interval and checker layers."
       }
@@ -321,14 +444,20 @@
     "downTo": [
       {
         "basis": "KOTLIN",
-        "files": ["IndependentCertificateChecker", "ScientificEvaluator"],
+        "files": [
+          "IndependentCertificateChecker",
+          "ScientificEvaluator"
+        ],
         "note": "Int loop range, compiled to a counted loop."
       }
     ],
     "error": [
       {
         "basis": "KOTLIN",
-        "files": ["ScientificEvaluator", "ScientificParser"],
+        "files": [
+          "ScientificEvaluator",
+          "ScientificParser"
+        ],
         "members": [
           "java/lang/IllegalStateException <init> (Ljava/lang/String;)V",
           "java/lang/Object toString ()Ljava/lang/String;"
@@ -337,21 +466,31 @@
       },
       {
         "basis": "MODULE",
-        "files": ["IndependentRounding", "ScientificEngine", "ScientificIntervals"],
+        "files": [
+          "IndependentRounding",
+          "ScientificEngine",
+          "ScientificIntervals"
+        ],
         "note": "Local value of the module."
       }
     ],
     "first": [
       {
         "basis": "MODULE",
-        "files": ["ScientificLiteral", "ScientificParser"],
+        "files": [
+          "ScientificLiteral",
+          "ScientificParser"
+        ],
         "note": "Parameter or local value of the module."
       }
     ],
     "FLOOR": [
       {
         "basis": "PLATFORM",
-        "files": ["DirectedRoots", "ScientificIntervals"],
+        "files": [
+          "DirectedRoots",
+          "ScientificIntervals"
+        ],
         "members": [
           "java/math/RoundingMode FLOOR Ljava/math/RoundingMode;"
         ],
@@ -362,8 +501,11 @@
       {
         "basis": "MODULE",
         "files": [
-          "IndependentArithmetic", "IndependentCertificateChecker", "ScientificEvidence",
-          "ScientificExact", "ScientificIntervals"
+          "IndependentArithmetic",
+          "IndependentCertificateChecker",
+          "ScientificEvidence",
+          "ScientificExact",
+          "ScientificIntervals"
         ],
         "note": "Property, parameter or local value of the module."
       }
@@ -371,7 +513,9 @@
     "gcd": [
       {
         "basis": "PLATFORM",
-        "files": ["BoundedIntegers"],
+        "files": [
+          "BoundedIntegers"
+        ],
         "members": [
           "java/math/BigInteger gcd (Ljava/math/BigInteger;)Ljava/math/BigInteger;"
         ],
@@ -379,14 +523,22 @@
       },
       {
         "basis": "MODULE",
-        "files": ["DirectedRoots", "IndependentArithmetic", "IndependentSourceProof", "ScientificExact"],
+        "files": [
+          "DirectedRoots",
+          "IndependentArithmetic",
+          "IndependentSourceProof",
+          "ScientificExact"
+        ],
         "note": "BoundedIntegers.gcd."
       }
     ],
     "getLowestSetBit": [
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals", "IndependentArithmetic"],
+        "files": [
+          "DirectedDecimals",
+          "IndependentArithmetic"
+        ],
         "members": [
           "java/math/BigInteger getLowestSetBit ()I"
         ],
@@ -396,7 +548,9 @@
     "HALF_EVEN": [
       {
         "basis": "PLATFORM",
-        "files": ["ScientificIntervals"],
+        "files": [
+          "ScientificIntervals"
+        ],
         "members": [
           "java/math/RoundingMode HALF_EVEN Ljava/math/RoundingMode;"
         ],
@@ -406,7 +560,11 @@
     "indices": [
       {
         "basis": "KOTLIN",
-        "files": ["IndependentCertificateChecker", "IndependentSourceProof", "ScientificEvaluator"],
+        "files": [
+          "IndependentCertificateChecker",
+          "IndependentSourceProof",
+          "ScientificEvaluator"
+        ],
         "members": [
           "java/util/Collection size ()I"
         ],
@@ -414,7 +572,9 @@
       },
       {
         "basis": "KOTLIN",
-        "files": ["ScientificEngine"],
+        "files": [
+          "ScientificEngine"
+        ],
         "note": "IntArray receiver; compiled to the array length."
       }
     ],
@@ -422,11 +582,24 @@
       {
         "basis": "KOTLIN",
         "files": [
-          "BoundedIntegers", "DirectedDecimals", "DirectedRoots", "IndependentArithmetic",
-          "IndependentCertificateChecker", "IndependentRounding", "IndependentSource",
-          "IndependentSourceProof", "NumericLedger", "ScientificBudget", "ScientificEngine",
-          "ScientificEvaluator", "ScientificEvidence", "ScientificExact", "ScientificIntervals",
-          "ScientificLexer", "ScientificParser", "ScientificRequest"
+          "BoundedIntegers",
+          "DirectedDecimals",
+          "DirectedRoots",
+          "IndependentArithmetic",
+          "IndependentCertificateChecker",
+          "IndependentRounding",
+          "IndependentSource",
+          "IndependentSourceProof",
+          "NumericLedger",
+          "ScientificBudget",
+          "ScientificEngine",
+          "ScientificEvaluator",
+          "ScientificEvidence",
+          "ScientificExact",
+          "ScientificIntervals",
+          "ScientificLexer",
+          "ScientificParser",
+          "ScientificRequest"
         ],
         "note": "Primitive type; the nullable form is a construct row."
       }
@@ -434,35 +607,48 @@
     "IntArray": [
       {
         "basis": "KOTLIN",
-        "files": ["ScientificEngine", "ScientificParser"],
+        "files": [
+          "ScientificEngine",
+          "ScientificParser"
+        ],
         "note": "Primitive array."
       }
     ],
     "intArrayOf": [
       {
         "basis": "KOTLIN",
-        "files": ["ScientificEngine"],
+        "files": [
+          "ScientificEngine"
+        ],
         "note": "Primitive array creation."
       }
     ],
     "isCancelled": [
       {
         "basis": "CONTRACTS",
-        "files": ["NumericLedger"],
+        "files": [
+          "NumericLedger"
+        ],
         "note": "CancellationToken.isCancelled."
       }
     ],
     "isInteger": [
       {
         "basis": "CONTRACTS",
-        "files": ["ScientificEngine"],
+        "files": [
+          "ScientificEngine"
+        ],
         "note": "Rational.isInteger."
       }
     ],
     "isNotEmpty": [
       {
         "basis": "KOTLIN",
-        "files": ["IndependentSource", "ScientificEvaluator", "ScientificParser"],
+        "files": [
+          "IndependentSource",
+          "ScientificEvaluator",
+          "ScientificParser"
+        ],
         "members": [
           "java/util/Collection isEmpty ()Z"
         ],
@@ -472,14 +658,18 @@
     "java": [
       {
         "basis": "KOTLIN",
-        "files": ["IndependentArithmetic"],
+        "files": [
+          "IndependentArithmetic"
+        ],
         "note": "Class literal of BigInteger or BigDecimal."
       }
     ],
     "javaClass": [
       {
         "basis": "KOTLIN",
-        "files": ["IndependentArithmetic"],
+        "files": [
+          "IndependentArithmetic"
+        ],
         "members": [
           "java/lang/Object getClass ()Ljava/lang/Class;"
         ],
@@ -489,14 +679,19 @@
     "join": [
       {
         "basis": "MODULE",
-        "files": ["IndependentSource", "ScientificParser"],
+        "files": [
+          "IndependentSource",
+          "ScientificParser"
+        ],
         "note": "Function of the module."
       }
     ],
     "JvmSynthetic": [
       {
         "basis": "KOTLIN",
-        "files": ["ScientificEngine"],
+        "files": [
+          "ScientificEngine"
+        ],
         "note": "Compiler annotation; it only sets an access flag."
       }
     ],
@@ -504,28 +699,41 @@
       {
         "basis": "KOTLIN",
         "files": [
-          "IndependentCertificateChecker", "IndependentSource", "ScientificEngine",
-          "ScientificEvidence", "ScientificParser"
+          "IndependentCertificateChecker",
+          "IndependentSource",
+          "ScientificEngine",
+          "ScientificEvidence",
+          "ScientificParser"
         ],
         "note": "List receivers; a call into the Kotlin runtime."
       },
       {
         "basis": "MODULE",
-        "files": ["ScientificLiteral"],
+        "files": [
+          "ScientificLiteral"
+        ],
         "note": "Local value of the module."
       }
     ],
     "lastIndex": [
       {
         "basis": "KOTLIN",
-        "files": ["IndependentSource", "ScientificParser"],
+        "files": [
+          "IndependentSource",
+          "ScientificParser"
+        ],
         "note": "List receivers; a call into the Kotlin runtime."
       }
     ],
     "length": [
       {
         "basis": "PLATFORM",
-        "files": ["IndependentSource", "ScientificEngine", "ScientificLexer", "ScientificRequest"],
+        "files": [
+          "IndependentSource",
+          "ScientificEngine",
+          "ScientificLexer",
+          "ScientificRequest"
+        ],
         "members": [
           "java/lang/String length ()I"
         ],
@@ -533,7 +741,9 @@
       },
       {
         "basis": "PLATFORM",
-        "files": ["ScientificLiteral"],
+        "files": [
+          "ScientificLiteral"
+        ],
         "members": [
           "java/lang/StringBuilder length ()I"
         ],
@@ -543,7 +753,12 @@
     "let": [
       {
         "basis": "KOTLIN",
-        "files": ["NumericLedger", "ScientificEngine", "ScientificLexer", "ScientificParser"],
+        "files": [
+          "NumericLedger",
+          "ScientificEngine",
+          "ScientificLexer",
+          "ScientificParser"
+        ],
         "note": "Inline scope function."
       }
     ],
@@ -551,8 +766,12 @@
       {
         "basis": "PLATFORM",
         "files": [
-          "IndependentSource", "IndependentSourceProof", "ScientificEvaluator", "ScientificEvidence",
-          "ScientificLexer", "ScientificParser"
+          "IndependentSource",
+          "IndependentSourceProof",
+          "ScientificEvaluator",
+          "ScientificEvidence",
+          "ScientificLexer",
+          "ScientificParser"
         ],
         "note": "Type."
       }
@@ -561,8 +780,13 @@
       {
         "basis": "PLATFORM",
         "files": [
-          "BoundedIntegers", "DirectedDecimals", "IndependentArithmetic", "NumericLedger",
-          "ScientificBudget", "ScientificEngine", "ScientificEvaluator"
+          "BoundedIntegers",
+          "DirectedDecimals",
+          "IndependentArithmetic",
+          "NumericLedger",
+          "ScientificBudget",
+          "ScientificEngine",
+          "ScientificEvaluator"
         ],
         "note": "Primitive type in every use."
       }
@@ -570,7 +794,9 @@
     "MathContext": [
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals"],
+        "files": [
+          "DirectedDecimals"
+        ],
         "members": [
           "java/math/MathContext <init> (ILjava/math/RoundingMode;)V"
         ],
@@ -580,21 +806,29 @@
     "max": [
       {
         "basis": "MODULE",
-        "files": ["IndependentRounding", "ScientificIntervals"],
+        "files": [
+          "IndependentRounding",
+          "ScientificIntervals"
+        ],
         "note": "Local value of the module."
       }
     ],
     "MAX_VALUE": [
       {
         "basis": "KOTLIN",
-        "files": ["NumericLedger", "ScientificEvaluator"],
+        "files": [
+          "NumericLedger",
+          "ScientificEvaluator"
+        ],
         "note": "Compile-time constant of Long."
       }
     ],
     "maxOf": [
       {
         "basis": "KOTLIN",
-        "files": ["BoundedIntegers"],
+        "files": [
+          "BoundedIntegers"
+        ],
         "members": [
           "java/lang/Math max (JJ)J"
         ],
@@ -602,7 +836,9 @@
       },
       {
         "basis": "KOTLIN",
-        "files": ["DirectedDecimals"],
+        "files": [
+          "DirectedDecimals"
+        ],
         "members": [
           "java/lang/Math max (II)I",
           "java/lang/Math max (JJ)J"
@@ -611,7 +847,12 @@
       },
       {
         "basis": "KOTLIN",
-        "files": ["IndependentRounding", "IndependentSource", "ScientificExact", "ScientificParser"],
+        "files": [
+          "IndependentRounding",
+          "IndependentSource",
+          "ScientificExact",
+          "ScientificParser"
+        ],
         "members": [
           "java/lang/Math max (II)I"
         ],
@@ -621,7 +862,9 @@
     "Metadata": [
       {
         "basis": "MODULE",
-        "files": ["ScientificEngine"],
+        "files": [
+          "ScientificEngine"
+        ],
         "note": "Class of the module."
       }
     ],
@@ -629,7 +872,11 @@
       {
         "basis": "KOTLIN",
         "files": [
-          "DirectedRoots", "IndependentSource", "NumericLedger", "ScientificLexer", "ScientificParser"
+          "DirectedRoots",
+          "IndependentSource",
+          "NumericLedger",
+          "ScientificLexer",
+          "ScientificParser"
         ],
         "members": [
           "java/lang/Math min (II)I"
@@ -640,14 +887,19 @@
     "MonotonicClock": [
       {
         "basis": "CONTRACTS",
-        "files": ["NumericLedger", "ScientificEngine"],
+        "files": [
+          "NumericLedger",
+          "ScientificEngine"
+        ],
         "note": "Contracts type; the members in use are listed in the allowlist."
       }
     ],
     "multiply": [
       {
         "basis": "PLATFORM",
-        "files": ["BoundedIntegers"],
+        "files": [
+          "BoundedIntegers"
+        ],
         "members": [
           "java/math/BigInteger multiply (Ljava/math/BigInteger;)Ljava/math/BigInteger;"
         ],
@@ -655,7 +907,9 @@
       },
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals"],
+        "files": [
+          "DirectedDecimals"
+        ],
         "members": [
           "java/math/BigDecimal multiply (Ljava/math/BigDecimal;)Ljava/math/BigDecimal;"
         ],
@@ -664,9 +918,15 @@
       {
         "basis": "MODULE",
         "files": [
-          "DirectedRoots", "IndependentArithmetic", "IndependentCertificateChecker",
-          "IndependentRounding", "IndependentSourceProof", "ScientificEvaluator", "ScientificExact",
-          "ScientificIntervals", "ScientificLiteral"
+          "DirectedRoots",
+          "IndependentArithmetic",
+          "IndependentCertificateChecker",
+          "IndependentRounding",
+          "IndependentSourceProof",
+          "ScientificEvaluator",
+          "ScientificExact",
+          "ScientificIntervals",
+          "ScientificLiteral"
         ],
         "note": "Declared by the bounded integer, exact, interval and checker layers."
       }
@@ -674,7 +934,9 @@
     "name": [
       {
         "basis": "PLATFORM",
-        "files": ["ScientificEngine"],
+        "files": [
+          "ScientificEngine"
+        ],
         "members": [
           "java/lang/Enum name ()Ljava/lang/String;"
         ],
@@ -682,21 +944,28 @@
       },
       {
         "basis": "MODULE",
-        "files": ["IndependentSource", "ScientificLexer"],
+        "files": [
+          "IndependentSource",
+          "ScientificLexer"
+        ],
         "note": "Parameter or function of the module."
       }
     ],
     "nanoTime": [
       {
         "basis": "CONTRACTS",
-        "files": ["NumericLedger"],
+        "files": [
+          "NumericLedger"
+        ],
         "note": "MonotonicClock.nanoTime, never System.nanoTime."
       }
     ],
     "negate": [
       {
         "basis": "PLATFORM",
-        "files": ["BoundedIntegers"],
+        "files": [
+          "BoundedIntegers"
+        ],
         "members": [
           "java/math/BigInteger negate ()Ljava/math/BigInteger;"
         ],
@@ -704,7 +973,9 @@
       },
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals"],
+        "files": [
+          "DirectedDecimals"
+        ],
         "members": [
           "java/math/BigDecimal negate ()Ljava/math/BigDecimal;"
         ],
@@ -713,8 +984,12 @@
       {
         "basis": "MODULE",
         "files": [
-          "IndependentArithmetic", "IndependentCertificateChecker", "IndependentRounding",
-          "ScientificEvaluator", "ScientificExact", "ScientificIntervals"
+          "IndependentArithmetic",
+          "IndependentCertificateChecker",
+          "IndependentRounding",
+          "ScientificEvaluator",
+          "ScientificExact",
+          "ScientificIntervals"
         ],
         "note": "Declared by the bounded integer, exact, interval and checker layers."
       }
@@ -722,28 +997,42 @@
     "NEVER": [
       {
         "basis": "CONTRACTS",
-        "files": ["NumericLedger", "ScientificRequest"],
+        "files": [
+          "NumericLedger",
+          "ScientificRequest"
+        ],
         "note": "CancellationToken.NEVER, through its companion."
       }
     ],
     "next": [
       {
         "basis": "MODULE",
-        "files": ["BoundedIntegers", "IndependentSource", "NumericLedger", "ScientificLexer"],
+        "files": [
+          "BoundedIntegers",
+          "IndependentSource",
+          "NumericLedger",
+          "ScientificLexer"
+        ],
         "note": "Local value or function of the module."
       }
     ],
     "Nothing": [
       {
         "basis": "KOTLIN",
-        "files": ["NumericLedger", "ScientificEvaluator", "ScientificParser"],
+        "files": [
+          "NumericLedger",
+          "ScientificEvaluator",
+          "ScientificParser"
+        ],
         "note": "Result type of a function that always throws; java/lang/Void in the class file."
       }
     ],
     "of": [
       {
         "basis": "CONTRACTS",
-        "files": ["ScientificExact"],
+        "files": [
+          "ScientificExact"
+        ],
         "note": "Rational.of, through its companion."
       }
     ],
@@ -751,8 +1040,14 @@
       {
         "basis": "PLATFORM",
         "files": [
-          "BoundedIntegers", "DirectedRoots", "IndependentArithmetic", "IndependentRounding",
-          "IndependentSourceProof", "ScientificEvaluator", "ScientificExact", "ScientificLiteral"
+          "BoundedIntegers",
+          "DirectedRoots",
+          "IndependentArithmetic",
+          "IndependentRounding",
+          "IndependentSourceProof",
+          "ScientificEvaluator",
+          "ScientificExact",
+          "ScientificLiteral"
         ],
         "members": [
           "java/math/BigInteger ONE Ljava/math/BigInteger;"
@@ -763,14 +1058,21 @@
     "PI": [
       {
         "basis": "MODULE",
-        "files": ["ScientificLexer", "ScientificParser"],
+        "files": [
+          "ScientificLexer",
+          "ScientificParser"
+        ],
         "note": "Enum entry of the module."
       }
     ],
     "precision": [
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals", "IndependentArithmetic", "IndependentRounding"],
+        "files": [
+          "DirectedDecimals",
+          "IndependentArithmetic",
+          "IndependentRounding"
+        ],
         "members": [
           "java/math/BigDecimal precision ()I"
         ],
@@ -779,8 +1081,11 @@
       {
         "basis": "MODULE",
         "files": [
-          "IndependentCertificateChecker", "IndependentSourceProof", "ScientificEngine",
-          "ScientificIntervals", "ScientificRequest"
+          "IndependentCertificateChecker",
+          "IndependentSourceProof",
+          "ScientificEngine",
+          "ScientificIntervals",
+          "ScientificRequest"
         ],
         "note": "Property or parameter of the module."
       }
@@ -788,7 +1093,11 @@
     "range": [
       {
         "basis": "MODULE",
-        "files": ["IndependentArithmetic", "IndependentCertificateChecker", "IndependentRounding"],
+        "files": [
+          "IndependentArithmetic",
+          "IndependentCertificateChecker",
+          "IndependentRounding"
+        ],
         "note": "Function, parameter or local value of the module."
       }
     ],
@@ -796,8 +1105,14 @@
       {
         "basis": "CONTRACTS",
         "files": [
-          "DirectedDecimals", "DirectedRoots", "IndependentArithmetic", "ScientificEngine",
-          "ScientificEvaluator", "ScientificEvidence", "ScientificExact", "ScientificIntervals",
+          "DirectedDecimals",
+          "DirectedRoots",
+          "IndependentArithmetic",
+          "ScientificEngine",
+          "ScientificEvaluator",
+          "ScientificEvidence",
+          "ScientificExact",
+          "ScientificIntervals",
           "ScientificLiteral"
         ],
         "note": "Contracts type; the members in use are listed in the allowlist."
@@ -806,21 +1121,28 @@
     "reduce": [
       {
         "basis": "MODULE",
-        "files": ["ScientificParser"],
+        "files": [
+          "ScientificParser"
+        ],
         "note": "Local function of the module."
       }
     ],
     "remainder": [
       {
         "basis": "MODULE",
-        "files": ["IndependentRounding"],
+        "files": [
+          "IndependentRounding"
+        ],
         "note": "Local value of the module."
       }
     ],
     "removeAt": [
       {
         "basis": "KOTLIN",
-        "files": ["IndependentSource", "ScientificParser"],
+        "files": [
+          "IndependentSource",
+          "ScientificParser"
+        ],
         "members": [
           "java/util/ArrayList remove (I)Ljava/lang/Object;"
         ],
@@ -831,10 +1153,21 @@
       {
         "basis": "KOTLIN",
         "files": [
-          "BoundedIntegers", "DirectedDecimals", "DirectedRoots", "IndependentCertificateChecker",
-          "IndependentSource", "IndependentSourceProof", "NumericLedger", "ScientificBudget",
-          "ScientificEngine", "ScientificEvaluator", "ScientificIntervals", "ScientificLexer",
-          "ScientificLiteral", "ScientificParser", "ScientificRequest"
+          "BoundedIntegers",
+          "DirectedDecimals",
+          "DirectedRoots",
+          "IndependentCertificateChecker",
+          "IndependentSource",
+          "IndependentSourceProof",
+          "NumericLedger",
+          "ScientificBudget",
+          "ScientificEngine",
+          "ScientificEvaluator",
+          "ScientificIntervals",
+          "ScientificLexer",
+          "ScientificLiteral",
+          "ScientificParser",
+          "ScientificRequest"
         ],
         "members": [
           "java/lang/IllegalArgumentException <init> (Ljava/lang/String;)V",
@@ -846,14 +1179,20 @@
     "root": [
       {
         "basis": "MODULE",
-        "files": ["IndependentCertificateChecker", "ScientificEvaluator", "ScientificIntervals"],
+        "files": [
+          "IndependentCertificateChecker",
+          "ScientificEvaluator",
+          "ScientificIntervals"
+        ],
         "note": "Function or local value of the module."
       }
     ],
     "round": [
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals"],
+        "files": [
+          "DirectedDecimals"
+        ],
         "members": [
           "java/math/BigDecimal round (Ljava/math/MathContext;)Ljava/math/BigDecimal;"
         ],
@@ -861,14 +1200,21 @@
       },
       {
         "basis": "MODULE",
-        "files": ["DirectedRoots", "ScientificIntervals"],
+        "files": [
+          "DirectedRoots",
+          "ScientificIntervals"
+        ],
         "note": "DirectedDecimals.round."
       }
     ],
     "RoundingMode": [
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals", "DirectedRoots", "ScientificIntervals"],
+        "files": [
+          "DirectedDecimals",
+          "DirectedRoots",
+          "ScientificIntervals"
+        ],
         "note": "Type or qualifier; its constants have their own rows."
       }
     ],
@@ -876,7 +1222,10 @@
       {
         "basis": "PLATFORM",
         "files": [
-          "IndependentSource", "ScientificBudget", "ScientificEvidence", "ScientificIntervals",
+          "IndependentSource",
+          "ScientificBudget",
+          "ScientificEvidence",
+          "ScientificIntervals",
           "ScientificRequest"
         ],
         "members": [
@@ -886,14 +1235,20 @@
       },
       {
         "basis": "PLATFORM",
-        "files": ["ScientificEngine"],
+        "files": [
+          "ScientificEngine"
+        ],
         "note": "Catch type at the terminal boundary."
       }
     ],
     "scale": [
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals", "IndependentArithmetic", "IndependentRounding"],
+        "files": [
+          "DirectedDecimals",
+          "IndependentArithmetic",
+          "IndependentRounding"
+        ],
         "members": [
           "java/math/BigDecimal scale ()I"
         ],
@@ -901,28 +1256,39 @@
       },
       {
         "basis": "MODULE",
-        "files": ["DirectedRoots", "IndependentSourceProof"],
+        "files": [
+          "DirectedRoots",
+          "IndependentSourceProof"
+        ],
         "note": "Property or local value of the module."
       }
     ],
     "scan": [
       {
         "basis": "MODULE",
-        "files": ["ScientificEngine", "ScientificEvaluator", "ScientificLexer"],
+        "files": [
+          "ScientificEngine",
+          "ScientificEvaluator",
+          "ScientificLexer"
+        ],
         "note": "Function or local value of the module."
       }
     ],
     "set": [
       {
         "basis": "MODULE",
-        "files": ["IndependentCertificateChecker"],
+        "files": [
+          "IndependentCertificateChecker"
+        ],
         "note": "Local value of the module."
       }
     ],
     "shiftLeft": [
       {
         "basis": "PLATFORM",
-        "files": ["BoundedIntegers"],
+        "files": [
+          "BoundedIntegers"
+        ],
         "members": [
           "java/math/BigInteger shiftLeft (I)Ljava/math/BigInteger;"
         ],
@@ -932,7 +1298,9 @@
     "shiftRight": [
       {
         "basis": "PLATFORM",
-        "files": ["BoundedIntegers"],
+        "files": [
+          "BoundedIntegers"
+        ],
         "members": [
           "java/math/BigInteger shiftRight (I)Ljava/math/BigInteger;"
         ],
@@ -942,7 +1310,9 @@
     "shl": [
       {
         "basis": "KOTLIN",
-        "files": ["IndependentCertificateChecker"],
+        "files": [
+          "IndependentCertificateChecker"
+        ],
         "note": "Bit operation on int."
       }
     ],
@@ -950,8 +1320,14 @@
       {
         "basis": "PLATFORM",
         "files": [
-          "BoundedIntegers", "DirectedRoots", "IndependentArithmetic", "IndependentCertificateChecker",
-          "IndependentRounding", "IndependentSourceProof", "ScientificEvaluator", "ScientificExact"
+          "BoundedIntegers",
+          "DirectedRoots",
+          "IndependentArithmetic",
+          "IndependentCertificateChecker",
+          "IndependentRounding",
+          "IndependentSourceProof",
+          "ScientificEvaluator",
+          "ScientificExact"
         ],
         "members": [
           "java/math/BigInteger signum ()I"
@@ -960,7 +1336,9 @@
       },
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals"],
+        "files": [
+          "DirectedDecimals"
+        ],
         "members": [
           "java/math/BigDecimal signum ()I",
           "java/math/BigInteger signum ()I"
@@ -971,7 +1349,11 @@
     "size": [
       {
         "basis": "PLATFORM",
-        "files": ["IndependentCertificateChecker", "IndependentSourceProof"],
+        "files": [
+          "IndependentCertificateChecker",
+          "IndependentSourceProof",
+          "ScientificEngine"
+        ],
         "members": [
           "java/util/List size ()I"
         ],
@@ -979,7 +1361,10 @@
       },
       {
         "basis": "PLATFORM",
-        "files": ["ScientificEvaluator", "ScientificParser"],
+        "files": [
+          "ScientificEvaluator",
+          "ScientificParser"
+        ],
         "members": [
           "java/util/ArrayList size ()I",
           "java/util/List size ()I"
@@ -988,7 +1373,10 @@
       },
       {
         "basis": "PLATFORM",
-        "files": ["IndependentSource", "ScientificLexer"],
+        "files": [
+          "IndependentSource",
+          "ScientificLexer"
+        ],
         "members": [
           "java/util/ArrayList size ()I"
         ],
@@ -996,42 +1384,57 @@
       },
       {
         "basis": "MODULE",
-        "files": ["DirectedDecimals"],
+        "files": [
+          "DirectedDecimals"
+        ],
         "note": "Function of the module."
       }
     ],
     "sqrt": [
       {
         "basis": "MODULE",
-        "files": ["ScientificLexer"],
+        "files": [
+          "ScientificLexer"
+        ],
         "note": "Local value of the module."
       }
     ],
     "State": [
       {
         "basis": "MODULE",
-        "files": ["IndependentSource"],
+        "files": [
+          "IndependentSource"
+        ],
         "note": "Enum class of the module."
       }
     ],
     "step": [
       {
         "basis": "MODULE",
-        "files": ["IndependentCertificateChecker", "IndependentSource"],
+        "files": [
+          "IndependentCertificateChecker",
+          "IndependentSource"
+        ],
         "note": "Function or local value of the module."
       }
     ],
     "String": [
       {
         "basis": "PLATFORM",
-        "files": ["ScientificEngine", "ScientificLiteral", "ScientificRequest"],
+        "files": [
+          "ScientificEngine",
+          "ScientificLiteral",
+          "ScientificRequest"
+        ],
         "note": "Type."
       }
     ],
     "StringBuilder": [
       {
         "basis": "PLATFORM",
-        "files": ["ScientificLiteral"],
+        "files": [
+          "ScientificLiteral"
+        ],
         "members": [
           "java/lang/StringBuilder <init> (I)V"
         ],
@@ -1041,7 +1444,9 @@
     "subtract": [
       {
         "basis": "PLATFORM",
-        "files": ["BoundedIntegers"],
+        "files": [
+          "BoundedIntegers"
+        ],
         "members": [
           "java/math/BigInteger subtract (Ljava/math/BigInteger;)Ljava/math/BigInteger;"
         ],
@@ -1049,7 +1454,9 @@
       },
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals"],
+        "files": [
+          "DirectedDecimals"
+        ],
         "members": [
           "java/math/BigDecimal subtract (Ljava/math/BigDecimal;)Ljava/math/BigDecimal;"
         ],
@@ -1058,7 +1465,10 @@
       {
         "basis": "MODULE",
         "files": [
-          "IndependentArithmetic", "IndependentRounding", "ScientificEvaluator", "ScientificExact",
+          "IndependentArithmetic",
+          "IndependentRounding",
+          "ScientificEvaluator",
+          "ScientificExact",
           "ScientificIntervals"
         ],
         "note": "Declared by the bounded integer, exact, interval and checker layers."
@@ -1067,14 +1477,19 @@
     "SYSTEM": [
       {
         "basis": "CONTRACTS",
-        "files": ["NumericLedger", "ScientificEngine"],
+        "files": [
+          "NumericLedger",
+          "ScientificEngine"
+        ],
         "note": "MonotonicClock.SYSTEM, through its companion."
       }
     ],
     "TEN": [
       {
         "basis": "PLATFORM",
-        "files": ["BoundedIntegers"],
+        "files": [
+          "BoundedIntegers"
+        ],
         "members": [
           "java/math/BigInteger TEN Ljava/math/BigInteger;"
         ],
@@ -1084,7 +1499,9 @@
     "testBit": [
       {
         "basis": "PLATFORM",
-        "files": ["IndependentRounding"],
+        "files": [
+          "IndependentRounding"
+        ],
         "members": [
           "java/math/BigInteger testBit (I)Z"
         ],
@@ -1094,14 +1511,19 @@
     "toChar": [
       {
         "basis": "KOTLIN",
-        "files": ["ScientificLiteral"],
+        "files": [
+          "ScientificLiteral"
+        ],
         "note": "Primitive int to char."
       }
     ],
     "toInt": [
       {
         "basis": "KOTLIN",
-        "files": ["IndependentArithmetic", "ScientificEvaluator"],
+        "files": [
+          "IndependentArithmetic",
+          "ScientificEvaluator"
+        ],
         "members": [
           "java/math/BigInteger intValue ()I"
         ],
@@ -1109,14 +1531,21 @@
       },
       {
         "basis": "KOTLIN",
-        "files": ["DirectedRoots", "NumericLedger", "ScientificEngine", "ScientificExact"],
+        "files": [
+          "DirectedRoots",
+          "NumericLedger",
+          "ScientificEngine",
+          "ScientificExact"
+        ],
         "note": "Primitive long to int, after a range check."
       }
     ],
     "toLong": [
       {
         "basis": "KOTLIN",
-        "files": ["ScientificEvaluator"],
+        "files": [
+          "ScientificEvaluator"
+        ],
         "members": [
           "java/math/BigInteger longValue ()J"
         ],
@@ -1125,10 +1554,19 @@
       {
         "basis": "KOTLIN",
         "files": [
-          "BoundedIntegers", "DirectedDecimals", "IndependentArithmetic",
-          "IndependentCertificateChecker", "IndependentRounding", "IndependentSource",
-          "IndependentSourceProof", "NumericLedger", "ScientificEngine", "ScientificExact",
-          "ScientificLexer", "ScientificLiteral", "ScientificParser"
+          "BoundedIntegers",
+          "DirectedDecimals",
+          "IndependentArithmetic",
+          "IndependentCertificateChecker",
+          "IndependentRounding",
+          "IndependentSource",
+          "IndependentSourceProof",
+          "NumericLedger",
+          "ScientificEngine",
+          "ScientificExact",
+          "ScientificLexer",
+          "ScientificLiteral",
+          "ScientificParser"
         ],
         "note": "Primitive int to long."
       }
@@ -1136,7 +1574,9 @@
     "toString": [
       {
         "basis": "PLATFORM",
-        "files": ["ScientificEngine"],
+        "files": [
+          "ScientificEngine"
+        ],
         "members": [
           "java/math/BigDecimal toString ()Ljava/lang/String;",
           "java/math/BigInteger toString ()Ljava/lang/String;"
@@ -1145,7 +1585,9 @@
       },
       {
         "basis": "PLATFORM",
-        "files": ["ScientificLiteral"],
+        "files": [
+          "ScientificLiteral"
+        ],
         "members": [
           "java/lang/StringBuilder toString ()Ljava/lang/String;"
         ],
@@ -1155,7 +1597,12 @@
     "unscaledValue": [
       {
         "basis": "PLATFORM",
-        "files": ["DirectedDecimals", "DirectedRoots", "IndependentArithmetic", "IndependentRounding"],
+        "files": [
+          "DirectedDecimals",
+          "DirectedRoots",
+          "IndependentArithmetic",
+          "IndependentRounding"
+        ],
         "members": [
           "java/math/BigDecimal unscaledValue ()Ljava/math/BigInteger;"
         ],
@@ -1165,21 +1612,31 @@
     "until": [
       {
         "basis": "KOTLIN",
-        "files": ["IndependentSourceProof", "ScientificLiteral"],
+        "files": [
+          "IndependentSourceProof",
+          "ScientificLiteral"
+        ],
         "note": "Int loop range, compiled to a counted loop."
       }
     ],
     "ushr": [
       {
         "basis": "KOTLIN",
-        "files": ["BoundedIntegers", "IndependentSourceProof", "ScientificEvaluator", "ScientificExact"],
+        "files": [
+          "BoundedIntegers",
+          "IndependentSourceProof",
+          "ScientificEvaluator",
+          "ScientificExact"
+        ],
         "note": "Bit operation on int."
       }
     ],
     "valueOf": [
       {
         "basis": "PLATFORM",
-        "files": ["IndependentSourceProof"],
+        "files": [
+          "IndependentSourceProof"
+        ],
         "members": [
           "java/math/BigInteger valueOf (J)Ljava/math/BigInteger;"
         ],
@@ -1189,7 +1646,9 @@
     "values": [
       {
         "basis": "MODULE",
-        "files": ["ScientificParser"],
+        "files": [
+          "ScientificParser"
+        ],
         "note": "Local value of the module."
       }
     ],
@@ -1197,7 +1656,10 @@
       {
         "basis": "PLATFORM",
         "files": [
-          "DirectedDecimals", "IndependentArithmetic", "IndependentSourceProof", "ScientificEvaluator",
+          "DirectedDecimals",
+          "IndependentArithmetic",
+          "IndependentSourceProof",
+          "ScientificEvaluator",
           "ScientificLiteral"
         ],
         "members": [
@@ -1211,11 +1673,25 @@
     "class declaration": [
       {
         "files": [
-          "BoundedIntegers", "DirectedDecimals", "DirectedRoots", "IndependentArithmetic",
-          "IndependentCertificateChecker", "IndependentRounding", "IndependentSource",
-          "IndependentSourceProof", "NumericLedger", "ScientificBudget", "ScientificEngine",
-          "ScientificEvaluator", "ScientificEvidence", "ScientificExact", "ScientificIntervals",
-          "ScientificLexer", "ScientificLiteral", "ScientificParser", "ScientificRequest"
+          "BoundedIntegers",
+          "DirectedDecimals",
+          "DirectedRoots",
+          "IndependentArithmetic",
+          "IndependentCertificateChecker",
+          "IndependentRounding",
+          "IndependentSource",
+          "IndependentSourceProof",
+          "NumericLedger",
+          "ScientificBudget",
+          "ScientificEngine",
+          "ScientificEvaluator",
+          "ScientificEvidence",
+          "ScientificExact",
+          "ScientificIntervals",
+          "ScientificLexer",
+          "ScientificLiteral",
+          "ScientificParser",
+          "ScientificRequest"
         ],
         "members": [
           "java/lang/Object <init> ()V"
@@ -1225,7 +1701,9 @@
     ],
     "data class": [
       {
-        "files": ["ScientificBudget"],
+        "files": [
+          "ScientificBudget"
+        ],
         "members": [
           "java/lang/Integer hashCode (I)I",
           "java/lang/Long hashCode (J)I",
@@ -1242,8 +1720,13 @@
     "enum class": [
       {
         "files": [
-          "IndependentSource", "ScientificBudget", "ScientificEngine", "ScientificEvidence",
-          "ScientificLexer", "ScientificParser", "ScientificRequest"
+          "IndependentSource",
+          "ScientificBudget",
+          "ScientificEngine",
+          "ScientificEvidence",
+          "ScientificLexer",
+          "ScientificParser",
+          "ScientificRequest"
         ],
         "members": [
           "java/lang/Enum <init> (Ljava/lang/String;I)V",
@@ -1255,7 +1738,9 @@
     ],
     "for loop": [
       {
-        "files": ["IndependentSource"],
+        "files": [
+          "IndependentSource"
+        ],
         "members": [
           "java/lang/String charAt (I)C",
           "java/lang/String length ()I"
@@ -1263,7 +1748,9 @@
         "note": "Iterates over the characters of a String."
       },
       {
-        "files": ["ScientificParser"],
+        "files": [
+          "ScientificParser"
+        ],
         "members": [
           "java/util/ArrayList iterator ()Ljava/util/Iterator;",
           "java/util/Iterator hasNext ()Z",
@@ -1273,15 +1760,24 @@
       },
       {
         "files": [
-          "IndependentCertificateChecker", "IndependentSourceProof", "ScientificEngine",
-          "ScientificEvaluator", "ScientificIntervals", "ScientificLiteral"
+          "IndependentCertificateChecker",
+          "IndependentSourceProof",
+          "ScientificEngine",
+          "ScientificEvaluator",
+          "ScientificIntervals",
+          "ScientificLiteral"
         ],
         "note": "Counted loop over an int range or over indices."
       }
     ],
     "generic call": [
       {
-        "files": ["BoundedIntegers", "DirectedDecimals", "IndependentArithmetic", "IndependentRounding"],
+        "files": [
+          "BoundedIntegers",
+          "DirectedDecimals",
+          "IndependentArithmetic",
+          "IndependentRounding"
+        ],
         "members": [
           "java/lang/Integer valueOf (I)Ljava/lang/Integer;",
           "java/lang/Number intValue ()I"
@@ -1290,7 +1786,10 @@
       },
       {
         "files": [
-          "IndependentSourceProof", "NumericLedger", "ScientificEngine", "ScientificExact",
+          "IndependentSourceProof",
+          "NumericLedger",
+          "ScientificEngine",
+          "ScientificExact",
           "ScientificLiteral"
         ],
         "note": "primitive or reserve with a reference result."
@@ -1298,7 +1797,10 @@
     ],
     "index operator": [
       {
-        "files": ["IndependentCertificateChecker", "ScientificParser"],
+        "files": [
+          "IndependentCertificateChecker",
+          "ScientificParser"
+        ],
         "members": [
           "java/util/ArrayList get (I)Ljava/lang/Object;",
           "java/util/List get (I)Ljava/lang/Object;"
@@ -1306,7 +1808,9 @@
         "note": "ArrayList and List receivers; in the parser also a primitive array."
       },
       {
-        "files": ["IndependentSource"],
+        "files": [
+          "IndependentSource"
+        ],
         "members": [
           "java/lang/String charAt (I)C",
           "java/util/ArrayList get (I)Ljava/lang/Object;"
@@ -1314,7 +1818,9 @@
         "note": "ArrayList and String receivers."
       },
       {
-        "files": ["IndependentSourceProof"],
+        "files": [
+          "IndependentSourceProof"
+        ],
         "members": [
           "java/lang/String charAt (I)C",
           "java/util/List get (I)Ljava/lang/Object;"
@@ -1322,27 +1828,42 @@
         "note": "List and String receivers."
       },
       {
-        "files": ["ScientificEvaluator"],
+        "files": [
+          "ScientificEvaluator"
+        ],
         "members": [
           "java/util/List get (I)Ljava/lang/Object;"
         ],
         "note": "List receivers."
       },
       {
-        "files": ["ScientificLexer", "ScientificLiteral"],
+        "files": [
+          "ScientificLexer",
+          "ScientificLiteral"
+        ],
         "members": [
           "java/lang/String charAt (I)C"
         ],
         "note": "String receivers."
       },
       {
-        "files": ["ScientificEngine"],
-        "note": "Primitive array."
+        "files": [
+          "ScientificEngine"
+        ],
+        "note": "Primitive array and the bounded input List reads of the owned test-claim snapshot.",
+        "members": [
+          "java/util/List get (I)Ljava/lang/Object;"
+        ]
       }
     ],
     "nullable primitive": [
       {
-        "files": ["IndependentArithmetic", "ScientificEngine", "ScientificEvaluator", "ScientificEvidence"],
+        "files": [
+          "IndependentArithmetic",
+          "ScientificEngine",
+          "ScientificEvaluator",
+          "ScientificEvidence"
+        ],
         "members": [
           "java/lang/Integer intValue ()I",
           "java/lang/Integer valueOf (I)Ljava/lang/Integer;"
@@ -1350,7 +1871,9 @@
         "note": "Boxed Int?."
       },
       {
-        "files": ["ScientificLexer"],
+        "files": [
+          "ScientificLexer"
+        ],
         "members": [
           "java/lang/Character charValue ()C",
           "java/lang/Character valueOf (C)Ljava/lang/Character;"
@@ -1360,7 +1883,9 @@
     ],
     "string concatenation": [
       {
-        "files": ["ScientificEngine"],
+        "files": [
+          "ScientificEngine"
+        ],
         "members": [
           "java/lang/StringBuilder <init> ()V",
           "java/lang/StringBuilder append (C)Ljava/lang/StringBuilder;",
@@ -1373,8 +1898,13 @@
     "when expression": [
       {
         "files": [
-          "IndependentArithmetic", "IndependentCertificateChecker", "IndependentSource",
-          "IndependentSourceProof", "ScientificEngine", "ScientificEvaluator", "ScientificParser"
+          "IndependentArithmetic",
+          "IndependentCertificateChecker",
+          "IndependentSource",
+          "IndependentSourceProof",
+          "ScientificEngine",
+          "ScientificEvaluator",
+          "ScientificParser"
         ],
         "members": [
           "java/lang/Enum ordinal ()I"
@@ -1382,7 +1912,10 @@
         "note": "An enum subject is compiled to a switch over ordinals; other subjects need no member."
       },
       {
-        "files": ["ScientificIntervals", "ScientificLexer"],
+        "files": [
+          "ScientificIntervals",
+          "ScientificLexer"
+        ],
         "note": "Int or Char subject, or none."
       }
     ]

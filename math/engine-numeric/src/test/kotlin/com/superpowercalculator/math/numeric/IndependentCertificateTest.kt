@@ -123,10 +123,12 @@ class IndependentCertificateTest {
     // Finding N08: with no quota left to rebuild the digits, a literal claim that its own value
     // or attached evidence already disproves is still a mismatch, and only an honest one is unchecked.
     @Test fun disprovedLiteralClaimIsNotReportedAsUnchecked() =
-        run("123456789012345678901234567890", budget = ScientificBudget(verifierOperations = 0)) { req, c, m, ledger ->
+        run("123456789012345678901234567890", budget = ScientificBudget(componentBits = 128, verifierOperations = 0)) { req, c, m, ledger ->
             val r = c.evidence[0]
             val one = interval(m, "1", "1")
-            val oversized = BigInteger.ONE.shiftLeft(8192)
+            // IR03-05: valid Rational, but one bit beyond this request's component ceiling.
+            val oversized = BigInteger.ONE.shiftLeft(128)
+            assertEquals(129, oversized.bitLength())
             for (forged in listOf(altered(r, result = NumericCandidate.Exact(Rational.of(-1))),
                 altered(r, result = NumericCandidate.Exact(Rational.of(oversized, BigInteger.ONE))),
                 altered(r, result = NumericCandidate.Exact(Rational.of(BigInteger.ONE, oversized))),
@@ -684,7 +686,8 @@ class IndependentCertificateTest {
                 endpoint(nines, -3841), endpoint(BigInteger.ZERO, 0))) math.decimal(honest)
             val half = endpoint(BigInteger.valueOf(5), 1)
             for ((name, forged) in listOf("257 digits" to endpoint(BigInteger.TEN.pow(256), 0),
-                "below the least exponent" to endpoint(nines, 4352),
+                "below the least exponent" to endpoint(one, 4097),
+                "above the greatest scale" to endpoint(nines, 4352),
                 "above the greatest exponent" to endpoint(nines, -3842),
                 "zero with a scale" to endpoint(BigInteger.ZERO, 5),
                 "bits" to DirectedDecimals.Decimal(half.value, half.bits + 1L, half.digits, half.adjusted),

@@ -294,6 +294,50 @@ class ScientificEngineTest {
         }
     }
 
+    // IR03-04: a List may change its answer even on a single thread.
+    @Test fun verifiedPublicationUsesOwnedEvidenceNotCallerList() {
+        for (policy in ScientificVerification.entries) {
+            var finalReads = 0
+            val outcome = ScientificEngine.evaluateWithClock(request("1+1", policy = policy), clock) { c ->
+                val honest = c.candidate.evidence
+                val wrong = forgeExactThree(c).candidate.evidence.last()
+                val hostile = object : AbstractList<NodeEvidence>() {
+                    override val size = honest.size
+                    override fun get(index: Int): NodeEvidence =
+                        if (index != lastIndex || ++finalReads <= 2) honest[index] else wrong
+                }
+                claim(c, records = hostile)
+            }
+            val accepted = success(outcome)
+            assertEquals(ScientificCheckStatus.VERIFIED, accepted.metadata.checkStatus)
+            assertEquals(Rational.of(2), (accepted.value as ScientificValue.ExactReal).rational)
+            assertEquals(1, finalReads)
+        }
+    }
+
+    @Test fun verifiedPowerStepsAreCopiedExactlyOnce() {
+        for (policy in ScientificVerification.entries) {
+            var stepReads = 0
+            val outcome = ScientificEngine.evaluateWithClock(request("sqrt(2)^3", policy = policy), clock) { c ->
+                val proof = requireNotNull(c.candidate.evidence.last().power)
+                val original = proof.steps
+                val hostile = object : AbstractList<PowerStep>() {
+                    override val size = original.size
+                    override fun get(index: Int): PowerStep {
+                        stepReads++
+                        check(stepReads <= original.size)
+                        return original[index]
+                    }
+                }
+                lastRecord(c, power = EnclosedPowerEvidence(proof.exponent, hostile))
+            }
+            val accepted = success(outcome)
+            assertEquals(ScientificCheckStatus.VERIFIED, accepted.metadata.checkStatus)
+            assertEquals("2.828427124746190", accepted.value.displayText)
+            assertEquals(2, stepReads)
+        }
+    }
+
     // Finding N06: rounding used to read a forged candidate before the checker did, so some of
     // these claims ended as an internal error, an unresolved rounding or a resource limit.
     @Test fun forgedEvidenceIsAMismatchUnderBothPolicies() {
