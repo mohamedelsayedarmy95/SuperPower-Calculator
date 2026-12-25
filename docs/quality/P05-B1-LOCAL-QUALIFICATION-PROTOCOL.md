@@ -2,9 +2,9 @@
 
 **Document ID:** QUAL-P05-B1-001
 
-**Mission of origin:** CAL-P05-B1-SOVEREIGN-AUTONOMOUS-CLOSURE-02; revised by CAL-P05-B1-DEFINITIVE-GATE-CLOSURE-06
+**Mission of origin:** CAL-P05-B1-SOVEREIGN-AUTONOMOUS-CLOSURE-02; revised by CAL-P05-B1-SOVEREIGN-PRODUCTION-GUARD-CLOSURE-08
 
-**Status:** BLOCKED FOR REAL LAUNCH. The DG-06 host suite and source gate passed on the bound candidate. The dedicated guard is substitute-only. Independent acceptance, actual activation, renewed KGP disposition and stage authority are pending. [Closure evidence](../reports/CAL-P05-B1-DEFINITIVE-GATE-CLOSURE-06.md).
+**Status:** BLOCKED FOR REAL LAUNCH. PG-08 author host qualification and the source gate passed. Focused independent acceptance, approved production activation, Director trust-anchor provisioning, extracted distribution disposition, renewed CVE decision and exact stage orders remain pending. [PG-08 closure evidence](../reports/CAL-P05-B1-SOVEREIGN-PRODUCTION-GUARD-CLOSURE-08.md).
 
 ---
 
@@ -25,20 +25,20 @@ It cannot answer how the kernel behaves on a device, how fast it is or how much 
 | Workspace | `D:\Job\calculator`, the only workspace |
 | Remote | `origin`, private repository `mohamedelsayedarmy95/SuperPower-Calculator` |
 | Branch | `engineering/p04-direct-batch-01` |
-| Source candidate | commit `f15a45559d93c4e1fa9ade0a632a4289ab78dfa7`, tree `b624de2fb8fc4a56cb0fe3b51a11a9b48145c739` |
+| Source candidate | commit `4e5fc5fb26d66abc0c61f0b4ef7972be374a616b`, tree `bd5b279955166e389bc1cd0d86016d194085801b` |
 | `math/engine-numeric/src` | tree `5fe82cb34e9dc41bee1e4c8e8f57638944e1d960` |
-| `math/engine-numeric/audit` | tree `f1dc88fcd32814614005b5ca2df989be495880d4` |
-| `gradle/qualification` | tree `670d36a7bf86e3f38ee125f01d903c7af6225ba1` |
+| `math/engine-numeric/audit` | tree `e76a750c00d0836a36be9c93b91ddbec174d77c5` |
+| `gradle/qualification` | tree `7e7b8297e1a726d06f32479b9f0416380f44901e` |
 | `math/engine-numeric/build.gradle.kts` | blob `dea9c5d007dd40348c91ccab234f9e51114eb875` |
 | Last qualified baseline | Batch 10, launch `42000402e0b4109bf2c0f151a94e1407731deeb3`, tree `b0710f16b080aff9898d60faaefa3271677a02d8` |
 | Protected `main` | `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0`, tree `9732cad41ebc09024fc87b28b205dd4346c8e7fe` |
 | Local checkout on 2026-12-25 | `7f991f7331e00ba6c7cfbfb7e9eb45a3aca4be12`, clean at Sol's inspection; current local status/ancestry must be rechecked |
 
-The identities in this table bind the corrected source candidate, which is not yet accepted by a non-author. A change outside documentation or the separately authorized seventh lockfile requires a new binding and review. The **launch commit** is the exact commit that the Director's order names. Compared with the source candidate it may change only files under `docs/` and, from stage 4 on, add `math/engine-numeric/gradle.lockfile`. Any other difference is a different candidate, and this protocol must be bound to it again before use.
+The identities in this table bind the tested PG-08 infrastructure. Non-author review of the PG-08 delta is pending. Any activation change requires a new reviewed candidate and launch binding. Once activation is reviewed, further changes beyond documentation or the separately authorized seventh lockfile require a new binding. The **launch commit** is the exact commit that the Director's order names. Compared with the source candidate it may change only files under `docs/` and, from stage 4 on, add `math/engine-numeric/gradle.lockfile`. Any other difference is a different candidate, and this protocol must be bound to it again before use.
 
 ## 3. Conditions before stage 1
 
-1. A non-author has accepted the DG-06 correction delta and reconciled the host evidence. Real activation requires separately reviewed Director authentication and a bound production launch adapter for the receipt, observer and capture.
+1. A non-author has accepted the focused PG-08 delta and reconciled its host evidence. Review and bind a subsequent activation candidate after the Director provisions the trust anchor and dispositions.
 2. A Director's order names the stages, the executor and the launch commit. One order may cover several stages, and each stage can be used once. `D-45/B10` is consumed and covers nothing here.
 3. The Director has renewed the disposition of the build-tool advisories, `CVE-2026-53914` first, for exactly these Gradle runs. The dependency register requires this before any mission starts Gradle.
 4. The work costs nothing. It uses installed tools only: no download, no paid service, no GitHub Actions, no emulator, and no device before stage 6.
@@ -57,19 +57,22 @@ The identities in this table bind the corrected source candidate, which is not y
 
 ## 5. Qualification guard
 
-The exact argv for the three future Gradle stages is defined by `math/engine-numeric/audit/qualification_plan.py`. Its ordered prefix includes the preserved cache-cleanup init and `gradle/qualification/p05-b1-observer.init.gradle`. Submit the validated vector through the reviewed launch adapter after it is separately authorized. The current PowerShell entry point refuses Production before process creation and supports only the fixed echo substitute in an isolated host fixture.
+The future production entry is `gradle/qualification/p05-b1-guard.ps1` with the exact stage as its only production input. In this candidate the worker remains inactive and the Director certificate pin is unset. The separate substitute mode uses a fixed inert process and isolated mock receipts. Its authority cannot enter production.
 
 | Harness file | SHA-256 |
 |---|---|
-| `gradle/qualification/p05-b1-guard.ps1` | `281f18b5b5e71c974b15d8e323601d48703f608d9d344653d814aa97b3ee8756` |
-| `gradle/qualification/p05-b1-observer.init.gradle` | `f823864ac81cfaacd61859051a81f2fc081cd3a07ba05849b452acec554f2fd3` |
-| `math/engine-numeric/audit/qualification_guard.py` | `396f46f4ad601cf500319906f68015e6fc4d736a092a44725db93c456bdbbe7a` |
+| `gradle/qualification/p05-b1-guard.ps1` | `94402d48ab675520aa4ff8e48f4697c1cde61f096e68844b5feb300c5df78627` |
+| `gradle/qualification/p05-b1-observer.init.gradle` | `b026956668f5246561ef6ba65dc0c36ca651050ff9482f138259c02383914c45` |
+| `gradle/qualification/p05-b1-verify-director.ps1` | `e5fa1fefebe585d73de4ca4a645fffbf42ca986dee0e5dd25d8e0f8986c6c94e` |
+| `math/engine-numeric/audit/qualification_guard.py` | `76bd63b4b349483038c7fd937e78e099e72eaed020da83e4054278c48c17fb77` |
+| `math/engine-numeric/audit/production_qualification.py` | `88665a59fa2c06c2b49914a8716841ee7fd259e48406b57c1ad8cfcb26faf188` |
+| `math/engine-numeric/audit/qualification_capture.py` | `28a9c57218520f8b09c0b769aa8fcd1697e61756ae1542288a29b6ad1e0028d0` |
 | `math/engine-numeric/audit/qualification_plan.py` | `824a0b1309f99e66a43041f36c77626ffeba19d60289fe183e2a13deefcb7cdd` |
-| Historical `tmp/p04-direct-batch-10-qualification/guard.ps1` | `85142774328dbd744ee566b92fbb4e6c2e4240dbfc029a236a366497842e9958` |
-| Historical `tmp/mission06-observe.init.gradle` | `6a0886f8f83d6223ed3e90920bbc9a1b0140ec1012e5d37b0a0428120d43b545` |
-| Preserved `gradle/no-cache-cleanup.init.gradle.kts` | `fc99acf4d8dd245c225671c8ee947ec6f67a9c0d1fa785606048c5fd96c39fa5` |
+| `gradle/no-cache-cleanup.init.gradle.kts` | `fc99acf4d8dd245c225671c8ee947ec6f67a9c0d1fa785606048c5fd96c39fa5` |
 
-Every future Gradle log must contain these three lines.
+The adapter preserves `qualification_plan.py`'s exact Gradle argument vector. It prepares the installed Gradle 8.9 launcher and instrumentation-agent arguments with the absolute approved Temurin `java.exe`. No shell or wrapper bootstrap supplies arguments. The wrapper scripts, JAR and properties remain bound. The extracted inventory is signed through the preflight and order. Its matching local fingerprint and the wrapper's ZIP pin do not establish vendor provenance while the original ZIP is absent.
+
+Every future Gradle log must contain the three controls below. A reported download, nonzero exit or missing control fails the stage.
 
 ```text
 SuperPower: shared-cache cleanup disabled for this invocation
@@ -77,15 +80,19 @@ B1: offline=true buildCache=false configurationCacheRequested=false
 B1: exact approved task graph; no KAPT/KSP
 ```
 
-Any reported download fails the stage. Report the exact missing coordinate. Preserve offline mode and strict dependency verification.
+## 5A. Director, preflight and one use
 
-## 5A. Exact invocation and task graph
+The Director must confirm a dedicated RSA certificate pin through an independently authenticated channel. Non-author review of the activation change pins its exact DER SHA-256. A detached CMS order in `director.json` and `director.p7s` is verified with Windows .NET. Its sole signer must use the pinned certificate, SHA-256 and a valid RSA key/certificate. The local trust store and caller options do not supply the Director pin. Authorize one mission, stage, account and Windows SID, launch commit/tree, validity window, receipt and unique order ID. Bind the exact canonical plan, preflight, executable argv/environment and guard/observer/cleanup/wrapper/distribution identities to the signed bytes. The two decision records must explicitly cover the extracted Gradle 8.9 inventory and bounded CVE-2026-53914 offline scope. Nothing in this document supplies a signed order or a risk acceptance.
 
-The host evidence exercises a real Windows PowerShell 5.1 entry and a harmless subprocess. The worker verifies the strict plan, launch commit/tree, raw tracked input identities, wrapper files, extracted distribution inventory, preflight, effective child environment and reparse-free fixture paths. The checked argv is passed as an argument array. Mock receipts use exclusive creation in isolated `b1-host-fixture-*` directories. Replay and concurrent attempts fail after the first receipt, including on spawn failure. Retain partial logs and outcome metadata.
+Each fresh stage folder starts with exactly `plan.json`, `preflight.json`, `director.json` and `director.p7s`. The plan is the strict schema in `qualification_plan.py` in sorted-key compact ASCII JSON. The signed plan digest binds those raw bytes. Preflight schema 1 binds status, workspace, stage, launch commit/tree, `inputSha256`, `executables`, `artifactInputs`, `gitConfigSha256`, `cachedPinsSha256` and `excludedCachedAlternates`. The latter records the known inert unpinned transform-api alternate separately. It does not authorize its selection. Strict dependency verification remains required. The authenticated environment hash covers the approved child environment before adding the plan path and its digest derived from the verified order. This avoids a cyclic plan hash.
 
-Real activation needs an independently authenticated Director order for the stage, executor, launch identity, plan, preflight, executable and inputs, plus a renewed bounded KGP disposition. A local mock authority is fixture data. Bind the canonical workspace, runner, distribution inventory, relevant build settings and local/ignored inputs to the actual preflight. Refuse unapproved init scripts and JVM/Gradle option variables before settings. Bind the approved environment and prevent concurrent writers during preflight, receipt, process start and capture. The cached distribution is extracted. Approval of its inventory remains part of preflight because the original distribution zip is absent.
+Before consuming an order, verify canonical reparse-free paths, the approved Git configuration, clean state, actual tracked and relevant local inputs, both init scripts and no implicit scripts, installed dependencies, native executable paths and options, source/SDK files, disk headroom and no competing build, Git or IDE processes. The observer repeats the effective-init, offline/cache, digest and STRICT checks where the lifecycle allows, then checks the exact task set before actions. The observer's host policy tests do not exercise actual Gradle initialization. Initialization can run implicit scripts before its callbacks, so the pre-launch checks remain mandatory.
 
-The future adapter must use the absolute reviewed wrapper and exact vector, preserving argument boundaries. Create the real stage receipt at the validated stage path with exclusive creation immediately before spawn. Bind and preserve the preflight, plan, log, receipt and output capture. Supply the raw plan path and approved SHA-256 to the observer in the controlled child environment. The observer checks the digest and its own identity, requires offline/cache restrictions before settings, and compares the actual task set in `taskGraph.whenReady` before actions. Initialization and configuration run earlier. Their integrity depends on pre-launch controls. The observer integration is **SOURCE INSPECTED — NOT RUN**.
+Hold the cooperative writer lock through capture. Recheck signed bytes and live inputs before spawning. Persist the exclusive stage receipt before process creation. An existing receipt consumes that stage and the same authorization ID cannot be replayed across stages. Keep separate raw stdout/stderr, exit status, timestamps, partial evidence and a sealed inventory. Never remove a failed receipt or retry under the same order. Only a separately reviewed authorized operator may prepare a new stage. Cooperative locks and path/hash checks do not defeat a hostile privileged process with equivalent local write access.
+
+Stages 4 and 5 each require the production output directory to be absent at launch. Preserve Stage 4 evidence and authorize any necessary preparation of a fresh Stage 5 output location separately. The adapter verifies fresh file timestamps and class/module completeness, writes `output-capture.json` in the existing API24 schema, and writes `output-measurements.json` with sizes, timestamps, per-file digests and the stderr digest. The `compileLogSha256` identifies the raw stdout file. No Stage 4 capture may be reused for Stage 5.
+
+Actual production launch and Gradle observer lifecycle are **NOT RUN**.
 
 ## 6. Stages
 
@@ -131,7 +138,7 @@ cmd.exe /d /c "python -B -m unittest discover -s math/engine-numeric/audit -p te
 cmd.exe /d /c "python -B math/engine-numeric/audit/api24_gate.py --api-versions D:\Development\Android\Sdk\platforms\android-36\data\api-versions.xml --api-sha256 923f7e6367759e127679b6b5a4156ee801100e3cc07dc1d99cb811e791e45435 > tmp\p05-b1-qualification\stage-2\source-scan.log 2>&1"
 ```
 
-**Pass:** both commands exit with 0. The first log reports `Ran 90 tests` and `OK`, with nothing skipped. The second log is exactly:
+**Pass:** both commands exit with 0. The first log reports `Ran 113 tests` and `OK`, with nothing skipped. The second log is exactly:
 
 ```text
 SOURCE_GATE_PASS: 19 files; 161 rows; 1695 reviewed uses; 82 platform members
@@ -139,7 +146,7 @@ API_LEVELS_PASS: 923f7e6367759e127679b6b5a4156ee801100e3cc07dc1d99cb811e791e4543
 COMPILED_GATE_NOT_RUN; source names alone do not establish API 24 compatibility
 ```
 
-The DG-06 author ran these host checks in an isolated worktree. Independent reconciliation and verification of the eventual canonical launch identity are pending. Manual exact per-use classification still requires non-author review; this does not prove generated references or Android compatibility. The recorded SDK XML digest must be rechecked against the approved local input.
+The PG-08 author ran these host checks in the existing isolated worktree. Run the authorized pinned Groovy observer policy suite separately and reconcile its 16 cases. Independent reconciliation and verification of the eventual canonical launch identity are pending. Manual exact per-use classification still requires non-author review; this does not prove generated references or Android compatibility. The recorded SDK XML digest must be rechecked against the approved local input.
 
 ### Stage 3: seventh lockfile
 
@@ -207,11 +214,11 @@ One Gradle run with these arguments. They are those of Batch 10 plus the new tes
 -Pkotlin.compiler.execution.strategy=in-process --rerun-tasks --continue :math:contracts:test :math:parser:test :math:engine-exact:test :math:engine-numeric:test :core:designsystem:testDebugUnitTest :core:designsystem:testReleaseUnitTest :app:testDebugUnitTest :app:testReleaseUnitTest :app:lintDebug :app:lintRelease
 ```
 
-The preflight and reconciliation scripts of Batch 10 are copied to the new folder and bound to new values. Only these values change:
+Use the reviewed PG-08 adapter and distinct Stage 5 authority, receipt, logs and capture. Reconcile the following targets against the historical Batch 10 baseline:
 
 | Value | Batch 10 | This run |
 |---|---|---|
-| Launch commit and frozen source | Batch 10 identities | launch commit of this stage and source candidate `b27c3779…` |
+| Launch commit and frozen source | Batch 10 identities | exact Director-authorized Stage 5 launch and independently accepted activation candidate from section 2 |
 | Entry tasks | 9 | 10 |
 | Test cases and XML files | 1,484 in 89 | 1,709 in 95 |
 | Kotlin compilations | 14 | 16 |

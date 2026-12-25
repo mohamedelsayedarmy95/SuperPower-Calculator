@@ -473,3 +473,7 @@ The added figures count the authored `@Test` methods, none of them parameterized
 DG-06 executed 60 API audit methods, five plan methods, 19 substitute guard methods and six synthetic Git methods. All 90 passed with zero failures, errors and skips. The actual Gradle observer, compiled-reference scan, seventh lockfile and device checks remain NOT RUN or PENDING. R-06 independent acceptance and production guard activation remain separate gates. [Closure evidence](../reports/CAL-P05-B1-DEFINITIVE-GATE-CLOSURE-06.md) · [Qualification protocol](P05-B1-LOCAL-QUALIFICATION-PROTOCOL.md).
 
 The separate author model comparison documented in [RC-01–04](../reports/CAL-P05-B1-SOVEREIGN-BLOCKER-CLOSURE-04.md) remains historical analytical evidence.
+
+## P05-B1 PG-08 — Production guard host evidence
+
+The frozen PG-08 candidate `4e5fc5fb26d66abc0c61f0b4ef7972be374a616b` / `bd5b279955166e389bc1cd0d86016d194085801b` passed 113 Python host methods and 16 isolated Groovy 3.0.21 policy cases. The 90 historical DG-06 methods remain part of the Python suite and the accepted DG-06 logs are preserved. The installed SDK XML source gate passed. Production activation and the Director certificate pin are unset. Real Gradle, the observer lifecycle, compiler, project JUnit, lint and actual compiled API24 qualification remain NOT RUN. The prospective project count remains 1,709 in 95 XML files. [PG-08 closure evidence](../reports/CAL-P05-B1-SOVEREIGN-PRODUCTION-GUARD-CLOSURE-08.md) · [qualification protocol](P05-B1-LOCAL-QUALIFICATION-PROTOCOL.md).

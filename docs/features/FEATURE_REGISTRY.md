@@ -82,7 +82,7 @@ Corrected frozen source candidate `122584eab1b4f9aac56a364845227947ce2ccdb4` / `
 
 ### 2.6 P05 B1 Numeric Kernel (source candidate, 2026-12-25)
 
-Module `:math:engine-numeric`, DG-06 author candidate `f15a45559d93c4e1fa9ade0a632a4289ab78dfa7` / `b624de2fb8fc4a56cb0fe3b51a11a9b48145c739`. Its source gate and 90 host audit, plan, substitute guard and Git fixture tests passed. The 225 project JUnit methods, compilation, compiled references and device checks remain NOT RUN. R-06 independent acceptance is pending. The app does not use the module. [Closure evidence](../reports/CAL-P05-B1-DEFINITIVE-GATE-CLOSURE-06.md) · [Qualification protocol](../quality/P05-B1-LOCAL-QUALIFICATION-PROTOCOL.md).
+Module `:math:engine-numeric` retains its DG-06 source and mathematics. PG-08 addresses qualification infrastructure only. The author candidate `4e5fc5fb26d66abc0c61f0b4ef7972be374a616b` passed 113 Python host methods, 16 isolated Groovy policy cases and the source gate. Production activation, real Gradle, the observer lifecycle, compilation, 225 project JUnit methods and compiled API24 qualification are still gated. [PG-08 closure evidence](../reports/CAL-P05-B1-SOVEREIGN-PRODUCTION-GUARD-CLOSURE-08.md).
 
 | ID | Capability | Status | Primary evidence & explicit limitations |
 |---|---|---|---|
