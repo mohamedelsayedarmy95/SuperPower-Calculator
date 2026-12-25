@@ -4,6 +4,8 @@ pluginManager.apply("org.jetbrains.kotlin.jvm")
 extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        // Keep generated lambdas/SAM and concatenation on API24-compatible JVM forms.
+        freeCompilerArgs.addAll("-Xlambdas=class", "-Xsam-conversions=class", "-Xstring-concat=inline")
     }
 }
 

@@ -30,7 +30,8 @@
     ],
     "IndependentSource": [
       "String length/charAt; ArrayList(int)/add/get/remove(int)/size/isEmpty",
-      "Kotlin last/indices/ranges and primitive char/int operations"
+      "Kotlin last/indices/ranges and primitive char/int operations",
+      "Collection.isEmpty()Z through Kotlin isNotEmpty lowering; predicted compiled reference."
     ],
     "IndependentSourceProof": [
       "BigInteger valueOf(long)/signum; ZERO/ONE"
@@ -39,14 +40,16 @@
       "RuntimeException inherited through scientific types; primitive arithmetic; contract clock/cancellation calls (not platform calls)"
     ],
     "ScientificBudget": [
-      "RuntimeException() for internal failure classes; require lowering; generated data-class methods pending compiled scan"
+      "RuntimeException() for internal failure classes; require lowering; generated data-class methods pending compiled scan",
+      "Generated data-class toString uses inline StringBuilder concatenation under CP-1 option; compiled result NOT RUN."
     ],
     "ScientificEngine": [
-      "BigInteger.toString(); BigDecimal.toString(); String.length; Enum.name; Kotlin concatenation lowered to StringBuilder; private sealed result classes"
+      "BigInteger.toString(); BigDecimal.toString(); String.length; Enum.name; Kotlin concatenation expected to lower to StringBuilder with -Xstring-concat=inline; compiled result NOT RUN; private sealed result classes"
     ],
     "ScientificEvaluator": [
       "BigInteger signum/bitLength/intValue (<=10 bits)/longValue (<=63 bits); ZERO/ONE",
-      "ArrayList(int)/add/get; List size/get"
+      "ArrayList(int)/add/get; List size/get",
+      "Collection.isEmpty()Z through Kotlin isNotEmpty lowering; predicted compiled reference."
     ],
     "ScientificEvidence": [
       "List last via Kotlin"
@@ -58,7 +61,8 @@
       "RoundingMode FLOOR/CEILING/HALF_EVEN; no direct java.math arithmetic beyond wrapped helper"
     ],
     "ScientificLexer": [
-      "String length/charAt; ArrayList(int)/add/size"
+      "String length/charAt; ArrayList(int)/add/size",
+      "Nullable Char boxing/unboxing: Character.valueOf(char)/charValue(); generated references not observed in B1."
     ],
     "ScientificLiteral": [
       "String length/charAt; StringBuilder(int)/append(char)/length/toString; BigInteger(String)/bitLength; ZERO/ONE"
@@ -438,6 +442,11 @@
         "java/util/List",
         "get",
         "(I)Ljava/lang/Object;"
+      ],
+      [
+        "java/util/Collection",
+        "isEmpty",
+        "()Z"
       ]
     ],
     "IndependentSourceProof": [
@@ -468,6 +477,31 @@
         "java/lang/RuntimeException",
         "<init>",
         "()V"
+      ],
+      [
+        "java/lang/StringBuilder",
+        "<init>",
+        "()V"
+      ],
+      [
+        "java/lang/StringBuilder",
+        "append",
+        "(Ljava/lang/String;)Ljava/lang/StringBuilder;"
+      ],
+      [
+        "java/lang/StringBuilder",
+        "toString",
+        "()Ljava/lang/String;"
+      ],
+      [
+        "java/lang/StringBuilder",
+        "append",
+        "(I)Ljava/lang/StringBuilder;"
+      ],
+      [
+        "java/lang/StringBuilder",
+        "append",
+        "(J)Ljava/lang/StringBuilder;"
       ]
     ],
     "ScientificEngine": [
@@ -489,6 +523,21 @@
       [
         "java/lang/Enum",
         "name",
+        "()Ljava/lang/String;"
+      ],
+      [
+        "java/lang/StringBuilder",
+        "<init>",
+        "()V"
+      ],
+      [
+        "java/lang/StringBuilder",
+        "append",
+        "(Ljava/lang/String;)Ljava/lang/StringBuilder;"
+      ],
+      [
+        "java/lang/StringBuilder",
+        "toString",
         "()Ljava/lang/String;"
       ]
     ],
@@ -547,6 +596,11 @@
         "java/util/List",
         "get",
         "(I)Ljava/lang/Object;"
+      ],
+      [
+        "java/util/Collection",
+        "isEmpty",
+        "()Z"
       ]
     ],
     "ScientificEvidence": [
@@ -615,6 +669,16 @@
         "java/util/ArrayList",
         "size",
         "()I"
+      ],
+      [
+        "java/lang/Character",
+        "valueOf",
+        "(C)Ljava/lang/Character;"
+      ],
+      [
+        "java/lang/Character",
+        "charValue",
+        "()C"
       ]
     ],
     "ScientificLiteral": [

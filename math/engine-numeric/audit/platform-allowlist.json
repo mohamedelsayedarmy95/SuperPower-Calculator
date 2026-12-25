@@ -162,6 +162,16 @@
       "owner": "java/util/Arrays",
       "apiAtMost": 24,
       "reference": "https://developer.android.com/reference/java/util/Arrays"
+    },
+    {
+      "owner": "java/lang/Void",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Void"
+    },
+    {
+      "owner": "java/lang/Character",
+      "apiAtMost": 24,
+      "reference": "https://developer.android.com/reference/java/lang/Character"
     }
   ],
   "members": [
@@ -956,6 +966,30 @@
       "apiAtMost": 24,
       "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
       "reference": "https://developer.android.com/reference/java/math/RoundingMode"
+    },
+    {
+      "owner": "java/lang/Object",
+      "name": "clone",
+      "descriptor": "()Ljava/lang/Object;",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Object"
+    },
+    {
+      "owner": "java/lang/Character",
+      "name": "valueOf",
+      "descriptor": "(C)Ljava/lang/Character;",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Character"
+    },
+    {
+      "owner": "java/lang/Character",
+      "name": "charValue",
+      "descriptor": "()C",
+      "apiAtMost": 24,
+      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
+      "reference": "https://developer.android.com/reference/java/lang/Character"
     }
   ]
 }
