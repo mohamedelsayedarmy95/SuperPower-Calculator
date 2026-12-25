@@ -23,6 +23,8 @@ from typing import NamedTuple
 from xml.etree import ElementTree
 import zipfile
 
+from jvm_signatures import signature_types
+
 AUDIT = Path(__file__).resolve().parent
 MODULE = AUDIT.parent
 PACKAGE = "com/superpowercalculator/math/numeric/"
@@ -487,6 +489,7 @@ class ClassFile:
     def descriptor(self, index, grammar):
         descriptor = self.text(index)
         require(re.fullmatch(grammar, descriptor), f"malformed descriptor: {descriptor}")
+        self.attribute_types.update(re.findall(rf"L({BINARY_NAME});", descriptor))
         return descriptor
 
     def read_attributes(self, context, flags=0):
@@ -655,13 +658,27 @@ class ClassFile:
                 item = self.class_name(self.number(2))
                 if item.startswith(PACKAGE):
                     self.owned_classes.add(item)
+        elif name == "PermittedSubclasses":
+            require(context == "class" and not self.access & 0x0010,
+                    "invalid PermittedSubclasses context")
+            require(end - self.offset >= 2, "invalid PermittedSubclasses length")
+            count = self.number(2)
+            require(end - self.offset == 2 * count, "invalid PermittedSubclasses length")
+            subclasses = set()
+            for _ in range(count):
+                item = self.class_name(self.number(2))
+                require(not item.startswith("[") and item != self.name, "invalid permitted subclass")
+                require(item not in subclasses, "duplicate permitted subclass")
+                subclasses.add(item)
+            self.attribute_types.update(subclasses)
+            self.owned_classes.update(item for item in subclasses if item.startswith(PACKAGE))
         elif name == "Exceptions":
             require(context == "method", "Exceptions outside method")
             for _ in range(self.number(2)):
                 self.class_name(self.number(2))
         elif name == "Signature":
             require(context != "code", "Signature inside Code")
-            self.text(self.number(2))
+            self.attribute_types.update(signature_types(self.text(self.number(2)), context))
         elif name == "ConstantValue":
             require(context == "field", "ConstantValue outside field")
             index = self.number(2)
@@ -685,7 +702,7 @@ class ClassFile:
                 if name == "LocalVariableTable":
                     self.descriptor(self.number(2), FIELD_TYPE)
                 else:
-                    self.text(self.number(2))
+                    self.attribute_types.update(signature_types(self.text(self.number(2)), "field"))
                 self.number(2)
         elif name == "StackMapTable":
             require(context == "code", "stack map outside Code")
@@ -722,7 +739,7 @@ class ClassFile:
                     found.add(name)
             elif entry is not None and entry[0] == 1:
                 found.update(name.decode("ascii") for name in TYPE_IN_TEXT.findall(entry[1]))
-        return found
+        return found | self.attribute_types
 
 
 def module_class(data):
@@ -1072,7 +1089,8 @@ def run(arguments):
                                       platform, annotations, capture["outputs"])
     finally:
         platform.close()
-    reviewed = {name: blob_id((AUDIT / name).read_bytes()) for name in (*REVIEWED, Path(__file__).name)}
+    reviewed = {name: blob_id((AUDIT / name).read_bytes())
+                for name in (*REVIEWED, Path(__file__).name, "jvm_signatures.py")}
     reviewed.update({"apiVersionsSha256": api_digest, "sdkJarSha256": arguments.sdk_sha256,
                      "kotlinRuntimeSha256": manifest["kotlinRuntime"]["sha256"],
                      "annotationsSha256": annotation_digest, "outputCaptureSha256": capture_digest})

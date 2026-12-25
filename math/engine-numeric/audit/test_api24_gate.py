@@ -13,6 +13,8 @@ from types import SimpleNamespace
 import unittest
 import zipfile
 
+from jvm_signatures import signature_types
+
 from api24_gate import (AUDIT, MODULE, PACKAGE, ClassFile, blob_id, check_inventory, check_levels,
                         clean_source, compiled_gate, module_class, needed_rows, read_policy,
                         read_runtime, read_sources, seal, check_sites, site_locations,
@@ -45,7 +47,9 @@ def needed(code, library=""):
 
 def class_file(name=FOO, source="Foo.kt", parent="java/lang/Object", declares=(), refers=(),
                mentions=(), constants=(), version=(61, 0), tail=b"", interfaces=(),
-               access=0x21, no_code=False, enum_annotation=None, inner_classes=(), fields=()):
+               access=0x21, no_code=False, enum_annotation=None, inner_classes=(), fields=(),
+               signature=None, local_signature=None, permitted=None,
+               extra_class_attributes=(), extra_method_attributes=()):
     """Synthetic minimal reference-bearing class, never evidence of compiler output.
 
     Concrete fixture methods contain a structural Code attribute. This fixture
@@ -74,15 +78,21 @@ def class_file(name=FOO, source="Foo.kt", parent="java/lang/Object", declares=()
     methods = b""
     for member, descriptor, *specified in declares:
         flags = specified[0] if specified else (0x0401 if access & 0x0200 else 1)
-        attributes = b""
+        attributes = []
         if not (flags & 0x0400) and not no_code:
             # A return of the descriptor's kind, with no references of its own.
             result = descriptor.partition(")")[2][:1]
             code = {"V": b"\xb1", "J": b"\x09\xad", "F": b"\x0b\xae",
                     "D": b"\x0e\xaf", "L": b"\x01\xb0", "[": b"\x01\xb0"}.get(result, b"\x03\xac")
-            payload = u2(2) + u2(64) + struct.pack(">I", len(code)) + code + u2(0) + u2(0)
-            attributes = attribute("Code", payload)
-        methods += u2(flags) + u2(text(member)) + u2(text(descriptor)) + u2(int(bool(attributes))) + attributes
+            local_attrs = []
+            if local_signature is not None:
+                local = u2(1) + u2(0) + u2(len(code)) + u2(text("value")) + u2(text(local_signature)) + u2(0)
+                local_attrs.append(attribute("LocalVariableTypeTable", local))
+            payload = (u2(2) + u2(64) + struct.pack(">I", len(code)) + code + u2(0)
+                       + u2(len(local_attrs)) + b"".join(local_attrs))
+            attributes.append(attribute("Code", payload))
+        attributes.extend(attribute(key, data) for key, data in extra_method_attributes)
+        methods += u2(flags) + u2(text(member)) + u2(text(descriptor)) + u2(len(attributes)) + b"".join(attributes)
     field_table = b"".join(u2(0x0001) + u2(text(member)) + u2(text(desc)) + u2(0)
                            for member, desc in fields)
     for reference in refers:
@@ -100,6 +110,12 @@ def class_file(name=FOO, source="Foo.kt", parent="java/lang/Object", declares=()
     attributes = []
     if source is not None:
         attributes.append(attribute("SourceFile", u2(text(source))))
+    if signature is not None:
+        attributes.append(attribute("Signature", u2(text(signature))))
+    if permitted is not None:
+        entries = b"".join(u2(item if isinstance(item, int) else class_constant(item)) for item in permitted)
+        attributes.append(attribute("PermittedSubclasses", u2(len(permitted)) + entries))
+    attributes.extend(attribute(key, data) for key, data in extra_class_attributes)
     if enum_annotation:
         annotation, enum_type, member = enum_annotation
         payload = u2(1) + u2(text("L" + annotation + ";")) + u2(1) + u2(text("value"))
@@ -362,6 +378,51 @@ class ClassFileTest(unittest.TestCase):
             self.assertEqual({"kotlin/Unit"}, set(read_runtime(jar, digest)))
             with self.assertRaisesRegex(ValueError, "not the pinned"):
                 read_runtime(jar, "0" * 64)
+
+
+    def test_permitted_subclasses_valid_and_malformed_structures(self):
+        child = FOO + "$Child"
+        self.assertEqual({child}, module_class(class_file(permitted=[child])).owned_classes)
+        bad = (
+            ("length", class_file(extra_class_attributes=[("PermittedSubclasses", b"\0\1")])),
+            ("index", class_file(permitted=[0])),
+            ("index", class_file(permitted=[1])),
+            ("index", class_file(permitted=[65535])),
+            ("context", class_file(declares=[("work", "()V")],
+                                   extra_method_attributes=[("PermittedSubclasses", b"\0\0")])),
+            ("duplicate attribute", class_file(permitted=[], extra_class_attributes=[
+                ("PermittedSubclasses", b"\0\0")])),
+            ("duplicate permitted subclass", class_file(permitted=[child, child])),
+            ("invalid permitted subclass", class_file(permitted=["[Ljava/lang/Object;"])),
+            ("invalid permitted subclass", class_file(permitted=[FOO])),
+        )
+        for pattern, data in bad:
+            with self.subTest(pattern=pattern), self.assertRaisesRegex(ValueError, pattern):
+                module_class(data)
+
+
+class SignatureTest(unittest.TestCase):
+    def test_complete_signature_grammar(self):
+        self.assertEqual({"java/lang/Object", "java/util/Map$Entry", "java/lang/Comparable"},
+                         signature_types("<T::Ljava/lang/Comparable<TT;>;U:>Ljava/lang/Object;"
+                                         "Ljava/util/Map<TT;TU;>.Entry<*>;", "class"))
+        self.assertEqual({"java/lang/Number", "java/lang/String", "java/util/List", "java/io/IOException"},
+                         signature_types("<E:Ljava/lang/Number;>([I[TE;Ljava/util/List<+Ljava/lang/String;>;)"
+                                         "Ljava/util/List<-TE;>;^TE;^Ljava/io/IOException;", "method"))
+        self.assertEqual({"java/lang/Character$UnicodeBlock"},
+                         signature_types("[Ljava/lang/Character.UnicodeBlock;", "field"))
+
+    def test_signatures_reject_malformed_and_oversized_input(self):
+        malformed = ("", "L", "Lpkg/Type", "Lpkg//Type;", "Lpkg/Type<>;", "Lpkg/Type<TT;>.",
+                     "Lpkg/Type<+I>;", "Lpkg/Type..Nested;", "Lpkg/Type;;", "[V", "TT",
+                     "Lpkg/Type<" * 70 + "TT;" + ">;" * 70, "[" * 70 + "Ljava/lang/Object;",
+                     "L" * 65536)
+        for text in malformed:
+            with self.subTest(length=len(text), prefix=text[:30]), self.assertRaisesRegex(ValueError, "signature"):
+                signature_types(text, "field")
+        for text in ("(I", "(V)V", "()V^[I", "<T:Ljava/lang/Object;T:>()V"):
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, "signature"):
+                signature_types(text, "method")
 
 
 class CompiledGateTest(unittest.TestCase):
@@ -738,6 +799,34 @@ class Ir03CompiledTest(unittest.TestCase):
         del declarations[second]
         with self.assertRaisesRegex(ValueError, "missing class"):
             resolve()
+
+
+    def test_permitted_subclasses_are_required_in_complete_output(self):
+        child = FOO + "$Child"
+        outer = class_file(permitted=[child])
+        self.refuse(r"missing nested/generated class.*Foo\$Child", outer)
+        self.assertEqual({FOO + ".class", child + ".class"},
+                         set(self.run_gate(outer, class_file(child, parent=FOO))[0]))
+
+    def test_nested_reference_checked_in_signature_and_local_type_table(self):
+        rejected = "Ljava/lang/Character.UnicodeBlock;"
+        rules = policy((OBJECT_INIT, "java/lang/Character charValue ()C"))
+        fixtures = (class_file(signature="Ljava/lang/Object;Lkotlin/Pair<" + rejected + ">;"),
+                    class_file(declares=[("work", "()V")], local_signature=rejected))
+        runtime = {"kotlin/Pair": ClassFile(class_file("kotlin/Pair", source=None))}
+        for fixture in fixtures:
+            self.assertIn("java/lang/Character$UnicodeBlock", module_class(fixture).types())
+            self.refuse(r"java/lang/Character\$UnicodeBlock", fixture, runtime=runtime, rules=rules)
+        with self.assertRaisesRegex(ValueError, "malformed generic signature"):
+            module_class(class_file(signature="Ljava/lang/Object"))
+        with self.assertRaisesRegex(ValueError, "malformed generic signature"):
+            module_class(class_file(declares=[("work", "()V")], local_signature="Lx/Y<+>"))
+
+    def test_signature_referenced_module_type_is_required(self):
+        local = "L" + FOO + ".Nested;"
+        outer = class_file(declares=[("work", "()V")], local_signature=local)
+        self.refuse(r"Foo\$Nested", outer)
+        self.assertEqual(2, len(self.run_gate(outer, class_file(FOO + "$Nested"))[0]))
 
 
 class ApiLevelTest(unittest.TestCase):
