@@ -1,2766 +1,1390 @@
 {
-  "schema": 1,
-  "scope": "manual exact-descriptor inventory plus mechanically compared lexical name classification; not compiler-resolved overload analysis",
-  "shared": "Kotlin stdlib, project contract calls, generated/bridge/boxing/enum/collection lowering subject to compiled exact-descriptor gate. No wildcard members.",
-  "files": {
-    "BoundedIntegers": [
-      "BigInteger signum/bitLength/abs/add/subtract/multiply/divide/gcd/negate/compareTo/shiftLeft/shiftRight; ONE/TEN"
+  "schema": 2,
+  "scope": "One reviewed row for each name and file that the module's declarations do not settle, and for each construct that reaches the platform without a name. Lexical, not compiler-resolved: the compiled scan decides.",
+  "names": {
+    "abs": [
+      {
+        "basis": "PLATFORM",
+        "files": ["BoundedIntegers"],
+        "members": [
+          "java/math/BigInteger abs ()Ljava/math/BigInteger;"
+        ],
+        "note": "BigInteger receiver."
+      }
     ],
-    "DirectedDecimals": [
-      "BigInteger signum/bitLength/getLowestSetBit; ZERO",
-      "BigDecimal(BigInteger,int), signum/scale/precision/unscaledValue/compareTo/add/subtract/multiply/negate/round(MathContext)/divide(BigDecimal,MathContext)",
-      "MathContext(int,RoundingMode); FLOOR/CEILING"
+    "add": [
+      {
+        "basis": "PLATFORM",
+        "files": ["BoundedIntegers"],
+        "members": [
+          "java/math/BigInteger add (Ljava/math/BigInteger;)Ljava/math/BigInteger;"
+        ],
+        "note": "BigInteger operands inside the module's own add."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals"],
+        "members": [
+          "java/math/BigDecimal add (Ljava/math/BigDecimal;)Ljava/math/BigDecimal;"
+        ],
+        "note": "BigDecimal operands inside the module's own add."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": [
+          "IndependentCertificateChecker", "IndependentSource", "ScientificEvaluator",
+          "ScientificLexer", "ScientificParser"
+        ],
+        "members": [
+          "java/util/ArrayList add (Ljava/lang/Object;)Z"
+        ],
+        "note": "ArrayList receivers; in the evaluator also the module's own add."
+      },
+      {
+        "basis": "MODULE",
+        "files": [
+          "DirectedRoots", "IndependentArithmetic", "IndependentRounding", "IndependentSourceProof",
+          "ScientificExact", "ScientificIntervals"
+        ],
+        "note": "Declared by the bounded integer, exact, interval and checker layers."
+      }
     ],
-    "DirectedRoots": [
-      "BigInteger signum/bitLength; ONE",
-      "BigDecimal unscaledValue; RoundingMode",
-      "Shared grid/floor root for both exact rational endpoints, no new direct platform calls; 54-credit source-derived target for sqrt(2) at w32."
+    "also": [
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentSourceProof", "ScientificEngine", "ScientificEvaluator"],
+        "note": "Inline scope function."
+      }
     ],
-    "IndependentArithmetic": [
-      "Object.getClass; BigInteger/BigDecimal class literals",
-      "BigInteger signum/bitLength/intValue (<=10 bits); ZERO/ONE",
-      "BigDecimal scale/unscaledValue/precision",
-      "Strict nonsquare bracket replaces verifier bisection; getLowestSetBit supports preflight exact magnitude."
+    "and": [
+      {
+        "basis": "KOTLIN",
+        "files": [
+          "BoundedIntegers", "IndependentCertificateChecker", "ScientificEvaluator", "ScientificExact"
+        ],
+        "note": "Bit operation on int."
+      }
     ],
-    "IndependentCertificateChecker": [
-      "BigInteger signum",
-      "ArrayList(int)/add/get; List size/get; last lowered through Kotlin",
-      "Select independently checked reduced component and verify strict adjacent-square bracket; no direct platform additions."
+    "append": [
+      {
+        "basis": "PLATFORM",
+        "files": ["ScientificLiteral"],
+        "members": [
+          "java/lang/StringBuilder append (C)Ljava/lang/StringBuilder;"
+        ],
+        "note": "StringBuilder receiver, char argument."
+      }
     ],
-    "IndependentRounding": [
-      "BigInteger signum/testBit(int); ONE",
-      "BigDecimal(BigInteger,int)/precision/scale/unscaledValue"
+    "ArrayList": [
+      {
+        "basis": "PLATFORM",
+        "files": [
+          "IndependentCertificateChecker", "IndependentSource", "ScientificEvaluator",
+          "ScientificLexer", "ScientificParser"
+        ],
+        "members": [
+          "java/util/ArrayList <init> (I)V"
+        ],
+        "note": "Constructor with a bounded capacity; also a type."
+      }
     ],
-    "IndependentSource": [
-      "String length/charAt; ArrayList(int)/add/get/remove(int)/size/isEmpty",
-      "Kotlin last/indices/ranges and primitive char/int operations",
-      "Collection.isEmpty()Z through Kotlin isNotEmpty lowering; predicted compiled reference."
+    "BigDecimal": [
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals", "IndependentRounding"],
+        "members": [
+          "java/math/BigDecimal <init> (Ljava/math/BigInteger;I)V"
+        ],
+        "note": "Exact constructor from an unscaled value and a scale; also a type."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": ["IndependentArithmetic", "ScientificEngine"],
+        "note": "Type or class literal."
+      }
     ],
-    "IndependentSourceProof": [
-      "BigInteger valueOf(long)/signum; ZERO/ONE"
+    "BigInteger": [
+      {
+        "basis": "PLATFORM",
+        "files": ["ScientificLiteral"],
+        "members": [
+          "java/math/BigInteger <init> (Ljava/lang/String;)V"
+        ],
+        "note": "Constructor from the counted ASCII digits of one literal; also a type."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": [
+          "BoundedIntegers", "DirectedDecimals", "DirectedRoots", "IndependentArithmetic",
+          "IndependentRounding", "IndependentSourceProof", "ScientificEngine", "ScientificEvaluator",
+          "ScientificEvidence", "ScientificExact"
+        ],
+        "note": "Type, class literal or qualifier; its constants and factory have their own rows."
+      }
     ],
-    "NumericLedger": [
-      "RuntimeException inherited through scientific types; primitive arithmetic; contract clock/cancellation calls (not platform calls)"
+    "bitLength": [
+      {
+        "basis": "PLATFORM",
+        "files": [
+          "BoundedIntegers", "DirectedDecimals", "DirectedRoots", "IndependentArithmetic",
+          "ScientificEvaluator", "ScientificLiteral"
+        ],
+        "members": [
+          "java/math/BigInteger bitLength ()I"
+        ],
+        "note": "BigInteger receivers."
+      }
     ],
-    "ScientificBudget": [
-      "RuntimeException() for internal failure classes; require lowering; generated data-class methods pending compiled scan",
-      "Generated data-class toString uses inline StringBuilder concatenation under CP-1 option; compiled result NOT RUN."
+    "Boolean": [
+      {
+        "basis": "KOTLIN",
+        "files": [
+          "DirectedDecimals", "IndependentArithmetic", "IndependentCertificateChecker",
+          "IndependentRounding", "IndependentSource", "IndependentSourceProof", "NumericLedger",
+          "ScientificBudget", "ScientificEngine", "ScientificEvaluator", "ScientificLexer",
+          "ScientificParser"
+        ],
+        "note": "Primitive type."
+      }
     ],
-    "ScientificEngine": [
-      "BigInteger.toString(); BigDecimal.toString(); String.length; Enum.name; Kotlin concatenation expected to lower to StringBuilder with -Xstring-concat=inline; compiled result NOT RUN; private sealed result classes",
-      "Internal JVM-synthetic test candidate injection seam; no public path, unchecked injected candidates refused; no new direct platform references. Kotlin Function1 lowering pending compiled scan.",
-      "Display text is not an achieved-precision claim; no change to numeric or textual semantics."
+    "build": [
+      {
+        "basis": "MODULE",
+        "files": ["ScientificEngine"],
+        "note": "Function of the module."
+      }
     ],
-    "ScientificEvaluator": [
-      "BigInteger signum/bitLength/intValue (<=10 bits)/longValue (<=63 bits); ZERO/ONE",
-      "ArrayList(int)/add/get; List size/get",
-      "Collection.isEmpty()Z through Kotlin isNotEmpty lowering; predicted compiled reference.",
-      "Nonsquare witness retained only on IRRATIONAL_ROOT."
+    "CancellationToken": [
+      {
+        "basis": "CONTRACTS",
+        "files": ["NumericLedger", "ScientificRequest"],
+        "note": "Contracts type; the members in use are listed in the allowlist."
+      }
     ],
-    "ScientificEvidence": [
-      "List last via Kotlin",
-      "NonsquareWitness holds a BigInteger already owned by evaluator; enum generated refs pending."
+    "capacity": [
+      {
+        "basis": "MODULE",
+        "files": ["ScientificLexer", "ScientificParser"],
+        "note": "Local value of the module."
+      }
     ],
-    "ScientificExact": [
-      "BigInteger signum; ONE",
-      "ExactRoot closed square/nonsquare result; precharged witness construction; no new direct platform calls."
+    "ceil": [
+      {
+        "basis": "MODULE",
+        "files": ["ScientificIntervals"],
+        "note": "Local value of the module."
+      }
     ],
-    "ScientificIntervals": [
-      "RoundingMode FLOOR/CEILING/HALF_EVEN; no direct java.math arithmetic beyond wrapped helper",
-      "rootOfExact consumes shared Bounds; retained absolute error uses same exponent cap; no new direct platform calls."
+    "CEILING": [
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedRoots", "ScientificIntervals"],
+        "members": [
+          "java/math/RoundingMode CEILING Ljava/math/RoundingMode;"
+        ],
+        "note": "Static field."
+      }
     ],
-    "ScientificLexer": [
-      "String length/charAt; ArrayList(int)/add/size",
-      "Nullable Char boxing/unboxing: Character.valueOf(char)/charValue(); generated references not observed in B1."
+    "Char": [
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentSource", "ScientificLexer"],
+        "note": "Primitive type; the nullable form is a construct row."
+      }
     ],
-    "ScientificLiteral": [
-      "String length/charAt; StringBuilder(int)/append(char)/length/toString; BigInteger(String)/bitLength; ZERO/ONE"
+    "check": [
+      {
+        "basis": "KOTLIN",
+        "files": [
+          "BoundedIntegers", "DirectedDecimals", "IndependentCertificateChecker", "IndependentSource",
+          "IndependentSourceProof", "ScientificEngine", "ScientificEvaluator", "ScientificLexer",
+          "ScientificLiteral", "ScientificParser"
+        ],
+        "members": [
+          "java/lang/IllegalStateException <init> (Ljava/lang/String;)V",
+          "java/lang/Object toString ()Ljava/lang/String;"
+        ],
+        "note": "Inline precondition; the engine and the certificate checker also call check functions of the module."
+      },
+      {
+        "basis": "MODULE",
+        "files": ["IndependentRounding"],
+        "note": "Function of the module."
+      }
     ],
-    "ScientificParser": [
-      "ArrayList(int)/add/get/remove(int)/size/isEmpty/iterator; List get/size; IntArray; Kotlin last/indices",
-      "Unreachable EXPECTED_OPERATOR fallback now internal error; no new platform reference."
+    "checkNotNull": [
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentSource", "ScientificEngine"],
+        "members": [
+          "java/lang/IllegalStateException <init> (Ljava/lang/String;)V",
+          "java/lang/Object toString ()Ljava/lang/String;"
+        ],
+        "note": "Inline; throws with a constant message."
+      }
     ],
-    "ScientificRequest": [
-      "String.length; enum and exception generated members pending compiled scan",
-      "Removed unreachable EXPECTED_OPERATOR enum member; no new platform reference."
+    "code": [
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentSource", "IndependentSourceProof", "ScientificLiteral"],
+        "note": "Char.code; primitive char to int."
+      },
+      {
+        "basis": "MODULE",
+        "files": ["ScientificEngine", "ScientificParser", "ScientificRequest"],
+        "note": "Property or parameter of the module."
+      }
+    ],
+    "compare": [
+      {
+        "basis": "MODULE",
+        "files": [
+          "BoundedIntegers", "DirectedDecimals", "DirectedRoots", "IndependentArithmetic",
+          "IndependentRounding", "IndependentSourceProof", "ScientificEvaluator", "ScientificExact",
+          "ScientificIntervals"
+        ],
+        "note": "Declared by the bounded integer, directed decimal and checker layers."
+      }
+    ],
+    "compareTo": [
+      {
+        "basis": "PLATFORM",
+        "files": ["BoundedIntegers"],
+        "members": [
+          "java/math/BigInteger compareTo (Ljava/math/BigInteger;)I"
+        ],
+        "note": "BigInteger operands."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals"],
+        "members": [
+          "java/math/BigDecimal compareTo (Ljava/math/BigDecimal;)I"
+        ],
+        "note": "BigDecimal operands."
+      }
+    ],
+    "contains": [
+      {
+        "basis": "MODULE",
+        "files": ["IndependentArithmetic", "IndependentCertificateChecker"],
+        "note": "Function of the checker's interval arithmetic."
+      }
+    ],
+    "count": [
+      {
+        "basis": "MODULE",
+        "files": ["BoundedIntegers", "IndependentSource", "IndependentSourceProof", "NumericLedger"],
+        "note": "Parameter or local value of the module."
+      }
+    ],
+    "decode": [
+      {
+        "basis": "MODULE",
+        "files": ["ScientificEvaluator", "ScientificLiteral"],
+        "note": "Function of the module."
+      }
+    ],
+    "digit": [
+      {
+        "basis": "MODULE",
+        "files": ["IndependentSource", "ScientificLexer", "ScientificLiteral"],
+        "note": "Function or local value of the module."
+      }
+    ],
+    "divide": [
+      {
+        "basis": "PLATFORM",
+        "files": ["BoundedIntegers"],
+        "members": [
+          "java/math/BigInteger divide (Ljava/math/BigInteger;)Ljava/math/BigInteger;"
+        ],
+        "note": "BigInteger operands inside the module's own divide."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals"],
+        "members": [
+          "java/math/BigDecimal divide (Ljava/math/BigDecimal;Ljava/math/MathContext;)Ljava/math/BigDecimal;"
+        ],
+        "note": "BigDecimal operands with an explicit context inside the module's own directed divide."
+      },
+      {
+        "basis": "MODULE",
+        "files": [
+          "DirectedRoots", "IndependentArithmetic", "IndependentRounding", "ScientificEvaluator",
+          "ScientificExact", "ScientificIntervals"
+        ],
+        "note": "Declared by the bounded integer, exact, interval and checker layers."
+      }
+    ],
+    "downTo": [
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentCertificateChecker", "ScientificEvaluator"],
+        "note": "Int loop range, compiled to a counted loop."
+      }
+    ],
+    "error": [
+      {
+        "basis": "KOTLIN",
+        "files": ["ScientificEvaluator", "ScientificParser"],
+        "members": [
+          "java/lang/IllegalStateException <init> (Ljava/lang/String;)V",
+          "java/lang/Object toString ()Ljava/lang/String;"
+        ],
+        "note": "Inline; throws with a constant message."
+      },
+      {
+        "basis": "MODULE",
+        "files": ["IndependentRounding", "ScientificEngine", "ScientificIntervals"],
+        "note": "Local value of the module."
+      }
+    ],
+    "first": [
+      {
+        "basis": "MODULE",
+        "files": ["ScientificLiteral", "ScientificParser"],
+        "note": "Parameter or local value of the module."
+      }
+    ],
+    "FLOOR": [
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedRoots", "ScientificIntervals"],
+        "members": [
+          "java/math/RoundingMode FLOOR Ljava/math/RoundingMode;"
+        ],
+        "note": "Static field."
+      }
+    ],
+    "floor": [
+      {
+        "basis": "MODULE",
+        "files": [
+          "IndependentArithmetic", "IndependentCertificateChecker", "ScientificEvidence",
+          "ScientificExact", "ScientificIntervals"
+        ],
+        "note": "Property, parameter or local value of the module."
+      }
+    ],
+    "gcd": [
+      {
+        "basis": "PLATFORM",
+        "files": ["BoundedIntegers"],
+        "members": [
+          "java/math/BigInteger gcd (Ljava/math/BigInteger;)Ljava/math/BigInteger;"
+        ],
+        "note": "BigInteger operands inside the module's own gcd."
+      },
+      {
+        "basis": "MODULE",
+        "files": ["DirectedRoots", "IndependentArithmetic", "IndependentSourceProof", "ScientificExact"],
+        "note": "BoundedIntegers.gcd."
+      }
+    ],
+    "getLowestSetBit": [
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals", "IndependentArithmetic"],
+        "members": [
+          "java/math/BigInteger getLowestSetBit ()I"
+        ],
+        "note": "BigInteger receiver; tells a negative power of two from its neighbours."
+      }
+    ],
+    "HALF_EVEN": [
+      {
+        "basis": "PLATFORM",
+        "files": ["ScientificIntervals"],
+        "members": [
+          "java/math/RoundingMode HALF_EVEN Ljava/math/RoundingMode;"
+        ],
+        "note": "Static field."
+      }
+    ],
+    "indices": [
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentCertificateChecker", "IndependentSourceProof", "ScientificEvaluator"],
+        "members": [
+          "java/util/Collection size ()I"
+        ],
+        "note": "List receivers; the loop bound or range check is compiled to the collection size."
+      },
+      {
+        "basis": "KOTLIN",
+        "files": ["ScientificEngine"],
+        "note": "IntArray receiver; compiled to the array length."
+      }
+    ],
+    "Int": [
+      {
+        "basis": "KOTLIN",
+        "files": [
+          "BoundedIntegers", "DirectedDecimals", "DirectedRoots", "IndependentArithmetic",
+          "IndependentCertificateChecker", "IndependentRounding", "IndependentSource",
+          "IndependentSourceProof", "NumericLedger", "ScientificBudget", "ScientificEngine",
+          "ScientificEvaluator", "ScientificEvidence", "ScientificExact", "ScientificIntervals",
+          "ScientificLexer", "ScientificParser", "ScientificRequest"
+        ],
+        "note": "Primitive type; the nullable form is a construct row."
+      }
+    ],
+    "IntArray": [
+      {
+        "basis": "KOTLIN",
+        "files": ["ScientificEngine", "ScientificParser"],
+        "note": "Primitive array."
+      }
+    ],
+    "intArrayOf": [
+      {
+        "basis": "KOTLIN",
+        "files": ["ScientificEngine"],
+        "note": "Primitive array creation."
+      }
+    ],
+    "isCancelled": [
+      {
+        "basis": "CONTRACTS",
+        "files": ["NumericLedger"],
+        "note": "CancellationToken.isCancelled."
+      }
+    ],
+    "isInteger": [
+      {
+        "basis": "CONTRACTS",
+        "files": ["ScientificEngine"],
+        "note": "Rational.isInteger."
+      }
+    ],
+    "isNotEmpty": [
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentSource", "ScientificEvaluator", "ScientificParser"],
+        "members": [
+          "java/util/Collection isEmpty ()Z"
+        ],
+        "note": "Inline extension on Collection."
+      }
+    ],
+    "java": [
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentArithmetic"],
+        "note": "Class literal of BigInteger or BigDecimal."
+      }
+    ],
+    "javaClass": [
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentArithmetic"],
+        "members": [
+          "java/lang/Object getClass ()Ljava/lang/Class;"
+        ],
+        "note": "Extension property on a non-null receiver."
+      }
+    ],
+    "join": [
+      {
+        "basis": "MODULE",
+        "files": ["IndependentSource", "ScientificParser"],
+        "note": "Function of the module."
+      }
+    ],
+    "JvmSynthetic": [
+      {
+        "basis": "KOTLIN",
+        "files": ["ScientificEngine"],
+        "note": "Compiler annotation; it only sets an access flag."
+      }
+    ],
+    "last": [
+      {
+        "basis": "KOTLIN",
+        "files": [
+          "IndependentCertificateChecker", "IndependentSource", "ScientificEngine",
+          "ScientificEvidence", "ScientificParser"
+        ],
+        "note": "List receivers; a call into the Kotlin runtime."
+      },
+      {
+        "basis": "MODULE",
+        "files": ["ScientificLiteral"],
+        "note": "Local value of the module."
+      }
+    ],
+    "lastIndex": [
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentSource", "ScientificParser"],
+        "note": "List receivers; a call into the Kotlin runtime."
+      }
+    ],
+    "length": [
+      {
+        "basis": "PLATFORM",
+        "files": ["IndependentSource", "ScientificEngine", "ScientificLexer", "ScientificRequest"],
+        "members": [
+          "java/lang/String length ()I"
+        ],
+        "note": "String receivers."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": ["ScientificLiteral"],
+        "members": [
+          "java/lang/StringBuilder length ()I"
+        ],
+        "note": "StringBuilder receiver."
+      }
+    ],
+    "let": [
+      {
+        "basis": "KOTLIN",
+        "files": ["NumericLedger", "ScientificEngine", "ScientificLexer", "ScientificParser"],
+        "note": "Inline scope function."
+      }
+    ],
+    "List": [
+      {
+        "basis": "PLATFORM",
+        "files": [
+          "IndependentSource", "IndependentSourceProof", "ScientificEvaluator", "ScientificEvidence",
+          "ScientificLexer", "ScientificParser"
+        ],
+        "note": "Type."
+      }
+    ],
+    "Long": [
+      {
+        "basis": "PLATFORM",
+        "files": [
+          "BoundedIntegers", "DirectedDecimals", "IndependentArithmetic", "NumericLedger",
+          "ScientificBudget", "ScientificEngine", "ScientificEvaluator"
+        ],
+        "note": "Primitive type in every use."
+      }
+    ],
+    "MathContext": [
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals"],
+        "members": [
+          "java/math/MathContext <init> (ILjava/math/RoundingMode;)V"
+        ],
+        "note": "Constructor from a checked precision and a directed rounding mode."
+      }
+    ],
+    "max": [
+      {
+        "basis": "MODULE",
+        "files": ["IndependentRounding", "ScientificIntervals"],
+        "note": "Local value of the module."
+      }
+    ],
+    "MAX_VALUE": [
+      {
+        "basis": "KOTLIN",
+        "files": ["NumericLedger", "ScientificEvaluator"],
+        "note": "Compile-time constant of Long."
+      }
+    ],
+    "maxOf": [
+      {
+        "basis": "KOTLIN",
+        "files": ["BoundedIntegers", "NumericLedger"],
+        "members": [
+          "java/lang/Math max (JJ)J"
+        ],
+        "note": "Inline on long operands."
+      },
+      {
+        "basis": "KOTLIN",
+        "files": ["DirectedDecimals"],
+        "members": [
+          "java/lang/Math max (II)I",
+          "java/lang/Math max (JJ)J"
+        ],
+        "note": "Inline on int scales and on two or three long bounds."
+      },
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentRounding", "IndependentSource", "ScientificExact", "ScientificParser"],
+        "members": [
+          "java/lang/Math max (II)I"
+        ],
+        "note": "Inline on int operands."
+      }
+    ],
+    "Metadata": [
+      {
+        "basis": "MODULE",
+        "files": ["ScientificEngine"],
+        "note": "Class of the module."
+      }
+    ],
+    "minOf": [
+      {
+        "basis": "KOTLIN",
+        "files": [
+          "DirectedRoots", "IndependentSource", "NumericLedger", "ScientificLexer", "ScientificParser"
+        ],
+        "members": [
+          "java/lang/Math min (II)I"
+        ],
+        "note": "Inline on int operands."
+      }
+    ],
+    "MonotonicClock": [
+      {
+        "basis": "CONTRACTS",
+        "files": ["NumericLedger", "ScientificEngine"],
+        "note": "Contracts type; the members in use are listed in the allowlist."
+      }
+    ],
+    "multiply": [
+      {
+        "basis": "PLATFORM",
+        "files": ["BoundedIntegers"],
+        "members": [
+          "java/math/BigInteger multiply (Ljava/math/BigInteger;)Ljava/math/BigInteger;"
+        ],
+        "note": "BigInteger operands inside the module's own multiply."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals"],
+        "members": [
+          "java/math/BigDecimal multiply (Ljava/math/BigDecimal;)Ljava/math/BigDecimal;"
+        ],
+        "note": "BigDecimal operands inside the module's own directed multiply."
+      },
+      {
+        "basis": "MODULE",
+        "files": [
+          "DirectedRoots", "IndependentArithmetic", "IndependentCertificateChecker",
+          "IndependentRounding", "IndependentSourceProof", "ScientificEvaluator", "ScientificExact",
+          "ScientificIntervals", "ScientificLiteral"
+        ],
+        "note": "Declared by the bounded integer, exact, interval and checker layers."
+      }
+    ],
+    "name": [
+      {
+        "basis": "PLATFORM",
+        "files": ["ScientificEngine"],
+        "members": [
+          "java/lang/Enum name ()Ljava/lang/String;"
+        ],
+        "note": "Enum name of the limit in a failure."
+      },
+      {
+        "basis": "MODULE",
+        "files": ["IndependentSource", "ScientificLexer"],
+        "note": "Parameter or function of the module."
+      }
+    ],
+    "nanoTime": [
+      {
+        "basis": "CONTRACTS",
+        "files": ["NumericLedger"],
+        "note": "MonotonicClock.nanoTime, never System.nanoTime."
+      }
+    ],
+    "negate": [
+      {
+        "basis": "PLATFORM",
+        "files": ["BoundedIntegers"],
+        "members": [
+          "java/math/BigInteger negate ()Ljava/math/BigInteger;"
+        ],
+        "note": "BigInteger receiver inside the module's own negate."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals"],
+        "members": [
+          "java/math/BigDecimal negate ()Ljava/math/BigDecimal;"
+        ],
+        "note": "BigDecimal receiver inside the module's own negate."
+      },
+      {
+        "basis": "MODULE",
+        "files": [
+          "IndependentArithmetic", "IndependentCertificateChecker", "IndependentRounding",
+          "ScientificEvaluator", "ScientificExact", "ScientificIntervals"
+        ],
+        "note": "Declared by the bounded integer, exact, interval and checker layers."
+      }
+    ],
+    "NEVER": [
+      {
+        "basis": "CONTRACTS",
+        "files": ["NumericLedger", "ScientificRequest"],
+        "note": "CancellationToken.NEVER, through its companion."
+      }
+    ],
+    "next": [
+      {
+        "basis": "MODULE",
+        "files": ["BoundedIntegers", "IndependentSource", "NumericLedger", "ScientificLexer"],
+        "note": "Local value or function of the module."
+      }
+    ],
+    "Nothing": [
+      {
+        "basis": "KOTLIN",
+        "files": ["NumericLedger", "ScientificEvaluator", "ScientificParser"],
+        "note": "Result type of a function that always throws; java/lang/Void in the class file."
+      }
+    ],
+    "of": [
+      {
+        "basis": "CONTRACTS",
+        "files": ["ScientificExact"],
+        "note": "Rational.of, through its companion."
+      }
+    ],
+    "ONE": [
+      {
+        "basis": "PLATFORM",
+        "files": [
+          "BoundedIntegers", "DirectedRoots", "IndependentArithmetic", "IndependentRounding",
+          "IndependentSourceProof", "ScientificEvaluator", "ScientificExact", "ScientificLiteral"
+        ],
+        "members": [
+          "java/math/BigInteger ONE Ljava/math/BigInteger;"
+        ],
+        "note": "Static field."
+      }
+    ],
+    "PI": [
+      {
+        "basis": "MODULE",
+        "files": ["ScientificLexer", "ScientificParser"],
+        "note": "Enum entry of the module."
+      }
+    ],
+    "precision": [
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals", "IndependentArithmetic", "IndependentRounding"],
+        "members": [
+          "java/math/BigDecimal precision ()I"
+        ],
+        "note": "BigDecimal receivers."
+      },
+      {
+        "basis": "MODULE",
+        "files": [
+          "IndependentCertificateChecker", "IndependentSourceProof", "ScientificEngine",
+          "ScientificIntervals", "ScientificRequest"
+        ],
+        "note": "Property or parameter of the module."
+      }
+    ],
+    "range": [
+      {
+        "basis": "MODULE",
+        "files": ["IndependentArithmetic", "IndependentCertificateChecker", "IndependentRounding"],
+        "note": "Function, parameter or local value of the module."
+      }
+    ],
+    "Rational": [
+      {
+        "basis": "CONTRACTS",
+        "files": [
+          "DirectedDecimals", "DirectedRoots", "IndependentArithmetic", "ScientificEngine",
+          "ScientificEvaluator", "ScientificEvidence", "ScientificExact", "ScientificIntervals",
+          "ScientificLiteral"
+        ],
+        "note": "Contracts type; the members in use are listed in the allowlist."
+      }
+    ],
+    "reduce": [
+      {
+        "basis": "MODULE",
+        "files": ["ScientificParser"],
+        "note": "Local function of the module."
+      }
+    ],
+    "remainder": [
+      {
+        "basis": "MODULE",
+        "files": ["IndependentRounding"],
+        "note": "Local value of the module."
+      }
+    ],
+    "removeAt": [
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentSource", "ScientificParser"],
+        "members": [
+          "java/util/ArrayList remove (I)Ljava/lang/Object;"
+        ],
+        "note": "ArrayList receivers; Kotlin's name for remove(int)."
+      }
+    ],
+    "require": [
+      {
+        "basis": "KOTLIN",
+        "files": [
+          "BoundedIntegers", "DirectedDecimals", "DirectedRoots", "IndependentCertificateChecker",
+          "IndependentSource", "IndependentSourceProof", "NumericLedger", "ScientificBudget",
+          "ScientificEngine", "ScientificEvaluator", "ScientificIntervals", "ScientificLexer",
+          "ScientificLiteral", "ScientificParser", "ScientificRequest"
+        ],
+        "members": [
+          "java/lang/IllegalArgumentException <init> (Ljava/lang/String;)V",
+          "java/lang/Object toString ()Ljava/lang/String;"
+        ],
+        "note": "Inline; throws with a constant message."
+      }
+    ],
+    "root": [
+      {
+        "basis": "MODULE",
+        "files": ["IndependentCertificateChecker", "ScientificEvaluator", "ScientificIntervals"],
+        "note": "Function or local value of the module."
+      }
+    ],
+    "round": [
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals"],
+        "members": [
+          "java/math/BigDecimal round (Ljava/math/MathContext;)Ljava/math/BigDecimal;"
+        ],
+        "note": "BigDecimal receiver with an explicit context inside the module's own round."
+      },
+      {
+        "basis": "MODULE",
+        "files": ["DirectedRoots", "ScientificIntervals"],
+        "note": "DirectedDecimals.round."
+      }
+    ],
+    "RoundingMode": [
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals", "DirectedRoots", "ScientificIntervals"],
+        "note": "Type or qualifier; its constants have their own rows."
+      }
+    ],
+    "RuntimeException": [
+      {
+        "basis": "PLATFORM",
+        "files": [
+          "IndependentSource", "ScientificBudget", "ScientificEvidence", "ScientificIntervals",
+          "ScientificRequest"
+        ],
+        "members": [
+          "java/lang/RuntimeException <init> ()V"
+        ],
+        "note": "Superclass constructor of the module's control-flow exceptions."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": ["ScientificEngine"],
+        "note": "Catch type at the terminal boundary."
+      }
+    ],
+    "scale": [
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals", "IndependentArithmetic", "IndependentRounding"],
+        "members": [
+          "java/math/BigDecimal scale ()I"
+        ],
+        "note": "BigDecimal receivers."
+      },
+      {
+        "basis": "MODULE",
+        "files": ["DirectedRoots", "IndependentSourceProof"],
+        "note": "Property or local value of the module."
+      }
+    ],
+    "scan": [
+      {
+        "basis": "MODULE",
+        "files": ["ScientificEngine", "ScientificEvaluator", "ScientificLexer"],
+        "note": "Function or local value of the module."
+      }
+    ],
+    "set": [
+      {
+        "basis": "MODULE",
+        "files": ["IndependentCertificateChecker", "NumericLedger"],
+        "note": "Local value, or the visibility of a property setter."
+      }
+    ],
+    "shiftLeft": [
+      {
+        "basis": "PLATFORM",
+        "files": ["BoundedIntegers"],
+        "members": [
+          "java/math/BigInteger shiftLeft (I)Ljava/math/BigInteger;"
+        ],
+        "note": "BigInteger receiver; the count is checked first."
+      }
+    ],
+    "shiftRight": [
+      {
+        "basis": "PLATFORM",
+        "files": ["BoundedIntegers"],
+        "members": [
+          "java/math/BigInteger shiftRight (I)Ljava/math/BigInteger;"
+        ],
+        "note": "BigInteger receiver; the count is checked first."
+      }
+    ],
+    "shl": [
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentCertificateChecker"],
+        "note": "Bit operation on int."
+      }
+    ],
+    "signum": [
+      {
+        "basis": "PLATFORM",
+        "files": [
+          "BoundedIntegers", "DirectedRoots", "IndependentArithmetic", "IndependentCertificateChecker",
+          "IndependentRounding", "IndependentSourceProof", "ScientificEvaluator", "ScientificExact"
+        ],
+        "members": [
+          "java/math/BigInteger signum ()I"
+        ],
+        "note": "BigInteger receivers."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals"],
+        "members": [
+          "java/math/BigDecimal signum ()I",
+          "java/math/BigInteger signum ()I"
+        ],
+        "note": "BigInteger coefficients and BigDecimal values."
+      }
+    ],
+    "size": [
+      {
+        "basis": "PLATFORM",
+        "files": ["IndependentCertificateChecker", "IndependentSourceProof"],
+        "members": [
+          "java/util/List size ()I"
+        ],
+        "note": "List receivers."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": ["ScientificEvaluator", "ScientificParser"],
+        "members": [
+          "java/util/ArrayList size ()I",
+          "java/util/List size ()I"
+        ],
+        "note": "ArrayList and List receivers."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": ["IndependentSource", "ScientificLexer"],
+        "members": [
+          "java/util/ArrayList size ()I"
+        ],
+        "note": "ArrayList receivers."
+      },
+      {
+        "basis": "MODULE",
+        "files": ["DirectedDecimals"],
+        "note": "Function of the module."
+      }
+    ],
+    "sqrt": [
+      {
+        "basis": "MODULE",
+        "files": ["ScientificLexer"],
+        "note": "Local value of the module."
+      }
+    ],
+    "State": [
+      {
+        "basis": "MODULE",
+        "files": ["IndependentSource"],
+        "note": "Enum class of the module."
+      }
+    ],
+    "step": [
+      {
+        "basis": "MODULE",
+        "files": ["IndependentCertificateChecker", "IndependentSource"],
+        "note": "Function or local value of the module."
+      }
+    ],
+    "String": [
+      {
+        "basis": "PLATFORM",
+        "files": ["ScientificEngine", "ScientificLiteral", "ScientificRequest"],
+        "note": "Type."
+      }
+    ],
+    "StringBuilder": [
+      {
+        "basis": "PLATFORM",
+        "files": ["ScientificLiteral"],
+        "members": [
+          "java/lang/StringBuilder <init> (I)V"
+        ],
+        "note": "Constructor with the counted number of digits."
+      }
+    ],
+    "subtract": [
+      {
+        "basis": "PLATFORM",
+        "files": ["BoundedIntegers"],
+        "members": [
+          "java/math/BigInteger subtract (Ljava/math/BigInteger;)Ljava/math/BigInteger;"
+        ],
+        "note": "BigInteger operands inside the module's own subtract."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals"],
+        "members": [
+          "java/math/BigDecimal subtract (Ljava/math/BigDecimal;)Ljava/math/BigDecimal;"
+        ],
+        "note": "BigDecimal operands inside the module's own directed subtract."
+      },
+      {
+        "basis": "MODULE",
+        "files": [
+          "IndependentArithmetic", "IndependentRounding", "ScientificEvaluator", "ScientificExact",
+          "ScientificIntervals"
+        ],
+        "note": "Declared by the bounded integer, exact, interval and checker layers."
+      }
+    ],
+    "SYSTEM": [
+      {
+        "basis": "CONTRACTS",
+        "files": ["NumericLedger", "ScientificEngine"],
+        "note": "MonotonicClock.SYSTEM, through its companion."
+      }
+    ],
+    "TEN": [
+      {
+        "basis": "PLATFORM",
+        "files": ["BoundedIntegers"],
+        "members": [
+          "java/math/BigInteger TEN Ljava/math/BigInteger;"
+        ],
+        "note": "Static field."
+      }
+    ],
+    "testBit": [
+      {
+        "basis": "PLATFORM",
+        "files": ["IndependentRounding"],
+        "members": [
+          "java/math/BigInteger testBit (I)Z"
+        ],
+        "note": "BigInteger receiver; parity of the quotient."
+      }
+    ],
+    "toChar": [
+      {
+        "basis": "KOTLIN",
+        "files": ["ScientificLiteral"],
+        "note": "Primitive int to char."
+      }
+    ],
+    "toInt": [
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentArithmetic", "ScientificEvaluator"],
+        "members": [
+          "java/math/BigInteger intValue ()I"
+        ],
+        "note": "BigInteger narrowed only when it has at most 10 bits."
+      },
+      {
+        "basis": "KOTLIN",
+        "files": ["DirectedRoots", "NumericLedger", "ScientificEngine", "ScientificExact"],
+        "note": "Primitive long to int, after a range check."
+      }
+    ],
+    "toLong": [
+      {
+        "basis": "KOTLIN",
+        "files": ["ScientificEvaluator"],
+        "members": [
+          "java/math/BigInteger longValue ()J"
+        ],
+        "note": "BigInteger narrowed only when it has at most 63 bits; elsewhere primitive int to long."
+      },
+      {
+        "basis": "KOTLIN",
+        "files": [
+          "BoundedIntegers", "DirectedDecimals", "IndependentArithmetic",
+          "IndependentCertificateChecker", "IndependentRounding", "IndependentSource",
+          "IndependentSourceProof", "NumericLedger", "ScientificEngine", "ScientificExact",
+          "ScientificLexer", "ScientificLiteral", "ScientificParser"
+        ],
+        "note": "Primitive int to long."
+      }
+    ],
+    "toString": [
+      {
+        "basis": "PLATFORM",
+        "files": ["ScientificEngine"],
+        "members": [
+          "java/math/BigDecimal toString ()Ljava/lang/String;",
+          "java/math/BigInteger toString ()Ljava/lang/String;"
+        ],
+        "note": "Rendering of an exact component and of a decimal; both lengths are bounded first."
+      },
+      {
+        "basis": "PLATFORM",
+        "files": ["ScientificLiteral"],
+        "members": [
+          "java/lang/StringBuilder toString ()Ljava/lang/String;"
+        ],
+        "note": "StringBuilder receiver."
+      }
+    ],
+    "unscaledValue": [
+      {
+        "basis": "PLATFORM",
+        "files": ["DirectedDecimals", "DirectedRoots", "IndependentArithmetic", "IndependentRounding"],
+        "members": [
+          "java/math/BigDecimal unscaledValue ()Ljava/math/BigInteger;"
+        ],
+        "note": "BigDecimal receivers."
+      }
+    ],
+    "until": [
+      {
+        "basis": "KOTLIN",
+        "files": ["IndependentSourceProof", "ScientificLiteral"],
+        "note": "Int loop range, compiled to a counted loop."
+      }
+    ],
+    "ushr": [
+      {
+        "basis": "KOTLIN",
+        "files": ["BoundedIntegers", "IndependentSourceProof", "ScientificEvaluator", "ScientificExact"],
+        "note": "Bit operation on int."
+      }
+    ],
+    "valueOf": [
+      {
+        "basis": "PLATFORM",
+        "files": ["IndependentSourceProof"],
+        "members": [
+          "java/math/BigInteger valueOf (J)Ljava/math/BigInteger;"
+        ],
+        "note": "Static factory; the argument is at most 1,000,000,000."
+      }
+    ],
+    "values": [
+      {
+        "basis": "MODULE",
+        "files": ["ScientificParser"],
+        "note": "Local value of the module."
+      }
+    ],
+    "ZERO": [
+      {
+        "basis": "PLATFORM",
+        "files": [
+          "DirectedDecimals", "IndependentArithmetic", "IndependentSourceProof", "ScientificEvaluator",
+          "ScientificLiteral"
+        ],
+        "members": [
+          "java/math/BigInteger ZERO Ljava/math/BigInteger;"
+        ],
+        "note": "Static field."
+      }
     ]
   },
-  "descriptorsByFile": {
-    "BoundedIntegers": [
-      [
-        "java/math/BigInteger",
-        "signum",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "bitLength",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "abs",
-        "()Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "add",
-        "(Ljava/math/BigInteger;)Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "subtract",
-        "(Ljava/math/BigInteger;)Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "multiply",
-        "(Ljava/math/BigInteger;)Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "divide",
-        "(Ljava/math/BigInteger;)Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "gcd",
-        "(Ljava/math/BigInteger;)Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "negate",
-        "()Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "compareTo",
-        "(Ljava/math/BigInteger;)I"
-      ],
-      [
-        "java/math/BigInteger",
-        "shiftLeft",
-        "(I)Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "shiftRight",
-        "(I)Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "ONE",
-        "Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "TEN",
-        "Ljava/math/BigInteger;"
-      ]
+  "constructs": {
+    "class declaration": [
+      {
+        "files": [
+          "BoundedIntegers", "DirectedDecimals", "DirectedRoots", "IndependentArithmetic",
+          "IndependentCertificateChecker", "IndependentRounding", "IndependentSource",
+          "IndependentSourceProof", "NumericLedger", "ScientificBudget", "ScientificEngine",
+          "ScientificEvaluator", "ScientificEvidence", "ScientificExact", "ScientificIntervals",
+          "ScientificLexer", "ScientificLiteral", "ScientificParser", "ScientificRequest"
+        ],
+        "members": [
+          "java/lang/Object <init> ()V"
+        ],
+        "note": "Superclass constructor of every class without another superclass, lambda classes excepted."
+      }
     ],
-    "DirectedDecimals": [
-      [
-        "java/math/BigInteger",
-        "signum",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "bitLength",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "getLowestSetBit",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "ZERO",
-        "Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigDecimal",
-        "<init>",
-        "(Ljava/math/BigInteger;I)V"
-      ],
-      [
-        "java/math/BigDecimal",
-        "signum",
-        "()I"
-      ],
-      [
-        "java/math/BigDecimal",
-        "scale",
-        "()I"
-      ],
-      [
-        "java/math/BigDecimal",
-        "precision",
-        "()I"
-      ],
-      [
-        "java/math/BigDecimal",
-        "unscaledValue",
-        "()Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigDecimal",
-        "compareTo",
-        "(Ljava/math/BigDecimal;)I"
-      ],
-      [
-        "java/math/BigDecimal",
-        "add",
-        "(Ljava/math/BigDecimal;)Ljava/math/BigDecimal;"
-      ],
-      [
-        "java/math/BigDecimal",
-        "subtract",
-        "(Ljava/math/BigDecimal;)Ljava/math/BigDecimal;"
-      ],
-      [
-        "java/math/BigDecimal",
-        "multiply",
-        "(Ljava/math/BigDecimal;)Ljava/math/BigDecimal;"
-      ],
-      [
-        "java/math/BigDecimal",
-        "negate",
-        "()Ljava/math/BigDecimal;"
-      ],
-      [
-        "java/math/BigDecimal",
-        "round",
-        "(Ljava/math/MathContext;)Ljava/math/BigDecimal;"
-      ],
-      [
-        "java/math/BigDecimal",
-        "divide",
-        "(Ljava/math/BigDecimal;Ljava/math/MathContext;)Ljava/math/BigDecimal;"
-      ],
-      [
-        "java/math/MathContext",
-        "<init>",
-        "(ILjava/math/RoundingMode;)V"
-      ],
-      [
-        "java/math/RoundingMode",
-        "FLOOR",
-        "Ljava/math/RoundingMode;"
-      ],
-      [
-        "java/math/RoundingMode",
-        "CEILING",
-        "Ljava/math/RoundingMode;"
-      ]
+    "data class": [
+      {
+        "files": ["ScientificBudget"],
+        "members": [
+          "java/lang/Integer hashCode (I)I",
+          "java/lang/Long hashCode (J)I",
+          "java/lang/StringBuilder <init> ()V",
+          "java/lang/StringBuilder append (C)Ljava/lang/StringBuilder;",
+          "java/lang/StringBuilder append (I)Ljava/lang/StringBuilder;",
+          "java/lang/StringBuilder append (J)Ljava/lang/StringBuilder;",
+          "java/lang/StringBuilder append (Ljava/lang/String;)Ljava/lang/StringBuilder;",
+          "java/lang/StringBuilder toString ()Ljava/lang/String;"
+        ],
+        "note": "Generated toString and hashCode over int and long properties; the static hashCode forms are API 24."
+      }
     ],
-    "DirectedRoots": [
-      [
-        "java/math/BigInteger",
-        "signum",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "bitLength",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "ONE",
-        "Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigDecimal",
-        "unscaledValue",
-        "()Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/RoundingMode",
-        "FLOOR",
-        "Ljava/math/RoundingMode;"
-      ],
-      [
-        "java/math/RoundingMode",
-        "CEILING",
-        "Ljava/math/RoundingMode;"
-      ]
+    "enum class": [
+      {
+        "files": [
+          "IndependentSource", "ScientificBudget", "ScientificEngine", "ScientificEvidence",
+          "ScientificLexer", "ScientificParser", "ScientificRequest"
+        ],
+        "members": [
+          "java/lang/Enum <init> (Ljava/lang/String;I)V",
+          "java/lang/Enum valueOf (Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;",
+          "java/lang/Object clone ()Ljava/lang/Object;"
+        ],
+        "note": "Generated constructor call, valueOf and values."
+      }
     ],
-    "IndependentArithmetic": [
-      [
-        "java/math/BigInteger",
-        "signum",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "bitLength",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "intValue",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "ZERO",
-        "Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "ONE",
-        "Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigDecimal",
-        "scale",
-        "()I"
-      ],
-      [
-        "java/math/BigDecimal",
-        "unscaledValue",
-        "()Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigDecimal",
-        "precision",
-        "()I"
-      ],
-      [
-        "java/lang/Object",
-        "getClass",
-        "()Ljava/lang/Class;"
-      ],
-      [
-        "java/math/BigInteger",
-        "getLowestSetBit",
-        "()I"
-      ]
+    "for loop": [
+      {
+        "files": ["IndependentSource"],
+        "members": [
+          "java/lang/String charAt (I)C",
+          "java/lang/String length ()I"
+        ],
+        "note": "Iterates over the characters of a String."
+      },
+      {
+        "files": ["ScientificParser"],
+        "members": [
+          "java/util/ArrayList iterator ()Ljava/util/Iterator;",
+          "java/util/Iterator hasNext ()Z",
+          "java/util/Iterator next ()Ljava/lang/Object;"
+        ],
+        "note": "Iterates over an ArrayList; the other loop is a counted loop."
+      },
+      {
+        "files": [
+          "IndependentCertificateChecker", "IndependentSourceProof", "ScientificEngine",
+          "ScientificEvaluator", "ScientificIntervals", "ScientificLiteral"
+        ],
+        "note": "Counted loop over an int range or over indices."
+      }
     ],
-    "IndependentCertificateChecker": [
-      [
-        "java/math/BigInteger",
-        "signum",
-        "()I"
-      ],
-      [
-        "java/util/ArrayList",
-        "<init>",
-        "(I)V"
-      ],
-      [
-        "java/util/ArrayList",
-        "add",
-        "(Ljava/lang/Object;)Z"
-      ],
-      [
-        "java/util/ArrayList",
-        "get",
-        "(I)Ljava/lang/Object;"
-      ],
-      [
-        "java/util/List",
-        "size",
-        "()I"
-      ],
-      [
-        "java/util/List",
-        "get",
-        "(I)Ljava/lang/Object;"
-      ]
+    "generic call": [
+      {
+        "files": ["BoundedIntegers", "DirectedDecimals", "IndependentArithmetic", "IndependentRounding"],
+        "members": [
+          "java/lang/Integer valueOf (I)Ljava/lang/Integer;",
+          "java/lang/Number intValue ()I"
+        ],
+        "note": "primitive with an Int result, boxed by the lambda and unboxed by the caller."
+      },
+      {
+        "files": [
+          "IndependentSourceProof", "NumericLedger", "ScientificEngine", "ScientificExact",
+          "ScientificLiteral"
+        ],
+        "note": "primitive or reserve with a reference result."
+      }
     ],
-    "IndependentRounding": [
-      [
-        "java/math/BigInteger",
-        "signum",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "testBit",
-        "(I)Z"
-      ],
-      [
-        "java/math/BigInteger",
-        "ONE",
-        "Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigDecimal",
-        "<init>",
-        "(Ljava/math/BigInteger;I)V"
-      ],
-      [
-        "java/math/BigDecimal",
-        "precision",
-        "()I"
-      ],
-      [
-        "java/math/BigDecimal",
-        "scale",
-        "()I"
-      ],
-      [
-        "java/math/BigDecimal",
-        "unscaledValue",
-        "()Ljava/math/BigInteger;"
-      ]
+    "index operator": [
+      {
+        "files": ["IndependentCertificateChecker", "ScientificParser"],
+        "members": [
+          "java/util/ArrayList get (I)Ljava/lang/Object;",
+          "java/util/List get (I)Ljava/lang/Object;"
+        ],
+        "note": "ArrayList and List receivers; in the parser also a primitive array."
+      },
+      {
+        "files": ["IndependentSource"],
+        "members": [
+          "java/lang/String charAt (I)C",
+          "java/util/ArrayList get (I)Ljava/lang/Object;"
+        ],
+        "note": "ArrayList and String receivers."
+      },
+      {
+        "files": ["IndependentSourceProof"],
+        "members": [
+          "java/lang/String charAt (I)C",
+          "java/util/List get (I)Ljava/lang/Object;"
+        ],
+        "note": "List and String receivers."
+      },
+      {
+        "files": ["ScientificEvaluator"],
+        "members": [
+          "java/util/List get (I)Ljava/lang/Object;"
+        ],
+        "note": "List receivers."
+      },
+      {
+        "files": ["ScientificLexer", "ScientificLiteral"],
+        "members": [
+          "java/lang/String charAt (I)C"
+        ],
+        "note": "String receivers."
+      },
+      {
+        "files": ["ScientificEngine"],
+        "note": "Primitive array."
+      }
     ],
-    "IndependentSource": [
-      [
-        "java/lang/String",
-        "length",
-        "()I"
-      ],
-      [
-        "java/lang/String",
-        "charAt",
-        "(I)C"
-      ],
-      [
-        "java/util/ArrayList",
-        "<init>",
-        "(I)V"
-      ],
-      [
-        "java/util/ArrayList",
-        "add",
-        "(Ljava/lang/Object;)Z"
-      ],
-      [
-        "java/util/ArrayList",
-        "get",
-        "(I)Ljava/lang/Object;"
-      ],
-      [
-        "java/util/ArrayList",
-        "remove",
-        "(I)Ljava/lang/Object;"
-      ],
-      [
-        "java/util/ArrayList",
-        "size",
-        "()I"
-      ],
-      [
-        "java/util/ArrayList",
-        "isEmpty",
-        "()Z"
-      ],
-      [
-        "java/util/List",
-        "size",
-        "()I"
-      ],
-      [
-        "java/util/List",
-        "get",
-        "(I)Ljava/lang/Object;"
-      ],
-      [
-        "java/util/Collection",
-        "isEmpty",
-        "()Z"
-      ],
-      [
-        "java/lang/RuntimeException",
-        "<init>",
-        "()V"
-      ]
+    "nullable primitive": [
+      {
+        "files": ["IndependentArithmetic", "ScientificEngine", "ScientificEvaluator", "ScientificEvidence"],
+        "members": [
+          "java/lang/Integer intValue ()I",
+          "java/lang/Integer valueOf (I)Ljava/lang/Integer;"
+        ],
+        "note": "Boxed Int?."
+      },
+      {
+        "files": ["ScientificLexer"],
+        "members": [
+          "java/lang/Character charValue ()C",
+          "java/lang/Character valueOf (C)Ljava/lang/Character;"
+        ],
+        "note": "Boxed Char?."
+      }
     ],
-    "IndependentSourceProof": [
-      [
-        "java/math/BigInteger",
-        "valueOf",
-        "(J)Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "signum",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "ZERO",
-        "Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "ONE",
-        "Ljava/math/BigInteger;"
-      ]
+    "string concatenation": [
+      {
+        "files": ["ScientificEngine"],
+        "members": [
+          "java/lang/StringBuilder <init> ()V",
+          "java/lang/StringBuilder append (C)Ljava/lang/StringBuilder;",
+          "java/lang/StringBuilder append (Ljava/lang/String;)Ljava/lang/StringBuilder;",
+          "java/lang/StringBuilder toString ()Ljava/lang/String;"
+        ],
+        "note": "Fraction text; inline StringBuilder lowering is requested in the build file."
+      }
     ],
-    "NumericLedger": [],
-    "ScientificBudget": [
-      [
-        "java/lang/RuntimeException",
-        "<init>",
-        "()V"
-      ],
-      [
-        "java/lang/StringBuilder",
-        "<init>",
-        "()V"
-      ],
-      [
-        "java/lang/StringBuilder",
-        "append",
-        "(Ljava/lang/String;)Ljava/lang/StringBuilder;"
-      ],
-      [
-        "java/lang/StringBuilder",
-        "toString",
-        "()Ljava/lang/String;"
-      ],
-      [
-        "java/lang/StringBuilder",
-        "append",
-        "(I)Ljava/lang/StringBuilder;"
-      ],
-      [
-        "java/lang/StringBuilder",
-        "append",
-        "(J)Ljava/lang/StringBuilder;"
-      ]
-    ],
-    "ScientificEngine": [
-      [
-        "java/math/BigInteger",
-        "toString",
-        "()Ljava/lang/String;"
-      ],
-      [
-        "java/math/BigDecimal",
-        "toString",
-        "()Ljava/lang/String;"
-      ],
-      [
-        "java/lang/String",
-        "length",
-        "()I"
-      ],
-      [
-        "java/lang/Enum",
-        "name",
-        "()Ljava/lang/String;"
-      ],
-      [
-        "java/lang/StringBuilder",
-        "<init>",
-        "()V"
-      ],
-      [
-        "java/lang/StringBuilder",
-        "append",
-        "(Ljava/lang/String;)Ljava/lang/StringBuilder;"
-      ],
-      [
-        "java/lang/StringBuilder",
-        "toString",
-        "()Ljava/lang/String;"
-      ]
-    ],
-    "ScientificEvaluator": [
-      [
-        "java/math/BigInteger",
-        "signum",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "bitLength",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "intValue",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "longValue",
-        "()J"
-      ],
-      [
-        "java/math/BigInteger",
-        "ZERO",
-        "Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "ONE",
-        "Ljava/math/BigInteger;"
-      ],
-      [
-        "java/util/ArrayList",
-        "<init>",
-        "(I)V"
-      ],
-      [
-        "java/util/ArrayList",
-        "add",
-        "(Ljava/lang/Object;)Z"
-      ],
-      [
-        "java/util/ArrayList",
-        "get",
-        "(I)Ljava/lang/Object;"
-      ],
-      [
-        "java/util/List",
-        "size",
-        "()I"
-      ],
-      [
-        "java/util/List",
-        "get",
-        "(I)Ljava/lang/Object;"
-      ],
-      [
-        "java/util/Collection",
-        "isEmpty",
-        "()Z"
-      ]
-    ],
-    "ScientificEvidence": [
-      [
-        "java/util/List",
-        "size",
-        "()I"
-      ],
-      [
-        "java/util/List",
-        "get",
-        "(I)Ljava/lang/Object;"
-      ],
-      [
-        "java/lang/RuntimeException",
-        "<init>",
-        "()V"
-      ]
-    ],
-    "ScientificExact": [
-      [
-        "java/math/BigInteger",
-        "signum",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "ONE",
-        "Ljava/math/BigInteger;"
-      ]
-    ],
-    "ScientificIntervals": [
-      [
-        "java/math/RoundingMode",
-        "FLOOR",
-        "Ljava/math/RoundingMode;"
-      ],
-      [
-        "java/math/RoundingMode",
-        "CEILING",
-        "Ljava/math/RoundingMode;"
-      ],
-      [
-        "java/math/RoundingMode",
-        "HALF_EVEN",
-        "Ljava/math/RoundingMode;"
-      ],
-      [
-        "java/lang/RuntimeException",
-        "<init>",
-        "()V"
-      ]
-    ],
-    "ScientificLexer": [
-      [
-        "java/lang/String",
-        "length",
-        "()I"
-      ],
-      [
-        "java/lang/String",
-        "charAt",
-        "(I)C"
-      ],
-      [
-        "java/util/ArrayList",
-        "<init>",
-        "(I)V"
-      ],
-      [
-        "java/util/ArrayList",
-        "add",
-        "(Ljava/lang/Object;)Z"
-      ],
-      [
-        "java/util/ArrayList",
-        "size",
-        "()I"
-      ],
-      [
-        "java/lang/Character",
-        "valueOf",
-        "(C)Ljava/lang/Character;"
-      ],
-      [
-        "java/lang/Character",
-        "charValue",
-        "()C"
-      ]
-    ],
-    "ScientificLiteral": [
-      [
-        "java/lang/String",
-        "length",
-        "()I"
-      ],
-      [
-        "java/lang/String",
-        "charAt",
-        "(I)C"
-      ],
-      [
-        "java/lang/StringBuilder",
-        "<init>",
-        "(I)V"
-      ],
-      [
-        "java/lang/StringBuilder",
-        "append",
-        "(C)Ljava/lang/StringBuilder;"
-      ],
-      [
-        "java/lang/StringBuilder",
-        "length",
-        "()I"
-      ],
-      [
-        "java/lang/StringBuilder",
-        "toString",
-        "()Ljava/lang/String;"
-      ],
-      [
-        "java/math/BigInteger",
-        "<init>",
-        "(Ljava/lang/String;)V"
-      ],
-      [
-        "java/math/BigInteger",
-        "bitLength",
-        "()I"
-      ],
-      [
-        "java/math/BigInteger",
-        "ZERO",
-        "Ljava/math/BigInteger;"
-      ],
-      [
-        "java/math/BigInteger",
-        "ONE",
-        "Ljava/math/BigInteger;"
-      ]
-    ],
-    "ScientificParser": [
-      [
-        "java/util/ArrayList",
-        "<init>",
-        "(I)V"
-      ],
-      [
-        "java/util/ArrayList",
-        "add",
-        "(Ljava/lang/Object;)Z"
-      ],
-      [
-        "java/util/ArrayList",
-        "get",
-        "(I)Ljava/lang/Object;"
-      ],
-      [
-        "java/util/ArrayList",
-        "remove",
-        "(I)Ljava/lang/Object;"
-      ],
-      [
-        "java/util/ArrayList",
-        "size",
-        "()I"
-      ],
-      [
-        "java/util/ArrayList",
-        "isEmpty",
-        "()Z"
-      ],
-      [
-        "java/util/ArrayList",
-        "iterator",
-        "()Ljava/util/Iterator;"
-      ],
-      [
-        "java/util/Iterator",
-        "hasNext",
-        "()Z"
-      ],
-      [
-        "java/util/Iterator",
-        "next",
-        "()Ljava/lang/Object;"
-      ],
-      [
-        "java/util/List",
-        "get",
-        "(I)Ljava/lang/Object;"
-      ],
-      [
-        "java/util/List",
-        "size",
-        "()I"
-      ],
-      [
-        "java/util/Collection",
-        "isEmpty",
-        "()Z"
-      ]
-    ],
-    "ScientificRequest": [
-      [
-        "java/lang/String",
-        "length",
-        "()I"
-      ],
-      [
-        "java/lang/RuntimeException",
-        "<init>",
-        "()V"
-      ]
+    "when expression": [
+      {
+        "files": [
+          "IndependentArithmetic", "IndependentCertificateChecker", "IndependentSource",
+          "IndependentSourceProof", "ScientificEngine", "ScientificEvaluator", "ScientificParser"
+        ],
+        "members": [
+          "java/lang/Enum ordinal ()I"
+        ],
+        "note": "An enum subject is compiled to a switch over ordinals; other subjects need no member."
+      },
+      {
+        "files": ["ScientificIntervals", "ScientificLexer"],
+        "note": "Int or Char subject, or none."
+      }
     ]
-  },
-  "externalNames": {
-    "BoundedIntegers": {
-      "ONE": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "ONE",
-            "Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "TEN": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "TEN",
-            "Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "abs": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "abs",
-            "()Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "bitLength": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "bitLength",
-            "()I"
-          ]
-        ]
-      },
-      "compareTo": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "compareTo",
-            "(Ljava/math/BigInteger;)I"
-          ]
-        ]
-      },
-      "maxOf": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "signum": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "signum",
-            "()I"
-          ]
-        ]
-      },
-      "toLong": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      }
-    },
-    "DirectedDecimals": {
-      "MathContext": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/MathContext",
-            "<init>",
-            "(ILjava/math/RoundingMode;)V"
-          ]
-        ]
-      },
-      "ZERO": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "ZERO",
-            "Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "bitLength": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "bitLength",
-            "()I"
-          ]
-        ]
-      },
-      "compareTo": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "compareTo",
-            "(Ljava/math/BigDecimal;)I"
-          ]
-        ]
-      },
-      "getLowestSetBit": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "getLowestSetBit",
-            "()I"
-          ]
-        ]
-      },
-      "maxOf": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "signum": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "signum",
-            "()I"
-          ],
-          [
-            "java/math/BigDecimal",
-            "signum",
-            "()I"
-          ]
-        ]
-      },
-      "toLong": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "unscaledValue": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "unscaledValue",
-            "()Ljava/math/BigInteger;"
-          ]
-        ]
-      }
-    },
-    "DirectedRoots": {
-      "CEILING": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/RoundingMode",
-            "CEILING",
-            "Ljava/math/RoundingMode;"
-          ]
-        ]
-      },
-      "FLOOR": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/RoundingMode",
-            "FLOOR",
-            "Ljava/math/RoundingMode;"
-          ]
-        ]
-      },
-      "ONE": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "ONE",
-            "Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "bitLength": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "bitLength",
-            "()I"
-          ]
-        ]
-      },
-      "minOf": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "signum": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "signum",
-            "()I"
-          ]
-        ]
-      },
-      "toInt": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "unscaledValue": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "unscaledValue",
-            "()Ljava/math/BigInteger;"
-          ]
-        ]
-      }
-    },
-    "IndependentArithmetic": {
-      "ONE": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "ONE",
-            "Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "ZERO": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "ZERO",
-            "Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "bitLength": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "bitLength",
-            "()I"
-          ]
-        ]
-      },
-      "java": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "javaClass": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": [
-          [
-            "java/lang/Object",
-            "getClass",
-            "()Ljava/lang/Class;"
-          ]
-        ]
-      },
-      "signum": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "signum",
-            "()I"
-          ]
-        ]
-      },
-      "toInt": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "intValue",
-            "()I"
-          ]
-        ]
-      },
-      "toLong": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "unscaledValue": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "unscaledValue",
-            "()Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "getLowestSetBit": {
-        "basis": "PLATFORM",
-        "note": "Allocation-free exact magnitude for negative powers of two before verifier arithmetic",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "getLowestSetBit",
-            "()I"
-          ]
-        ]
-      }
-    },
-    "IndependentCertificateChecker": {
-      "ArrayList": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "<init>",
-            "(I)V"
-          ]
-        ]
-      },
-      "and": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "indices": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "signum": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "signum",
-            "()I"
-          ]
-        ]
-      },
-      "toLong": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      }
-    },
-    "IndependentRounding": {
-      "ONE": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "ONE",
-            "Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "maxOf": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "signum": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "signum",
-            "()I"
-          ]
-        ]
-      },
-      "testBit": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "testBit",
-            "(I)Z"
-          ]
-        ]
-      },
-      "toLong": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "unscaledValue": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "unscaledValue",
-            "()Ljava/math/BigInteger;"
-          ]
-        ]
-      }
-    },
-    "IndependentSource": {
-      "ArrayList": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "<init>",
-            "(I)V"
-          ]
-        ]
-      },
-      "RuntimeException": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/lang/RuntimeException",
-            "<init>",
-            "()V"
-          ]
-        ]
-      },
-      "checkNotNull": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "isNotEmpty": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "isEmpty",
-            "()Z"
-          ],
-          [
-            "java/util/Collection",
-            "isEmpty",
-            "()Z"
-          ]
-        ]
-      },
-      "lastIndex": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "length": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/lang/String",
-            "length",
-            "()I"
-          ]
-        ]
-      },
-      "maxOf": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "minOf": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "removeAt": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "remove",
-            "(I)Ljava/lang/Object;"
-          ]
-        ]
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "toLong": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      }
-    },
-    "IndependentSourceProof": {
-      "ONE": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "ONE",
-            "Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "ZERO": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "ZERO",
-            "Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "also": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "indices": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "signum": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "signum",
-            "()I"
-          ]
-        ]
-      },
-      "toLong": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "valueOf": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "valueOf",
-            "(J)Ljava/math/BigInteger;"
-          ]
-        ]
-      }
-    },
-    "NumericLedger": {
-      "MAX_VALUE": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "NEVER": {
-        "basis": "CONTRACTS",
-        "note": "Existing immutable math contract or clock/cancellation interface",
-        "descriptors": []
-      },
-      "SYSTEM": {
-        "basis": "CONTRACTS",
-        "note": "Existing immutable math contract or clock/cancellation interface",
-        "descriptors": []
-      },
-      "isCancelled": {
-        "basis": "CONTRACTS",
-        "note": "Existing immutable math contract or clock/cancellation interface",
-        "descriptors": []
-      },
-      "let": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "maxOf": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "minOf": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "nanoTime": {
-        "basis": "CONTRACTS",
-        "note": "Existing immutable math contract or clock/cancellation interface",
-        "descriptors": []
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "toInt": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "toLong": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      }
-    },
-    "ScientificBudget": {
-      "RuntimeException": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/lang/RuntimeException",
-            "<init>",
-            "()V"
-          ]
-        ]
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      }
-    },
-    "ScientificEngine": {
-      "SYSTEM": {
-        "basis": "CONTRACTS",
-        "note": "Existing immutable math contract or clock/cancellation interface",
-        "descriptors": []
-      },
-      "also": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "checkNotNull": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "indices": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "intArrayOf": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "isInteger": {
-        "basis": "CONTRACTS",
-        "note": "Existing immutable math contract or clock/cancellation interface",
-        "descriptors": []
-      },
-      "length": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/lang/String",
-            "length",
-            "()I"
-          ]
-        ]
-      },
-      "let": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "toInt": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "toLong": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "toString": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "toString",
-            "()Ljava/lang/String;"
-          ],
-          [
-            "java/math/BigDecimal",
-            "toString",
-            "()Ljava/lang/String;"
-          ],
-          [
-            "java/lang/StringBuilder",
-            "toString",
-            "()Ljava/lang/String;"
-          ]
-        ]
-      }
-    },
-    "ScientificEvaluator": {
-      "ArrayList": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "<init>",
-            "(I)V"
-          ]
-        ]
-      },
-      "MAX_VALUE": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "ONE": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "ONE",
-            "Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "ZERO": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "ZERO",
-            "Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "also": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "bitLength": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "bitLength",
-            "()I"
-          ]
-        ]
-      },
-      "indices": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "isNotEmpty": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": [
-          [
-            "java/util/Collection",
-            "isEmpty",
-            "()Z"
-          ]
-        ]
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "signum": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "signum",
-            "()I"
-          ]
-        ]
-      },
-      "toInt": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "intValue",
-            "()I"
-          ]
-        ]
-      },
-      "toLong": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "longValue",
-            "()J"
-          ]
-        ]
-      }
-    },
-    "ScientificEvidence": {
-      "RuntimeException": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/lang/RuntimeException",
-            "<init>",
-            "()V"
-          ]
-        ]
-      }
-    },
-    "ScientificExact": {
-      "ONE": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "ONE",
-            "Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "maxOf": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "of": {
-        "basis": "CONTRACTS",
-        "note": "Existing immutable math contract or clock/cancellation interface",
-        "descriptors": []
-      },
-      "signum": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "signum",
-            "()I"
-          ]
-        ]
-      },
-      "toInt": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "toLong": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      }
-    },
-    "ScientificIntervals": {
-      "CEILING": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/RoundingMode",
-            "CEILING",
-            "Ljava/math/RoundingMode;"
-          ]
-        ]
-      },
-      "FLOOR": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/RoundingMode",
-            "FLOOR",
-            "Ljava/math/RoundingMode;"
-          ]
-        ]
-      },
-      "HALF_EVEN": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/RoundingMode",
-            "HALF_EVEN",
-            "Ljava/math/RoundingMode;"
-          ]
-        ]
-      },
-      "RuntimeException": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/lang/RuntimeException",
-            "<init>",
-            "()V"
-          ]
-        ]
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      }
-    },
-    "ScientificLexer": {
-      "ArrayList": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "<init>",
-            "(I)V"
-          ]
-        ]
-      },
-      "length": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/lang/String",
-            "length",
-            "()I"
-          ]
-        ]
-      },
-      "let": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "minOf": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "toLong": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      }
-    },
-    "ScientificLiteral": {
-      "ONE": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "ONE",
-            "Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "StringBuilder": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/lang/StringBuilder",
-            "<init>",
-            "(I)V"
-          ]
-        ]
-      },
-      "ZERO": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "ZERO",
-            "Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "append": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/lang/StringBuilder",
-            "append",
-            "(C)Ljava/lang/StringBuilder;"
-          ]
-        ]
-      },
-      "bitLength": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "bitLength",
-            "()I"
-          ]
-        ]
-      },
-      "length": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/lang/String",
-            "length",
-            "()I"
-          ],
-          [
-            "java/lang/StringBuilder",
-            "length",
-            "()I"
-          ]
-        ]
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "toChar": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "toLong": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "toString": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/lang/StringBuilder",
-            "toString",
-            "()Ljava/lang/String;"
-          ]
-        ]
-      }
-    },
-    "ScientificParser": {
-      "ArrayList": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "<init>",
-            "(I)V"
-          ]
-        ]
-      },
-      "IntArray": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "isNotEmpty": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "isEmpty",
-            "()Z"
-          ],
-          [
-            "java/util/Collection",
-            "isEmpty",
-            "()Z"
-          ]
-        ]
-      },
-      "lastIndex": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "let": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "maxOf": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "minOf": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "removeAt": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "remove",
-            "(I)Ljava/lang/Object;"
-          ]
-        ]
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      },
-      "toLong": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      }
-    },
-    "ScientificRequest": {
-      "NEVER": {
-        "basis": "CONTRACTS",
-        "note": "Existing immutable math contract or clock/cancellation interface",
-        "descriptors": []
-      },
-      "RuntimeException": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/lang/RuntimeException",
-            "<init>",
-            "()V"
-          ]
-        ]
-      },
-      "length": {
-        "basis": "PLATFORM",
-        "note": "Direct platform member or constructor; exact reviewed descriptor below",
-        "descriptors": [
-          [
-            "java/lang/String",
-            "length",
-            "()I"
-          ]
-        ]
-      },
-      "require": {
-        "basis": "KOTLIN",
-        "note": "Kotlin primitive, extension or lowering; actual generated owner must be checked after compilation",
-        "descriptors": []
-      }
-    }
-  },
-  "ambiguousNames": {
-    "BoundedIntegers": {
-      "add": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "add",
-            "(Ljava/math/BigInteger;)Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "divide": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "divide",
-            "(Ljava/math/BigInteger;)Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "gcd": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "gcd",
-            "(Ljava/math/BigInteger;)Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "multiply": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "multiply",
-            "(Ljava/math/BigInteger;)Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "negate": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "negate",
-            "()Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "shiftLeft": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "shiftLeft",
-            "(I)Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "shiftRight": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "shiftRight",
-            "(I)Ljava/math/BigInteger;"
-          ]
-        ]
-      },
-      "subtract": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "subtract",
-            "(Ljava/math/BigInteger;)Ljava/math/BigInteger;"
-          ]
-        ]
-      }
-    },
-    "DirectedDecimals": {
-      "BigDecimal": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "<init>",
-            "(Ljava/math/BigInteger;I)V"
-          ]
-        ]
-      },
-      "add": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "add",
-            "(Ljava/math/BigDecimal;)Ljava/math/BigDecimal;"
-          ]
-        ]
-      },
-      "divide": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "divide",
-            "(Ljava/math/BigDecimal;Ljava/math/MathContext;)Ljava/math/BigDecimal;"
-          ]
-        ]
-      },
-      "multiply": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "multiply",
-            "(Ljava/math/BigDecimal;)Ljava/math/BigDecimal;"
-          ]
-        ]
-      },
-      "negate": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "negate",
-            "()Ljava/math/BigDecimal;"
-          ]
-        ]
-      },
-      "precision": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "precision",
-            "()I"
-          ]
-        ]
-      },
-      "round": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "round",
-            "(Ljava/math/MathContext;)Ljava/math/BigDecimal;"
-          ]
-        ]
-      },
-      "scale": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "scale",
-            "()I"
-          ]
-        ]
-      },
-      "size": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "subtract": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "subtract",
-            "(Ljava/math/BigDecimal;)Ljava/math/BigDecimal;"
-          ]
-        ]
-      }
-    },
-    "DirectedRoots": {
-      "add": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "divide": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "gcd": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "multiply": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "round": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "scale": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      }
-    },
-    "IndependentArithmetic": {
-      "add": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "divide": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "gcd": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "multiply": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "negate": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "precision": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "precision",
-            "()I"
-          ]
-        ]
-      },
-      "scale": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "scale",
-            "()I"
-          ]
-        ]
-      },
-      "subtract": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      }
-    },
-    "IndependentCertificateChecker": {
-      "add": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "add",
-            "(Ljava/lang/Object;)Z"
-          ]
-        ]
-      },
-      "multiply": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "negate": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "precision": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "size": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/util/List",
-            "size",
-            "()I"
-          ]
-        ]
-      }
-    },
-    "IndependentRounding": {
-      "BigDecimal": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "<init>",
-            "(Ljava/math/BigInteger;I)V"
-          ]
-        ]
-      },
-      "add": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "divide": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "multiply": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "negate": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "precision": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "precision",
-            "()I"
-          ]
-        ]
-      },
-      "scale": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigDecimal",
-            "scale",
-            "()I"
-          ]
-        ]
-      },
-      "subtract": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      }
-    },
-    "IndependentSource": {
-      "add": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "add",
-            "(Ljava/lang/Object;)Z"
-          ]
-        ]
-      },
-      "code": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "next": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "size": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "size",
-            "()I"
-          ],
-          [
-            "java/util/List",
-            "size",
-            "()I"
-          ]
-        ]
-      }
-    },
-    "IndependentSourceProof": {
-      "add": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "code": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "gcd": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "multiply": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "precision": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "size": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      }
-    },
-    "NumericLedger": {},
-    "ScientificBudget": {},
-    "ScientificEngine": {
-      "code": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "name": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/lang/Enum",
-            "name",
-            "()Ljava/lang/String;"
-          ]
-        ]
-      },
-      "precision": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      }
-    },
-    "ScientificEvaluator": {
-      "add": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "add",
-            "(Ljava/lang/Object;)Z"
-          ]
-        ]
-      },
-      "divide": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "multiply": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "negate": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "size": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/util/List",
-            "size",
-            "()I"
-          ]
-        ]
-      },
-      "subtract": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      }
-    },
-    "ScientificEvidence": {},
-    "ScientificExact": {
-      "add": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "divide": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "gcd": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "multiply": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "negate": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "subtract": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      }
-    },
-    "ScientificIntervals": {
-      "add": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "divide": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "multiply": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "negate": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "round": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "subtract": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      }
-    },
-    "ScientificLexer": {
-      "add": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "add",
-            "(Ljava/lang/Object;)Z"
-          ]
-        ]
-      },
-      "name": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "size": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "size",
-            "()I"
-          ]
-        ]
-      }
-    },
-    "ScientificLiteral": {
-      "BigInteger": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/math/BigInteger",
-            "<init>",
-            "(Ljava/lang/String;)V"
-          ]
-        ]
-      },
-      "code": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      },
-      "multiply": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module property/helper or Kotlin primitive; no direct platform member inventoried at this site",
-        "descriptors": []
-      }
-    },
-    "ScientificParser": {
-      "add": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "add",
-            "(Ljava/lang/Object;)Z"
-          ]
-        ]
-      },
-      "size": {
-        "basis": "MODULE_OR_PLATFORM",
-        "note": "Module declaration and/or platform use; direct platform possibilities reviewed below; compiled owner authoritative",
-        "descriptors": [
-          [
-            "java/util/ArrayList",
-            "size",
-            "()I"
-          ],
-          [
-            "java/util/List",
-            "size",
-            "()I"
-          ]
-        ]
-      }
-    },
-    "ScientificRequest": {}
   }
 }

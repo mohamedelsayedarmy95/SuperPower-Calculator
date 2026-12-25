@@ -1,7 +1,12 @@
 {
-  "schema": 1,
-  "scope": "src/main/kotlin",
-  "identity": "git-blob-sha1, CRLF normalized to LF on checkout",
+  "schema": 2,
+  "scope": "every file under src/main, the module build file and the Kotlin library jar",
+  "identity": "Git blob SHA-1 after CRLF to LF for text files; SHA-256 for the jar, equal to its pin in gradle/verification-metadata.xml",
+  "kotlinRuntime": {
+    "file": "kotlin-stdlib-2.1.0.jar",
+    "sha256": "d6f91b7b0f306cca299fec74fb7c34e4874d6f5ec5b925a0b4de21901e119c3f"
+  },
+  "buildFile": "dea9c5d007dd40348c91ccab234f9e51114eb875",
   "files": {
     "src/main/kotlin/com/superpowercalculator/math/numeric/BoundedIntegers.kt": "e89414d2a436cd7bbd4156259c74ffe76206c77e",
     "src/main/kotlin/com/superpowercalculator/math/numeric/DirectedDecimals.kt": "769ab35182f90b8665dfdc4cbccf8b8ec1bc3267",

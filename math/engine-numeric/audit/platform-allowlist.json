@@ -1,995 +1,459 @@
 {
-  "schema": 1,
+  "schema": 2,
   "maxApi": 24,
   "status": "AUTHOR_CANDIDATE_PENDING_NONAUTHOR_AND_COMPILED_SCAN",
-  "classes": [
-    {
-      "owner": "java/math/BigInteger",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
+  "provenance": {
+    "since": "data/api-versions.xml of SDK platform android-36, SHA-256 923f7e6367759e127679b6b5a4156ee801100e3cc07dc1d99cb811e791e45435; android-35, SHA-256 74573d56d0712739b4763d2a5db64acfe309f3c098a6135257572f1f5302dbcf, gives the same levels.",
+    "memberNames": "Every method, field and getter property name of the classes below and their supertypes: the same SDK table and javap -protected of JDK 17.0.18, plus Kotlin's own names for charAt, remove(int) and the Number conversions.",
+    "visibleNames": "Every type, alias, function and property name that needs no import: java.lang in the same SDK tables and JDK, and Kotlin's default packages in kotlin-stdlib-2.1.0.jar, SHA-256 d6f91b7b0f306cca299fec74fb7c34e4874d6f5ec5b925a0b4de21901e119c3f."
+  },
+  "classes": {
+    "java/lang/Character": {
+      "since": 1,
+      "members": {
+        "charValue ()C": 1,
+        "valueOf (C)Ljava/lang/Character;": 1
+      }
     },
-    {
-      "owner": "java/math/BigDecimal",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
+    "java/lang/Class": {
+      "since": 1,
+      "members": {}
     },
-    {
-      "owner": "java/math/MathContext",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/math/MathContext"
+    "java/lang/Enum": {
+      "since": 1,
+      "members": {
+        "<init> (Ljava/lang/String;I)V": 1,
+        "name ()Ljava/lang/String;": 1,
+        "ordinal ()I": 1,
+        "valueOf (Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;": 1
+      }
     },
-    {
-      "owner": "java/math/RoundingMode",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/math/RoundingMode"
+    "java/lang/IllegalArgumentException": {
+      "since": 1,
+      "members": {
+        "<init> (Ljava/lang/String;)V": 1
+      }
     },
-    {
-      "owner": "java/lang/String",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/String"
+    "java/lang/IllegalStateException": {
+      "since": 1,
+      "members": {
+        "<init> (Ljava/lang/String;)V": 1
+      }
     },
-    {
-      "owner": "java/lang/StringBuilder",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
+    "java/lang/Integer": {
+      "since": 1,
+      "members": {
+        "hashCode (I)I": 24,
+        "intValue ()I": 1,
+        "valueOf (I)Ljava/lang/Integer;": 1
+      }
     },
-    {
-      "owner": "java/util/ArrayList",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/util/ArrayList"
+    "java/lang/Long": {
+      "since": 1,
+      "members": {
+        "hashCode (J)I": 24
+      }
     },
-    {
-      "owner": "java/util/List",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/util/List"
+    "java/lang/Math": {
+      "since": 1,
+      "members": {
+        "max (II)I": 1,
+        "max (JJ)J": 1,
+        "min (II)I": 1
+      }
     },
-    {
-      "owner": "java/util/Collection",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/util/Collection"
+    "java/lang/NoSuchFieldError": {
+      "since": 1,
+      "members": {},
+      "note": "Catch type in the switch tables generated for an enum when; no member is used."
     },
-    {
-      "owner": "java/util/Iterator",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/util/Iterator"
+    "java/lang/Number": {
+      "since": 1,
+      "members": {
+        "intValue ()I": 1
+      }
     },
-    {
-      "owner": "java/lang/Object",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Object"
+    "java/lang/Object": {
+      "since": 1,
+      "members": {
+        "<init> ()V": 1,
+        "clone ()Ljava/lang/Object;": 1,
+        "getClass ()Ljava/lang/Class;": 1,
+        "toString ()Ljava/lang/String;": 1
+      }
     },
-    {
-      "owner": "java/lang/Enum",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Enum"
+    "java/lang/RuntimeException": {
+      "since": 1,
+      "members": {
+        "<init> ()V": 1
+      }
     },
-    {
-      "owner": "java/lang/RuntimeException",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/RuntimeException"
+    "java/lang/String": {
+      "since": 1,
+      "members": {
+        "charAt (I)C": 1,
+        "length ()I": 1
+      }
     },
-    {
-      "owner": "java/lang/Boolean",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Boolean"
+    "java/lang/StringBuilder": {
+      "since": 1,
+      "members": {
+        "<init> ()V": 1,
+        "<init> (I)V": 1,
+        "append (C)Ljava/lang/StringBuilder;": 1,
+        "append (I)Ljava/lang/StringBuilder;": 1,
+        "append (J)Ljava/lang/StringBuilder;": 1,
+        "append (Ljava/lang/String;)Ljava/lang/StringBuilder;": 1,
+        "length ()I": 1,
+        "toString ()Ljava/lang/String;": 1
+      }
     },
-    {
-      "owner": "java/lang/Integer",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Integer"
+    "java/lang/Throwable": {
+      "since": 1,
+      "members": {},
+      "note": "Verification type of the exception that a finally block rethrows; no member is used."
     },
-    {
-      "owner": "java/lang/Long",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Long"
+    "java/lang/Void": {
+      "since": 1,
+      "members": {},
+      "note": "JVM return type of a Kotlin function that returns Nothing; no member is used."
     },
-    {
-      "owner": "java/lang/Number",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Number"
+    "java/math/BigDecimal": {
+      "since": 1,
+      "members": {
+        "<init> (Ljava/math/BigInteger;I)V": 1,
+        "add (Ljava/math/BigDecimal;)Ljava/math/BigDecimal;": 1,
+        "compareTo (Ljava/math/BigDecimal;)I": 1,
+        "divide (Ljava/math/BigDecimal;Ljava/math/MathContext;)Ljava/math/BigDecimal;": 1,
+        "multiply (Ljava/math/BigDecimal;)Ljava/math/BigDecimal;": 1,
+        "negate ()Ljava/math/BigDecimal;": 1,
+        "precision ()I": 1,
+        "round (Ljava/math/MathContext;)Ljava/math/BigDecimal;": 1,
+        "scale ()I": 1,
+        "signum ()I": 1,
+        "subtract (Ljava/math/BigDecimal;)Ljava/math/BigDecimal;": 1,
+        "toString ()Ljava/lang/String;": 1,
+        "unscaledValue ()Ljava/math/BigInteger;": 1
+      }
     },
-    {
-      "owner": "java/lang/IllegalArgumentException",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/IllegalArgumentException"
+    "java/math/BigInteger": {
+      "since": 1,
+      "members": {
+        "<init> (Ljava/lang/String;)V": 1,
+        "ONE Ljava/math/BigInteger;": 1,
+        "TEN Ljava/math/BigInteger;": 1,
+        "ZERO Ljava/math/BigInteger;": 1,
+        "abs ()Ljava/math/BigInteger;": 1,
+        "add (Ljava/math/BigInteger;)Ljava/math/BigInteger;": 1,
+        "bitLength ()I": 1,
+        "compareTo (Ljava/math/BigInteger;)I": 1,
+        "divide (Ljava/math/BigInteger;)Ljava/math/BigInteger;": 1,
+        "gcd (Ljava/math/BigInteger;)Ljava/math/BigInteger;": 1,
+        "getLowestSetBit ()I": 1,
+        "intValue ()I": 1,
+        "longValue ()J": 1,
+        "multiply (Ljava/math/BigInteger;)Ljava/math/BigInteger;": 1,
+        "negate ()Ljava/math/BigInteger;": 1,
+        "shiftLeft (I)Ljava/math/BigInteger;": 1,
+        "shiftRight (I)Ljava/math/BigInteger;": 1,
+        "signum ()I": 1,
+        "subtract (Ljava/math/BigInteger;)Ljava/math/BigInteger;": 1,
+        "testBit (I)Z": 1,
+        "toString ()Ljava/lang/String;": 1,
+        "valueOf (J)Ljava/math/BigInteger;": 1
+      }
     },
-    {
-      "owner": "java/lang/IllegalStateException",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/IllegalStateException"
+    "java/math/MathContext": {
+      "since": 1,
+      "members": {
+        "<init> (ILjava/math/RoundingMode;)V": 1
+      }
     },
-    {
-      "owner": "java/lang/UnsupportedOperationException",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/UnsupportedOperationException"
+    "java/math/RoundingMode": {
+      "since": 1,
+      "members": {
+        "CEILING Ljava/math/RoundingMode;": 1,
+        "FLOOR Ljava/math/RoundingMode;": 1,
+        "HALF_EVEN Ljava/math/RoundingMode;": 1
+      }
     },
-    {
-      "owner": "java/lang/Math",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Math"
+    "java/util/ArrayList": {
+      "since": 1,
+      "members": {
+        "<init> (I)V": 1,
+        "add (Ljava/lang/Object;)Z": 1,
+        "get (I)Ljava/lang/Object;": 1,
+        "iterator ()Ljava/util/Iterator;": 1,
+        "remove (I)Ljava/lang/Object;": 1,
+        "size ()I": 1
+      }
     },
-    {
-      "owner": "java/lang/Throwable",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Throwable"
+    "java/util/Collection": {
+      "since": 1,
+      "members": {
+        "isEmpty ()Z": 1,
+        "size ()I": 1
+      }
     },
-    {
-      "owner": "java/lang/Exception",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Exception"
+    "java/util/Iterator": {
+      "since": 1,
+      "members": {
+        "hasNext ()Z": 1,
+        "next ()Ljava/lang/Object;": 1
+      }
     },
-    {
-      "owner": "java/lang/Error",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Error"
-    },
-    {
-      "owner": "java/lang/Class",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Class"
-    },
-    {
-      "owner": "java/lang/Comparable",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Comparable"
-    },
-    {
-      "owner": "java/lang/CharSequence",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/CharSequence"
-    },
-    {
-      "owner": "java/lang/Iterable",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Iterable"
-    },
-    {
-      "owner": "java/io/Serializable",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/io/Serializable"
-    },
-    {
-      "owner": "java/lang/NoSuchFieldError",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/NoSuchFieldError"
-    },
-    {
-      "owner": "java/lang/System",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/System"
-    },
-    {
-      "owner": "java/util/Arrays",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/util/Arrays"
-    },
-    {
-      "owner": "java/lang/Void",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Void"
-    },
-    {
-      "owner": "java/lang/Character",
-      "apiAtMost": 24,
-      "reference": "https://developer.android.com/reference/java/lang/Character"
+    "java/util/List": {
+      "since": 1,
+      "members": {
+        "get (I)Ljava/lang/Object;": 1,
+        "size ()I": 1
+      }
     }
+  },
+  "contractMembers": [
+    "com/superpowercalculator/math/contracts/CancellationToken Companion Lcom/superpowercalculator/math/contracts/CancellationToken$Companion;",
+    "com/superpowercalculator/math/contracts/CancellationToken isCancelled ()Z",
+    "com/superpowercalculator/math/contracts/CancellationToken$Companion getNEVER ()Lcom/superpowercalculator/math/contracts/CancellationToken;",
+    "com/superpowercalculator/math/contracts/MonotonicClock Companion Lcom/superpowercalculator/math/contracts/MonotonicClock$Companion;",
+    "com/superpowercalculator/math/contracts/MonotonicClock nanoTime ()J",
+    "com/superpowercalculator/math/contracts/MonotonicClock$Companion getSYSTEM ()Lcom/superpowercalculator/math/contracts/MonotonicClock;",
+    "com/superpowercalculator/math/contracts/Rational Companion Lcom/superpowercalculator/math/contracts/Rational$Companion;",
+    "com/superpowercalculator/math/contracts/Rational getDenominator ()Ljava/math/BigInteger;",
+    "com/superpowercalculator/math/contracts/Rational getNumerator ()Ljava/math/BigInteger;",
+    "com/superpowercalculator/math/contracts/Rational isInteger ()Z",
+    "com/superpowercalculator/math/contracts/Rational$Companion of (Ljava/math/BigInteger;Ljava/math/BigInteger;)Lcom/superpowercalculator/math/contracts/Rational;"
   ],
-  "members": [
-    {
-      "owner": "java/math/BigInteger",
-      "name": "<init>",
-      "descriptor": "(Ljava/lang/String;)V",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "ZERO",
-      "descriptor": "Ljava/math/BigInteger;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "ONE",
-      "descriptor": "Ljava/math/BigInteger;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "TEN",
-      "descriptor": "Ljava/math/BigInteger;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "signum",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "bitLength",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "getLowestSetBit",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "intValue",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "longValue",
-      "descriptor": "()J",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "testBit",
-      "descriptor": "(I)Z",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "compareTo",
-      "descriptor": "(Ljava/math/BigInteger;)I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "abs",
-      "descriptor": "()Ljava/math/BigInteger;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "negate",
-      "descriptor": "()Ljava/math/BigInteger;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "add",
-      "descriptor": "(Ljava/math/BigInteger;)Ljava/math/BigInteger;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "subtract",
-      "descriptor": "(Ljava/math/BigInteger;)Ljava/math/BigInteger;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "multiply",
-      "descriptor": "(Ljava/math/BigInteger;)Ljava/math/BigInteger;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "divide",
-      "descriptor": "(Ljava/math/BigInteger;)Ljava/math/BigInteger;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "gcd",
-      "descriptor": "(Ljava/math/BigInteger;)Ljava/math/BigInteger;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "shiftLeft",
-      "descriptor": "(I)Ljava/math/BigInteger;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "shiftRight",
-      "descriptor": "(I)Ljava/math/BigInteger;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "valueOf",
-      "descriptor": "(J)Ljava/math/BigInteger;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigInteger",
-      "name": "toString",
-      "descriptor": "()Ljava/lang/String;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigInteger"
-    },
-    {
-      "owner": "java/math/BigDecimal",
-      "name": "<init>",
-      "descriptor": "(Ljava/math/BigInteger;I)V",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
-    },
-    {
-      "owner": "java/math/BigDecimal",
-      "name": "signum",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
-    },
-    {
-      "owner": "java/math/BigDecimal",
-      "name": "scale",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
-    },
-    {
-      "owner": "java/math/BigDecimal",
-      "name": "precision",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
-    },
-    {
-      "owner": "java/math/BigDecimal",
-      "name": "unscaledValue",
-      "descriptor": "()Ljava/math/BigInteger;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
-    },
-    {
-      "owner": "java/math/BigDecimal",
-      "name": "compareTo",
-      "descriptor": "(Ljava/math/BigDecimal;)I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
-    },
-    {
-      "owner": "java/math/BigDecimal",
-      "name": "add",
-      "descriptor": "(Ljava/math/BigDecimal;)Ljava/math/BigDecimal;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
-    },
-    {
-      "owner": "java/math/BigDecimal",
-      "name": "subtract",
-      "descriptor": "(Ljava/math/BigDecimal;)Ljava/math/BigDecimal;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
-    },
-    {
-      "owner": "java/math/BigDecimal",
-      "name": "multiply",
-      "descriptor": "(Ljava/math/BigDecimal;)Ljava/math/BigDecimal;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
-    },
-    {
-      "owner": "java/math/BigDecimal",
-      "name": "divide",
-      "descriptor": "(Ljava/math/BigDecimal;Ljava/math/MathContext;)Ljava/math/BigDecimal;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
-    },
-    {
-      "owner": "java/math/BigDecimal",
-      "name": "round",
-      "descriptor": "(Ljava/math/MathContext;)Ljava/math/BigDecimal;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
-    },
-    {
-      "owner": "java/math/BigDecimal",
-      "name": "negate",
-      "descriptor": "()Ljava/math/BigDecimal;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
-    },
-    {
-      "owner": "java/math/BigDecimal",
-      "name": "toString",
-      "descriptor": "()Ljava/lang/String;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/BigDecimal"
-    },
-    {
-      "owner": "java/math/MathContext",
-      "name": "<init>",
-      "descriptor": "(ILjava/math/RoundingMode;)V",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/MathContext"
-    },
-    {
-      "owner": "java/math/RoundingMode",
-      "name": "FLOOR",
-      "descriptor": "Ljava/math/RoundingMode;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/RoundingMode"
-    },
-    {
-      "owner": "java/math/RoundingMode",
-      "name": "CEILING",
-      "descriptor": "Ljava/math/RoundingMode;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/RoundingMode"
-    },
-    {
-      "owner": "java/math/RoundingMode",
-      "name": "HALF_EVEN",
-      "descriptor": "Ljava/math/RoundingMode;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/math/RoundingMode"
-    },
-    {
-      "owner": "java/lang/String",
-      "name": "length",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/lang/String"
-    },
-    {
-      "owner": "java/lang/String",
-      "name": "charAt",
-      "descriptor": "(I)C",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/lang/String"
-    },
-    {
-      "owner": "java/lang/String",
-      "name": "equals",
-      "descriptor": "(Ljava/lang/Object;)Z",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/lang/String"
-    },
-    {
-      "owner": "java/lang/String",
-      "name": "hashCode",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/lang/String"
-    },
-    {
-      "owner": "java/lang/StringBuilder",
-      "name": "<init>",
-      "descriptor": "(I)V",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
-    },
-    {
-      "owner": "java/lang/StringBuilder",
-      "name": "append",
-      "descriptor": "(C)Ljava/lang/StringBuilder;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
-    },
-    {
-      "owner": "java/lang/StringBuilder",
-      "name": "toString",
-      "descriptor": "()Ljava/lang/String;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
-    },
-    {
-      "owner": "java/lang/StringBuilder",
-      "name": "length",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
-    },
-    {
-      "owner": "java/util/ArrayList",
-      "name": "<init>",
-      "descriptor": "(I)V",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/ArrayList"
-    },
-    {
-      "owner": "java/util/ArrayList",
-      "name": "add",
-      "descriptor": "(Ljava/lang/Object;)Z",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/ArrayList"
-    },
-    {
-      "owner": "java/util/ArrayList",
-      "name": "get",
-      "descriptor": "(I)Ljava/lang/Object;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/ArrayList"
-    },
-    {
-      "owner": "java/util/ArrayList",
-      "name": "remove",
-      "descriptor": "(I)Ljava/lang/Object;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/ArrayList"
-    },
-    {
-      "owner": "java/util/ArrayList",
-      "name": "size",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/ArrayList"
-    },
-    {
-      "owner": "java/util/ArrayList",
-      "name": "isEmpty",
-      "descriptor": "()Z",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/ArrayList"
-    },
-    {
-      "owner": "java/util/ArrayList",
-      "name": "iterator",
-      "descriptor": "()Ljava/util/Iterator;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/ArrayList"
-    },
-    {
-      "owner": "java/util/List",
-      "name": "get",
-      "descriptor": "(I)Ljava/lang/Object;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/List"
-    },
-    {
-      "owner": "java/util/List",
-      "name": "size",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/List"
-    },
-    {
-      "owner": "java/util/List",
-      "name": "isEmpty",
-      "descriptor": "()Z",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/List"
-    },
-    {
-      "owner": "java/util/List",
-      "name": "iterator",
-      "descriptor": "()Ljava/util/Iterator;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/List"
-    },
-    {
-      "owner": "java/util/Collection",
-      "name": "isEmpty",
-      "descriptor": "()Z",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/Collection"
-    },
-    {
-      "owner": "java/util/Collection",
-      "name": "size",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/Collection"
-    },
-    {
-      "owner": "java/util/Collection",
-      "name": "iterator",
-      "descriptor": "()Ljava/util/Iterator;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/Collection"
-    },
-    {
-      "owner": "java/util/Iterator",
-      "name": "hasNext",
-      "descriptor": "()Z",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/Iterator"
-    },
-    {
-      "owner": "java/util/Iterator",
-      "name": "next",
-      "descriptor": "()Ljava/lang/Object;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/util/Iterator"
-    },
-    {
-      "owner": "java/lang/Object",
-      "name": "getClass",
-      "descriptor": "()Ljava/lang/Class;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/lang/Object"
-    },
-    {
-      "owner": "java/lang/Enum",
-      "name": "name",
-      "descriptor": "()Ljava/lang/String;",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/lang/Enum"
-    },
-    {
-      "owner": "java/lang/RuntimeException",
-      "name": "<init>",
-      "descriptor": "()V",
-      "apiAtMost": 24,
-      "basis": "SOURCE_OR_STANDARD_LOWERING",
-      "reference": "https://developer.android.com/reference/java/lang/RuntimeException"
-    },
-    {
-      "owner": "java/lang/Object",
-      "name": "<init>",
-      "descriptor": "()V",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Object"
-    },
-    {
-      "owner": "java/lang/Object",
-      "name": "equals",
-      "descriptor": "(Ljava/lang/Object;)Z",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Object"
-    },
-    {
-      "owner": "java/lang/Object",
-      "name": "hashCode",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Object"
-    },
-    {
-      "owner": "java/lang/Object",
-      "name": "toString",
-      "descriptor": "()Ljava/lang/String;",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Object"
-    },
-    {
-      "owner": "java/lang/Enum",
-      "name": "<init>",
-      "descriptor": "(Ljava/lang/String;I)V",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Enum"
-    },
-    {
-      "owner": "java/lang/Enum",
-      "name": "ordinal",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Enum"
-    },
-    {
-      "owner": "java/lang/Enum",
-      "name": "valueOf",
-      "descriptor": "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Enum"
-    },
-    {
-      "owner": "java/lang/StringBuilder",
-      "name": "<init>",
-      "descriptor": "()V",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
-    },
-    {
-      "owner": "java/lang/StringBuilder",
-      "name": "append",
-      "descriptor": "(I)Ljava/lang/StringBuilder;",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
-    },
-    {
-      "owner": "java/lang/StringBuilder",
-      "name": "append",
-      "descriptor": "(J)Ljava/lang/StringBuilder;",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
-    },
-    {
-      "owner": "java/lang/StringBuilder",
-      "name": "append",
-      "descriptor": "(Z)Ljava/lang/StringBuilder;",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
-    },
-    {
-      "owner": "java/lang/StringBuilder",
-      "name": "append",
-      "descriptor": "(Ljava/lang/String;)Ljava/lang/StringBuilder;",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
-    },
-    {
-      "owner": "java/lang/StringBuilder",
-      "name": "append",
-      "descriptor": "(Ljava/lang/Object;)Ljava/lang/StringBuilder;",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/StringBuilder"
-    },
-    {
-      "owner": "java/lang/Boolean",
-      "name": "valueOf",
-      "descriptor": "(Z)Ljava/lang/Boolean;",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Boolean"
-    },
-    {
-      "owner": "java/lang/Boolean",
-      "name": "booleanValue",
-      "descriptor": "()Z",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Boolean"
-    },
-    {
-      "owner": "java/lang/Boolean",
-      "name": "hashCode",
-      "descriptor": "(Z)I",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Boolean"
-    },
-    {
-      "owner": "java/lang/Integer",
-      "name": "valueOf",
-      "descriptor": "(I)Ljava/lang/Integer;",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Integer"
-    },
-    {
-      "owner": "java/lang/Integer",
-      "name": "intValue",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Integer"
-    },
-    {
-      "owner": "java/lang/Integer",
-      "name": "hashCode",
-      "descriptor": "(I)I",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Integer"
-    },
-    {
-      "owner": "java/lang/Long",
-      "name": "valueOf",
-      "descriptor": "(J)Ljava/lang/Long;",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Long"
-    },
-    {
-      "owner": "java/lang/Long",
-      "name": "longValue",
-      "descriptor": "()J",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Long"
-    },
-    {
-      "owner": "java/lang/Long",
-      "name": "hashCode",
-      "descriptor": "(J)I",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Long"
-    },
-    {
-      "owner": "java/lang/Number",
-      "name": "intValue",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Number"
-    },
-    {
-      "owner": "java/lang/Number",
-      "name": "longValue",
-      "descriptor": "()J",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Number"
-    },
-    {
-      "owner": "java/lang/IllegalArgumentException",
-      "name": "<init>",
-      "descriptor": "(Ljava/lang/String;)V",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/IllegalArgumentException"
-    },
-    {
-      "owner": "java/lang/IllegalStateException",
-      "name": "<init>",
-      "descriptor": "(Ljava/lang/String;)V",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/IllegalStateException"
-    },
-    {
-      "owner": "java/lang/UnsupportedOperationException",
-      "name": "<init>",
-      "descriptor": "(Ljava/lang/String;)V",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/UnsupportedOperationException"
-    },
-    {
-      "owner": "java/lang/Math",
-      "name": "max",
-      "descriptor": "(II)I",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Math"
-    },
-    {
-      "owner": "java/lang/Math",
-      "name": "max",
-      "descriptor": "(JJ)J",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Math"
-    },
-    {
-      "owner": "java/lang/Math",
-      "name": "min",
-      "descriptor": "(II)I",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Math"
-    },
-    {
-      "owner": "java/lang/Math",
-      "name": "min",
-      "descriptor": "(JJ)J",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Math"
-    },
-    {
-      "owner": "java/util/Arrays",
-      "name": "copyOf",
-      "descriptor": "([Ljava/lang/Object;I)[Ljava/lang/Object;",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/util/Arrays"
-    },
-    {
-      "owner": "java/math/RoundingMode",
-      "name": "ordinal",
-      "descriptor": "()I",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/math/RoundingMode"
-    },
-    {
-      "owner": "java/lang/Object",
-      "name": "clone",
-      "descriptor": "()Ljava/lang/Object;",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Object"
-    },
-    {
-      "owner": "java/lang/Character",
-      "name": "valueOf",
-      "descriptor": "(C)Ljava/lang/Character;",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Character"
-    },
-    {
-      "owner": "java/lang/Character",
-      "name": "charValue",
-      "descriptor": "()C",
-      "apiAtMost": 24,
-      "basis": "PREDICTED_GENERATED_NOT_OBSERVED",
-      "reference": "https://developer.android.com/reference/java/lang/Character"
-    }
+  "memberNames": [
+    "BYTES CASE_INSENSITIVE_ORDER CEILING COMBINING_SPACING_MARK CONNECTOR_PUNCTUATION CONTROL",
+    "CURRENCY_SYMBOL DASH_PUNCTUATION DECIMAL128 DECIMAL32 DECIMAL64 DECIMAL_DIGIT_NUMBER",
+    "DIRECTIONALITY_ARABIC_NUMBER DIRECTIONALITY_BOUNDARY_NEUTRAL DIRECTIONALITY_COMMON_NUMBER_SEPARATOR",
+    "DIRECTIONALITY_EUROPEAN_NUMBER DIRECTIONALITY_EUROPEAN_NUMBER_SEPARATOR",
+    "DIRECTIONALITY_EUROPEAN_NUMBER_TERMINATOR DIRECTIONALITY_FIRST_STRONG_ISOLATE",
+    "DIRECTIONALITY_LEFT_TO_RIGHT DIRECTIONALITY_LEFT_TO_RIGHT_EMBEDDING DIRECTIONALITY_LEFT_TO_RIGHT_ISOLATE",
+    "DIRECTIONALITY_LEFT_TO_RIGHT_OVERRIDE DIRECTIONALITY_NONSPACING_MARK DIRECTIONALITY_OTHER_NEUTRALS",
+    "DIRECTIONALITY_PARAGRAPH_SEPARATOR DIRECTIONALITY_POP_DIRECTIONAL_FORMAT",
+    "DIRECTIONALITY_POP_DIRECTIONAL_ISOLATE DIRECTIONALITY_RIGHT_TO_LEFT DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC",
+    "DIRECTIONALITY_RIGHT_TO_LEFT_EMBEDDING DIRECTIONALITY_RIGHT_TO_LEFT_ISOLATE",
+    "DIRECTIONALITY_RIGHT_TO_LEFT_OVERRIDE DIRECTIONALITY_SEGMENT_SEPARATOR DIRECTIONALITY_UNDEFINED",
+    "DIRECTIONALITY_WHITESPACE DOWN E ENCLOSING_MARK END_PUNCTUATION FINAL_QUOTE_PUNCTUATION FLOOR FORMAT",
+    "HALF_DOWN HALF_EVEN HALF_UP IEEEremainder INITIAL_QUOTE_PUNCTUATION LETTER_NUMBER LINE_SEPARATOR",
+    "LOWERCASE_LETTER MATH_SYMBOL MAX_CODE_POINT MAX_HIGH_SURROGATE MAX_LOW_SURROGATE MAX_RADIX MAX_SURROGATE",
+    "MAX_VALUE MIN_CODE_POINT MIN_HIGH_SURROGATE MIN_LOW_SURROGATE MIN_RADIX MIN_SUPPLEMENTARY_CODE_POINT",
+    "MIN_SURROGATE MIN_VALUE MODIFIER_LETTER MODIFIER_SYMBOL NON_SPACING_MARK ONE OTHER_LETTER OTHER_NUMBER",
+    "OTHER_PUNCTUATION OTHER_SYMBOL PARAGRAPH_SEPARATOR PI PRIVATE_USE ROUND_CEILING ROUND_DOWN ROUND_FLOOR",
+    "ROUND_HALF_DOWN ROUND_HALF_EVEN ROUND_HALF_UP ROUND_UNNECESSARY ROUND_UP SIZE SPACE_SEPARATOR",
+    "START_PUNCTUATION SURROGATE TAU TEN TITLECASE_LETTER TWO TYPE UNASSIGNED UNLIMITED UNNECESSARY UP",
+    "UPPERCASE_LETTER ZERO abs absExact acos add addAll addExact addFirst addLast addSuppressed and andNot",
+    "annotatedInterfaces annotatedSuperclass annotations append appendCodePoint arrayType asSubclass asin",
+    "atan atan2 bitCount bitLength byteValue byteValueExact bytes canonicalName capacity cast cause cbrt ceil",
+    "ceilDiv ceilDivExact ceilMod charAt charCount charValue chars clamp class classLoader classes clear",
+    "clearBit clone codePointAt codePointBefore codePointCount codePointOf codePoints compare compareTo",
+    "compareToIgnoreCase compareUnsigned componentType compress concat constructors contains containsAll",
+    "contentEquals copyOf copySign copyValueOf cos cosh declaredAnnotations declaredClasses",
+    "declaredConstructors declaredFields declaredMethods declaringClass decode decrementExact delete",
+    "deleteCharAt describeConstable descriptorString desiredAssertionStatus digit divide divideAndRemainder",
+    "divideExact divideToIntegralValue divideUnsigned doubleValue enclosingClass enclosingConstructor",
+    "enclosingMethod endsWith ensureCapacity enumConstants equals equalsIgnoreCase exp expand expm1 fields",
+    "fillInStackTrace finalize first flipBit floatValue floor floorDiv floorDivExact floorMod fma forDigit",
+    "forEach forEachRemaining forName format formatted gcd genericInterfaces genericSuperclass get",
+    "getAnnotatedInterfaces getAnnotatedSuperclass getAnnotation getAnnotations getAnnotationsByType getBytes",
+    "getCanonicalName getCause getChars getClass getClassLoader getClasses getComponentType getConstructor",
+    "getConstructors getDeclaredAnnotation getDeclaredAnnotations getDeclaredAnnotationsByType",
+    "getDeclaredClasses getDeclaredConstructor getDeclaredConstructors getDeclaredField getDeclaredFields",
+    "getDeclaredMethod getDeclaredMethods getDeclaringClass getDirectionality getEnclosingClass",
+    "getEnclosingConstructor getEnclosingMethod getEnumConstants getExponent getField getFields getFirst",
+    "getGenericInterfaces getGenericSuperclass getInteger getInterfaces getLast getLocalizedMessage getLong",
+    "getLowestSetBit getMessage getMethod getMethods getModifiers getModule getName getNestHost",
+    "getNestMembers getNumericValue getPackage getPackageName getPermittedSubclasses getPrecision",
+    "getProtectionDomain getRecordComponents getResource getResourceAsStream getRoundingMode getSigners",
+    "getSimpleName getStackTrace getSuperclass getSuppressed getType getTypeName getTypeParameters hasNext",
+    "hashCode highSurrogate highestOneBit hypot incrementExact indent indexOf initCause insert intValue",
+    "intValueExact interfaces intern isAlphabetic isAnnotation isAnnotationPresent isAnonymousClass isArray",
+    "isAssignableFrom isBlank isBmpCodePoint isDefined isDigit isEmoji isEmojiComponent isEmojiModifier",
+    "isEmojiModifierBase isEmojiPresentation isEmpty isEnum isExtendedPictographic isHidden isHighSurrogate",
+    "isISOControl isIdentifierIgnorable isIdeographic isInstance isInterface isJavaIdentifierPart",
+    "isJavaIdentifierStart isJavaLetter isJavaLetterOrDigit isLetter isLetterOrDigit isLocalClass",
+    "isLowSurrogate isLowerCase isMemberClass isMirrored isNestmateOf isPrimitive isProbablePrime isRecord",
+    "isSealed isSpace isSpaceChar isSupplementaryCodePoint isSurrogate isSurrogatePair isSynthetic",
+    "isTitleCase isUnicodeIdentifierPart isUnicodeIdentifierStart isUpperCase isValidCodePoint isWhitespace",
+    "iterator join last lastIndexOf length lines listIterator localizedMessage log log10 log1p longValue",
+    "longValueExact lowSurrogate lowestOneBit lowestSetBit matches max message methods min mod modCount",
+    "modInverse modPow modifiers module movePointLeft movePointRight multiply multiplyExact multiplyFull",
+    "multiplyHigh name negate negateExact nestHost nestMembers newInstance next nextAfter nextDown",
+    "nextProbablePrime nextUp not notify notifyAll numberOfLeadingZeros numberOfTrailingZeros of",
+    "offsetByCodePoints or ordinal package packageName parallelStream parseInt parseLong parseUnsignedInt",
+    "parseUnsignedLong permittedSubclasses plus pow precision printStackTrace probablePrime protectionDomain",
+    "random recordComponents regionMatches remainder remainderUnsigned remove removeAll removeAt removeFirst",
+    "removeIf removeLast removeRange repeat replace replaceAll replaceFirst resolveConstantDesc retainAll",
+    "reverse reverseBytes reversed rint rotateLeft rotateRight round roundingMode scalb scale",
+    "scaleByPowerOfTen set setBit setCharAt setLength setScale setStackTrace shiftLeft shiftRight shortValue",
+    "shortValueExact signers signum simpleName sin sinh size sort split spliterator sqrt sqrtAndRemainder",
+    "stackTrace startsWith stream strip stripIndent stripLeading stripTrailing stripTrailingZeros subList",
+    "subSequence substring subtract subtractExact sum superclass suppressed tan tanh testBit toArray",
+    "toBigInteger toBigIntegerExact toBinaryString toByte toByteArray toChar toCharArray toChars toCodePoint",
+    "toDegrees toDouble toEngineeringString toFloat toGenericString toHexString toInt toIntExact toLong",
+    "toLowerCase toOctalString toPlainString toRadians toShort toString toTitleCase toUnsignedLong",
+    "toUnsignedString toUpperCase transform translateEscapes trim trimToSize typeName typeParameters ulp",
+    "unscaledValue unsignedMultiplyHigh valueOf values wait xor"
+  ],
+  "visibleNames": [
+    "AbstractCollection AbstractIterator AbstractList AbstractMap AbstractMethodError",
+    "AbstractMutableCollection AbstractMutableList AbstractMutableMap AbstractMutableSet AbstractSet",
+    "AbstractStringBuilder AccessDeniedException Annotation AnnotationRetention AnnotationTarget Any",
+    "Appendable ApplicationShutdownHooks ArithmeticException Array ArrayAsCollection ArrayDeque",
+    "ArrayIndexOutOfBoundsException ArrayList ArrayStoreException ArraysUtilJVM AssertionError",
+    "AssertionStatusDirectives AutoCloseable Boolean BooleanArray BooleanIterator BootstrapMethodError",
+    "BuilderInference Byte ByteArray ByteIterator Char CharArray CharCategory CharDirectionality CharIterator",
+    "CharProgression CharProgressionIterator CharRange CharSequence Character CharacterCodingException",
+    "CharacterData CharacterData00 CharacterData01 CharacterData02 CharacterData03 CharacterData0E",
+    "CharacterDataLatin1 CharacterDataPrivateUse CharacterDataUndefined CharacterName Charsets Class",
+    "ClassCastException ClassCircularityError ClassFormatError ClassLoader ClassNotFoundException ClassValue",
+    "CloneNotSupportedException Cloneable ClosedDoubleRange ClosedFloatRange ClosedFloatingPointRange",
+    "ClosedRange Collection Comparable ComparableOpenEndRange ComparableRange Comparator Compiler",
+    "CompoundEnumeration ConcurrentModificationException ConditionalSpecialCasing ConsistentCopyVisibility",
+    "ConstrainedOnceSequence ContextFunctionTypeParams DeepRecursiveFunction DeepRecursiveScope",
+    "DeepRecursiveScopeImpl DelimitedRangesSequence Deprecated DeprecatedSinceKotlin DeprecationLevel",
+    "DistinctIterator DistinctSequence Double DoubleArray DoubleIterator DropSequence DropTakeSequence",
+    "DropWhileSequence DslMarker EmptyIterator EmptyList EmptyMap EmptySequence EmptySet Enum",
+    "EnumConstantNotPresentException Error Exception ExceptionInInitializerError ExperimentalMultiplatform",
+    "ExperimentalStdlibApi ExperimentalSubclassOptIn ExperimentalUnsignedTypes ExposedCopyVisibility",
+    "ExposingBufferByteArrayOutputStream ExtensionFunctionType FdLibm FileAlreadyExistsException",
+    "FilePathComponents FileSystemException FileTreeWalk FileWalkDirection FilteringSequence FlagEnum",
+    "FlatteningSequence Float FloatArray FloatIterator Function FunctionalInterface GeneratorSequence",
+    "Grouping HashMap HashSet HexFormat IllegalAccessError IllegalAccessException IllegalArgumentException",
+    "IllegalCallerException IllegalMonitorStateException IllegalStateException IllegalThreadStateException",
+    "ImplicitlyActualizedByJvmDeclaration IncompatibleClassChangeError IndexOutOfBoundsException IndexedValue",
+    "IndexingIterable IndexingIterator IndexingSequence InheritableThreadLocal InitializedLazyImpl",
+    "InstantiationError InstantiationException Int IntArray IntIterator IntProgression IntProgressionIterator",
+    "IntRange Integer InternalError InterruptedException Iterable Iterator JvmDefault",
+    "JvmDefaultWithCompatibility JvmDefaultWithoutCompatibility JvmField JvmInline JvmMultifileClass JvmName",
+    "JvmOverloads JvmPackageName JvmRecord JvmSerializableLambda JvmStatic JvmSuppressWildcards JvmSynthetic",
+    "JvmWildcard KotlinNothingValueException KotlinNullPointerException KotlinReflectionNotSupportedError",
+    "KotlinVersion KotlinVersionCurrentValue LayerInstantiationException Lazy LazyThreadSafetyMode LineReader",
+    "LinesIterator LinesSequence LinkageError LinkedHashMap LinkedHashSet List ListIterator LiveStackFrame",
+    "LiveStackFrameInfo Long LongArray LongIterator LongProgression LongProgressionIterator LongRange Map",
+    "MapWithDefault MapWithDefaultImpl MatchException MatchGroup MatchGroupCollection",
+    "MatchNamedGroupCollection MatchResult MatcherMatchResult Math MergingSequence Metadata Module",
+    "ModuleLayer MovingSubList MustBeDocumented MutableCollection MutableIterable MutableIterator MutableList",
+    "MutableListIterator MutableMap MutableMapWithDefault MutableMapWithDefaultImpl MutableSet NamedPackage",
+    "NaturalOrderComparator NegativeArraySizeException NoClassDefFoundError NoSuchElementException",
+    "NoSuchFieldError NoSuchFieldException NoSuchFileException NoSuchMethodError NoSuchMethodException",
+    "NoWhenBranchMatchedException NotImplementedError Nothing NullPointerException Number",
+    "NumberFormatException Object OnErrorAction OpenEndDoubleRange OpenEndFloatRange OpenEndRange OptIn",
+    "OptionalExpectation OutOfMemoryError OverloadResolutionByLambdaReturnType Override Package Pair",
+    "ParameterName Process ProcessBuilder ProcessEnvironment ProcessHandle ProcessHandleImpl ProcessImpl",
+    "PublicMethods PublishedApi PurelyImplements RandomAccess ReadAfterEOFException Readable Record",
+    "ReflectiveOperationException Regex RegexOption Repeatable ReplaceWith RequiresOptIn Result Retention",
+    "ReverseOrderComparator ReversedComparator ReversedList ReversedListReadOnly RingBuffer Runnable Runtime",
+    "RuntimeException RuntimePermission SafePublicationLazyImpl SafeVarargs ScreenFloatValueRegEx",
+    "SecurityException SecurityManager Sequence SequenceBuilderIterator SequenceScope Set Short ShortArray",
+    "ShortIterator Shutdown SinceKotlin StackFrameInfo StackOverflowError StackStreamFactory",
+    "StackTraceElement StackWalker State StrictMath Strictfp String StringBuffer StringBuilder StringCoding",
+    "StringConcatHelper StringIndexOutOfBoundsException StringLatin1 StringUTF16 SubSequence",
+    "SubclassOptInRequired Suppress SuppressWarnings Synchronized SynchronizedLazyImpl System",
+    "SystemProperties TODO TakeSequence TakeWhileSequence Target TerminateException Terminator Thread",
+    "ThreadDeath ThreadGroup ThreadLocal Throwable Throws TransformingIndexedSequence TransformingSequence",
+    "Transient Triple TypeCastException TypeNotPresentException Typography UByte UByteArray UInt UIntArray",
+    "UIntProgression UIntProgressionIterator UIntRange ULong ULongArray ULongProgression",
+    "ULongProgressionIterator ULongRange UNINITIALIZED_VALUE UShort UShortArray",
+    "UninitializedPropertyAccessException Unit UnknownError UnsafeLazyImpl UnsafeVariance",
+    "UnsatisfiedLinkError UnsupportedClassVersionError UnsupportedOperationException VerifyError VersionProps",
+    "VirtualMachineError Void Volatile WasExperimental WeakPairMap addAll addSuppressed aggregate aggregateTo",
+    "all also and annotationClass any append appendBytes appendElement appendLine appendRange appendText",
+    "appendln apply arrayListOf arrayOfNulls asCollection asIterable asList asReversed asReversedMutable",
+    "asSequence assert associate associateBy associateByTo associateTo associateWith associateWithTo average",
+    "averageOfByte averageOfDouble averageOfFloat averageOfInt averageOfLong averageOfShort binarySearch",
+    "binarySearchBy buffered bufferedReader bufferedWriter build buildList buildListInternal buildMap",
+    "buildMapInternal buildSet buildSetInternal buildString byteBufferForEncoding byteInputStream",
+    "byteRangeContains cASE_INSENSITIVE_ORDER capitalize category charsPerSet charset check checkContainsAt",
+    "checkCountOverflow checkFormatLength checkIndexOverflow checkNewLineAt checkNotNull checkNumberOfDigits",
+    "checkPrefixSuffixNumberOfDigits checkRadix checkStepIsPositive checkWindowSizeStep checkZeroDigits",
+    "chunked chunkedSequence clear closeFinally code codePointAt codePointBefore codePointCount coerceAtLeast",
+    "coerceAtMost coerceIn collectionSizeOrDefault collectionSizeOrNull collectionToArray",
+    "collectionToArrayCommonImpl commonPrefixWith commonSuffixWith compareBy compareByDescending compareTo",
+    "compareValues compareValuesBy component1 component2 component3 component4 component5 concatToString",
+    "constrainOnce constructMessage contains containsAll containsKey containsValue contentDeepEquals",
+    "contentDeepEqualsInline contentDeepEqualsNullable contentDeepHashCode contentDeepHashCodeInline",
+    "contentDeepHashCodeNullable contentDeepToString contentDeepToStringInline contentDeepToStringNullable",
+    "contentEquals contentEqualsIgnoreCaseImpl contentEqualsImpl contentHashCode contentToString",
+    "convertToListIfNotCollection copyInto copyOf copyOfRange copyOfRangeInline copyOfRangeToIndexCheck",
+    "copyRecursively copyTo copyToArrayOfAny count countLeadingZeroBits countOneBits countTrailingZeroBits",
+    "createFailure createListBuilder createMapBuilder createSetBuilder createTempDir createTempFile dec",
+    "decapitalize decimalFromHexDigitAt declaringJavaClass decodeToString deleteAt deleteRange",
+    "deleteRecursively digitOf digitToChar digitToInt digitToIntOrNull directionality distinct distinctBy div",
+    "doubleRangeContains doubleToUInt doubleToULong downTo drop dropLast dropLastWhile dropWhile eachCount",
+    "eachCountTo elementAt elementAtOrElse elementAtOrNull emptyArray emptyList emptyMap emptySequence",
+    "emptySet encodeToByteArray endsWith equals error extension fill filter filterIndexed filterIndexedTo",
+    "filterIsInstance filterIsInstanceTo filterKeys filterNot filterNotNull filterNotNullTo filterNotTo",
+    "filterTo filterValues find findAnyOf findLast findLastAnyOf findNext first firstNotNullOf",
+    "firstNotNullOfOrNull firstOrNull flatMap flatMapIndexed flatMapIndexedIterable flatMapIndexedIterableTo",
+    "flatMapIndexedSequence flatMapIndexedSequenceTo flatMapIterable flatMapIterableTo flatMapSequence",
+    "flatMapSequenceTo flatMapTo flatten flattenSequenceOfIterable floatRangeContains floatToUInt",
+    "floatToULong floorDiv fold foldIndexed foldRight foldRightIndexed foldTo forEach forEachBlock",
+    "forEachIndexed forEachLine format formatByteAt formattedStringLength fromBits fromInt generateSequence",
+    "get getAnnotationClass getBYTE_TO_LOWER_CASE_HEX_DIGITS getCASE_INSENSITIVE_ORDER getCategory getCode",
+    "getDeclaringJavaClass getDirectionality getExtension getIndices getInvariantSeparatorsPath getJavaClass",
+    "getJavaObjectType getJavaPrimitiveType getKotlinClass getLastIndex getNameWithoutExtension getOrDefault",
+    "getOrElse getOrElseNullable getOrImplicitDefaultNullable getOrNull getOrPut getOrThrow getRoot",
+    "getRootName getRuntimeClassOfKClassInstance getStackTrace getSuppressedExceptions getValue getVar",
+    "groupBy groupByTo groupingBy hasSurrogatePairAt hashCode hashMapOf hashSetOf hexToByte hexToByteArray",
+    "hexToByteArrayNoLineAndGroupSeparator hexToByteArrayNoLineAndGroupSeparatorSlowPath",
+    "hexToByteArrayShortByteSeparatorNoPrefixAndSuffix hexToByteArraySlowPath hexToInt hexToIntImpl hexToLong",
+    "hexToLongImpl hexToShort hexToUByte hexToUByteArray hexToUInt hexToULong hexToUShort ifBlank ifEmpty inc",
+    "indexOf indexOfAny indexOfFirst indexOfLast indices inputStream insert insertRange intRangeContains",
+    "intern intersect inv invariantSeparatorsPath invoke isArrayOf isBlank isCaseSensitive isDefined isDigit",
+    "isEmpty isFinite isHighSurrogate isISOControl isIdentifierIgnorable isInfinite isInitialized",
+    "isJavaIdentifierPart isJavaIdentifierStart isLetter isLetterOrDigit isLowSurrogate isLowerCase isNaN",
+    "isNotBlank isNotEmpty isNullOrBlank isNullOrEmpty isRooted isSurrogate isTitleCase isUpperCase",
+    "isWhitespace iterator javaClass javaObjectType javaPrimitiveType joinTo joinToString kotlinClass last",
+    "lastIndex lastIndexOf lastIndexOfAny lastOrNull lazy lazyOf let lineSequence lines linkedMapOf",
+    "linkedSetOf listOf listOfNotNull longDecimalFromHexDigitAt longRangeContains lowercase lowercaseChar map",
+    "mapCapacity mapCatching mapIndexed mapIndexedNotNull mapIndexedNotNullTo mapIndexedTo mapKeys mapKeysTo",
+    "mapNotNull mapNotNullTo mapOf mapTo mapValues mapValuesInPlace mapValuesTo matchEntire matches max maxBy",
+    "maxByOrNull maxByOrThrow maxOf maxOfOrNull maxOfWith maxOfWithOrNull maxOrNull maxOrThrow maxWith",
+    "maxWithOrNull maxWithOrThrow min minBy minByOrNull minByOrThrow minOf minOfOrNull minOfWith",
+    "minOfWithOrNull minOrNull minOrThrow minWith minWithOrNull minWithOrThrow minus minusAssign minusElement",
+    "mod mutableIterator mutableListOf mutableMapOf mutableSetOf nameWithoutExtension nativeIndexOf",
+    "nativeLastIndexOf naturalOrder newReplaceEncoder none normalize nullsFirst nullsLast numberFormatError",
+    "offsetByCodePoints onEach onEachIndexed onFailure onSuccess optimizeReadOnlyList optimizeReadOnlyMap",
+    "optimizeReadOnlySet or orEmpty orThrow outputStream padEnd padStart parseByteAt parseInt parseLong",
+    "parsedByteArrayMaxSize partition plus plusAssign plusElement prependIndent print printStackTrace",
+    "printWriter println putAll random randomOrNull range rangeTo rangeUntil readBytes readLine readLines",
+    "readText reader readln readlnOrNull recover recoverCatching reduce reduceIndexed reduceIndexedOrNull",
+    "reduceOrNull reduceRight reduceRightIndexed reduceRightIndexedOrNull reduceRightOrNull reduceTo",
+    "regionMatches regionMatchesImpl relativeTo relativeToOrNull relativeToOrSelf rem remove removeAll",
+    "removeFirst removeFirstOrNull removeLast removeLastOrNull removePrefix removeRange removeSuffix",
+    "removeSurrounding repeat replace replaceAfter replaceAfterLast replaceBefore replaceBeforeLast",
+    "replaceFirst replaceFirstCharWithChar replaceFirstCharWithCharSequence replaceIndent",
+    "replaceIndentByMargin replaceRange require requireNoNulls requireNonNegativeLimit requireNotNull resolve",
+    "resolveSibling retainAll reverse reverseOrder reversed reversedArray root rootName rotateLeft",
+    "rotateRight run runCatching runningFold runningFoldIndexed runningReduce runningReduceIndexed",
+    "runtimeClassOfKClassInstance scan scanIndexed sequence sequenceOf set setOf setOfNotNull setRange",
+    "setValue shl shortRangeContains shr shuffle shuffled single singleOrNull slice sliceArray sort sortBy",
+    "sortByDescending sortDescending sortWith sorted sortedArray sortedArrayDescending sortedArrayWith",
+    "sortedBy sortedByDescending sortedDescending sortedMapOf sortedSetOf sortedWith split splitToSequence",
+    "stackTrace stackTraceToString startsWith step subPath subSequence substring substringAfter",
+    "substringAfterLast substringBefore substringBeforeLast subtract sum sumBy sumByDouble sumOfBigDecimal",
+    "sumOfBigInteger sumOfByte sumOfDouble sumOfFloat sumOfInt sumOfLong sumOfShort sumOfUByte sumOfUInt",
+    "sumOfULong sumOfUShort suppressedExceptions suspend synchronized take takeHighestOneBit takeIf takeLast",
+    "takeLastWhile takeLowestOneBit takeUnless takeWhile terminateCollectionToArray then thenBy",
+    "thenByDescending thenComparator thenDescending throwCountOverflow throwIndexOverflow throwInvalidDigitAt",
+    "throwInvalidNumberOfDigits throwInvalidPrefixSuffix throwNotContainedAt throwOnFailure times titlecase",
+    "titlecaseChar titlecaseImpl to toBigDecimal toBigDecimalOrNull toBigInteger toBigIntegerOrNull toBits",
+    "toBoolean toBooleanArray toBooleanStrict toBooleanStrictOrNull toByte toByteArray toByteExactOrNull",
+    "toByteOrNull toCharArray toCharArrayIfNotEmpty toCollection toComponents toDouble toDoubleArray",
+    "toDoubleOrNull toFloat toFloatArray toFloatOrNull toHashSet toHexString toHexStringImpl",
+    "toHexStringNoLineAndGroupSeparator toHexStringNoLineAndGroupSeparatorSlowPath",
+    "toHexStringShortByteSeparatorNoPrefixAndSuffix toHexStringSlowPath toInt toIntArray toIntExactOrNull",
+    "toIntOrNull toList toLong toLongArray toLongExactOrNull toLongOrNull toLowerCase toMap toMutableList",
+    "toMutableMap toMutableSet toPair toPattern toProperties toRawBits toRegex toRelativeString toSet toShort",
+    "toShortArray toShortExactOrNull toShortOrNull toSingletonMap toSingletonMapOrSelf toSortedMap",
+    "toSortedSet toString toTitleCase toTypedArray toUByte toUByteArray toUByteOrNull toUInt toUIntArray",
+    "toUIntOrNull toULong toULongArray toULongOrNull toUShort toUShortArray toUShortOrNull toUpperCase trim",
+    "trimEnd trimIndent trimMargin trimStart uintCompare uintToDouble uintToFloat uintToLong uintToString",
+    "uintToULong ulongCompare ulongToDouble ulongToFloat ulongToString unaryMinus union until unzip uppercase",
+    "uppercaseChar use useLines walk walkBottomUp walkTopDown wholeElementsPerSet windowed windowedIterator",
+    "windowedSequence with withDefault withDefaultMutable withIndex writeBytes writeText writeTextImpl writer",
+    "xor zip zipWithNext"
   ]
 }
