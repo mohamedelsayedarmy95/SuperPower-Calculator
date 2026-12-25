@@ -1,0 +1,59 @@
+// Candidate integration for the pinned Gradle. Host tests never run this script.
+import groovy.json.JsonSlurper
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.security.MessageDigest
+
+def rejectUnless = { boolean condition, String message ->
+    if (!condition) throw new GradleException("B1: " + message)
+}
+def requireDigest = { byte[] bytes, String expected ->
+    rejectUnless(expected != null && expected ==~ /[0-9a-f]{64}/, "missing approved digest")
+    def actual = MessageDigest.getInstance("SHA-256").digest(bytes).encodeHex().toString()
+    rejectUnless(actual == expected, "approved digest differs")
+}
+def verifiedFile = { File file ->
+    def path = file.toPath().toAbsolutePath()
+    rejectUnless(path == path.normalize() && path == path.toRealPath()
+        && Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS), "unsafe observer input path")
+    path
+}
+def checkedTasks = { tasks ->
+    rejectUnless(tasks instanceof List && tasks.size() in 1..1000, "invalid task list size")
+    rejectUnless(tasks.every { task ->
+        task instanceof String && task ==~ /:[A-Za-z0-9_.-]+(:[A-Za-z0-9_.-]+)*/
+    }, "malformed task path")
+    rejectUnless(tasks.size() == tasks.toSet().size(), "duplicate task path")
+    rejectUnless(!tasks.any { task ->
+        def lower = task.toLowerCase(Locale.ROOT)
+        lower.contains("kapt") || lower.contains("ksp")
+    }, "annotation processing task forbidden")
+    tasks.toSet()
+}
+
+def planName = System.getenv("CALCULATOR_B1_PLAN")
+rejectUnless(planName != null && new File(planName).isAbsolute(), "missing absolute plan path")
+def planPath = verifiedFile(new File(planName))
+rejectUnless(Files.size(planPath) in 1..262144, "invalid plan size")
+def planBytes = Files.readAllBytes(planPath)
+rejectUnless(planBytes.length in 1..262144, "invalid plan size")
+requireDigest(planBytes, System.getenv("CALCULATOR_B1_PLAN_SHA256"))
+def plan = new JsonSlurper().parseText(new String(planBytes, java.nio.charset.StandardCharsets.UTF_8))
+def expected = checkedTasks(plan.taskGraph)
+
+gradle.beforeSettings { settings ->
+    def sp = gradle.startParameter
+    def root = settings.settingsDir
+    def cleanup = verifiedFile(new File(root, "gradle/no-cache-cleanup.init.gradle.kts"))
+    def observer = verifiedFile(new File(root, "gradle/qualification/p05-b1-observer.init.gradle"))
+    rejectUnless(sp.initScripts.collect(verifiedFile) == [cleanup, observer], "explicit init scripts differ")
+    requireDigest(Files.readAllBytes(observer), plan.observerSha256 as String)
+    rejectUnless(sp.offline && !sp.buildCacheEnabled && !sp.configurationCacheRequested,
+        "required offline/cache settings are inactive")
+    println("B1: offline=true buildCache=false configurationCacheRequested=false")
+}
+gradle.taskGraph.whenReady { graph ->
+    def actual = checkedTasks(graph.allTasks.collect { task -> task.path })
+    rejectUnless(actual == expected, "actual task graph differs from approved plan")
+    println("B1: exact approved task graph; no KAPT/KSP")
+}
