@@ -454,7 +454,7 @@ Neon independently reconciled all ER-01–12; GPT-6.2 accepts Batch 10 technical
 
 ## P05 B1 numeric kernel: source candidate — 2026-12-25 Cairo
 
-Corrected source `b27c377952d932d8c6c0920e4b27804f2710a046` / `fdb27f367ee0051ffd1cf0e8b2b2dc760bee01c3` (Sol IR03 PARTIALLY ACCEPTED; RC-01–04 author corrections, non-author review and local guard integration pending). **No Gradle task, compiler, lint, test or audit script ran for this candidate.** Batch 10 stays the last executed evidence and does not cover it. This section replaces "P05 not started" in the entries above.
+DG-06 author candidate `f15a45559d93c4e1fa9ade0a632a4289ab78dfa7` / `b624de2fb8fc4a56cb0fe3b51a11a9b48145c739` passed the host source gate, installed SDK declaration reconciliation and 90 host tests. Batch 10 remains the last project Gradle evidence. This section replaces the historical P05 status above.
 
 | Suite | Batch 10, executed | Added, `NOT RUN` | Expected next |
 |---|---:|---:|---:|
@@ -470,6 +470,6 @@ Corrected source `b27c377952d932d8c6c0920e4b27804f2710a046` / `fdb27f367ee0051ff
 
 The added figures count the authored `@Test` methods, none of them parameterized, and the test classes. They are a plan to compare against, not a result.
 
-Also `NOT RUN`: the 44 API24 audit tests and five stage-plan contract tests, its source scan and compiled scan, the generation of the seventh lockfile, and every device check. R-06 stays open until the focused non-author source review and actual compiled scan pass. Local guard/observer integration and renewed KGP disposition are separate launch prerequisites.
+DG-06 executed 60 API audit methods, five plan methods, 19 substitute guard methods and six synthetic Git methods. All 90 passed with zero failures, errors and skips. The actual Gradle observer, compiled-reference scan, seventh lockfile and device checks remain NOT RUN or PENDING. R-06 independent acceptance and production guard activation remain separate gates. [Closure evidence](../reports/CAL-P05-B1-DEFINITIVE-GATE-CLOSURE-06.md) · [Qualification protocol](P05-B1-LOCAL-QUALIFICATION-PROTOCOL.md).
 
-The author compared the source with a separate model kept outside the repository. That is analysis by the author, not a test run and not independent acceptance. [Qualification protocol](P05-B1-LOCAL-QUALIFICATION-PROTOCOL.md), [correction report](../reports/CAL-P05-B1-SOVEREIGN-BLOCKER-CLOSURE-04.md), [independent verdict](../reports/CAL-P05-B1-SOURCE-CORRECTION-01-INDEPENDENT-REVIEW.md).
+The separate author model comparison documented in [RC-01–04](../reports/CAL-P05-B1-SOVEREIGN-BLOCKER-CLOSURE-04.md) remains historical analytical evidence.

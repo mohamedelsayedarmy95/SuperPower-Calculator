@@ -82,7 +82,7 @@ Corrected frozen source candidate `122584eab1b4f9aac56a364845227947ce2ccdb4` / `
 
 ### 2.6 P05 B1 Numeric Kernel (source candidate, 2026-12-25)
 
-Module `:math:engine-numeric`, source correction candidate `b27c377952d932d8c6c0920e4b27804f2710a046` / `fdb27f367ee0051ffd1cf0e8b2b2dc760bee01c3`. Sol IR03 partial acceptance, focused non-author review and local guard integration pending. Nothing has been compiled or run: 225 JUnit methods and 49 host audit/plan tests are `NOT RUN`. The app does not use the module. [RC-01–04 correction report](../reports/CAL-P05-B1-SOVEREIGN-BLOCKER-CLOSURE-04.md), [qualification protocol](../quality/P05-B1-LOCAL-QUALIFICATION-PROTOCOL.md).
+Module `:math:engine-numeric`, DG-06 author candidate `f15a45559d93c4e1fa9ade0a632a4289ab78dfa7` / `b624de2fb8fc4a56cb0fe3b51a11a9b48145c739`. Its source gate and 90 host audit, plan, substitute guard and Git fixture tests passed. The 225 project JUnit methods, compilation, compiled references and device checks remain NOT RUN. R-06 independent acceptance is pending. The app does not use the module. [Closure evidence](../reports/CAL-P05-B1-DEFINITIVE-GATE-CLOSURE-06.md) · [Qualification protocol](../quality/P05-B1-LOCAL-QUALIFICATION-PROTOCOL.md).
 
 | ID | Capability | Status | Primary evidence & explicit limitations |
 |---|---|---|---|
