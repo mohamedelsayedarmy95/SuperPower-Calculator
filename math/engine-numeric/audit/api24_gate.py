@@ -283,17 +283,19 @@ def check_direct_form(location, member):
                     "method form differs from reviewed signature")
 
 
-# These exact reviewed blobs use divide/round as module methods, or as
-# BigInteger.divide in BoundedIntegers. Rebinding a manifest or a per-use
-# certificate cannot extend this separate, restricted set.
-NON_DECIMAL_CALL_SOURCES = {
-    "BoundedIntegers": "e89414d2a436cd7bbd4156259c74ffe76206c77e",
-    "DirectedRoots": "174a59ecaee80f4214246b01b74d11ebc5a8d040",
-    "IndependentArithmetic": "e07b19c556a6eec736990bbac5012f054e93e4eb",
-    "IndependentRounding": "5b8b81e3ec3e1a951d8c1cfd380f32434e00a44c",
-    "ScientificEvaluator": "ff15cfa6ee27e4027d0f86c9aa0b5152a1df757a",
-    "ScientificExact": "9daa23f657172c81a4d1f80d63c1ada798a977a6",
-    "ScientificIntervals": "9484366c0f4ed5d4eb05d7ba5ae5d9c7b8739500",
+# These files use divide/round as module methods, or as BigInteger.divide
+# in BoundedIntegers. Bind the exception to the entire reviewed production
+# source set so another file cannot change receiver declarations or shadow
+# bindings while retaining a historical exception.
+NON_DECIMAL_SCOPE_SHA256 = "0a2d84f38a21d888627d93a3329f8d0272d8085c6333edf2154f50e1406389ba"
+NON_DECIMAL_FILES = {
+    "BoundedIntegers",
+    "DirectedRoots",
+    "IndependentArithmetic",
+    "IndependentRounding",
+    "ScientificEvaluator",
+    "ScientificExact",
+    "ScientificIntervals",
 }
 DECIMAL_CALLS = {
     "divide": ("(Ljava/math/BigDecimal;Ljava/math/MathContext;)Ljava/math/BigDecimal;",
@@ -303,9 +305,9 @@ DECIMAL_CALLS = {
 }
 
 
-def guarded_decimal_sites(source, file, identity):
+def guarded_decimal_sites(source, file, reviewed_scope):
     """Find protected spellings without reading the inventory or classifications."""
-    if NON_DECIMAL_CALL_SOURCES.get(file) == identity:
+    if reviewed_scope and file in NON_DECIMAL_FILES:
         return set()
     declarations = {match.start(1) for match in DECLARATIONS[0].finditer(source)}
     return {(name.group(), source.count("\n", 0, name.start()) + 1,
@@ -338,6 +340,8 @@ def check_sites(review, manifest, inventory, sources, policy):
     files = review["files"]
     require(set(files) == set(actual), "per-use file inventory differs")
     identities = {Path(path).stem: digest for path, digest in manifest["files"].items()}
+    source_binding = json.dumps(manifest["files"], sort_keys=True, separators=(",", ":")).encode("ascii")
+    reviewed_scope = hashlib.sha256(source_binding).hexdigest() == NON_DECIMAL_SCOPE_SHA256
     explained = set()
     expected_by_row, explained_by_row = {}, {}
     count = 0
@@ -345,7 +349,7 @@ def check_sites(review, manifest, inventory, sources, policy):
         document = files[file]
         require(document["reviewedBlob"] == identities[file],
                 f"per-use approval has not been rebound to reviewed bytes: {file}")
-        protected = guarded_decimal_sites(sources[file], file, identities[file])
+        protected = guarded_decimal_sites(sources[file], file, reviewed_scope)
         records = document["sites"]
         require(len(records) == len(locations), f"per-use location count differs: {file}")
         for record, (location, row, construct) in zip(records, locations):
@@ -952,9 +956,10 @@ def compiled_gate(directory, sources, policy, runtime, platform, annotations=Non
     reviewed = policy.contracts.union(policy.members)
     used, unreviewed = set(), set()
     for item in classes.values():
+        references = located(item.name, item.typed_references)
         unreviewed.update(name for name in located(item.name, item.types)
                           if name not in known_types)
-        for tag, owner, name, descriptor in located(item.name, item.typed_references):
+        for tag, owner, name, descriptor in references:
             direct = f"{owner} {name} {descriptor}"
             if owner not in known and not owner.startswith("["):
                 if direct not in reviewed:

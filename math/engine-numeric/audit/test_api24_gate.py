@@ -627,6 +627,19 @@ class ExactUseReviewTest(unittest.TestCase):
         self.assertEqual(1695, check_sites(reviewed("source-sites.json"), manifest,
                                           reviewed("source-inventory.json"), sources, rules))
 
+    def test_local_bindings_do_not_transfer_to_rebound_source_set(self):
+        manifest = reviewed("source-identities.json")
+        rules = read_policy(reviewed("platform-allowlist.json"))
+        sources = read_sources(MODULE, manifest, rules)
+        review = reviewed("source-sites.json")
+        # A byte change in a different compilation unit requires re-review of
+        # cross-file receiver bindings even if its lexical contexts are stable.
+        path = next(path for path in manifest["files"] if path.endswith("/ScientificBudget.kt"))
+        manifest["files"][path] = "7" * 40
+        review["files"]["ScientificBudget"]["reviewedBlob"] = "7" * 40
+        with self.assertRaisesRegex(ValueError, "MathContext overload"):
+            check_sites(review, manifest, reviewed("source-inventory.json"), sources, rules)
+
     def test_division_continuation_across_whitespace(self):
         for continuation in ("as Int", "as? Int", "!!", ".toInt()", "?.toInt()", "::toString",
                              "[0]", "(0)", "++", "--", "<Int>()"):
