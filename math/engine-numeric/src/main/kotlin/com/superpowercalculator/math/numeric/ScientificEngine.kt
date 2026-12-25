@@ -93,14 +93,15 @@ object ScientificEngine {
         evaluateWithClock(request, MonotonicClock.SYSTEM)
 
     /**
-     * Deterministic host-test seam only. Public evaluate never injects a candidate.
-     * An injected candidate must still pass the full independent checker and
-     * cannot receive unchecked authority even under OPTIONAL.
+     * Deterministic host-test seam only. Public evaluate never replaces a claim.
+     * A replacement takes the place of the pass's finished claim, so the independent
+     * checker is the first code to read it, and it cannot receive unchecked
+     * authority even under OPTIONAL.
      */
     @JvmSynthetic
     internal fun evaluateWithClock(
         request: ScientificRequest, clock: MonotonicClock,
-        forge: ((ScientificPassCandidate) -> ScientificPassCandidate)? = null,
+        forge: ((ScientificPassClaim) -> ScientificPassClaim)? = null,
     ): ScientificOutcome = Coordinator(request, clock, forge).evaluate()
 
     private class ExactResult(
@@ -223,7 +224,7 @@ object ScientificEngine {
 
     private class Coordinator(
         private val request: ScientificRequest, clock: MonotonicClock,
-        private val forge: ((ScientificPassCandidate) -> ScientificPassCandidate)?,
+        private val forge: ((ScientificPassClaim) -> ScientificPassClaim)?,
     ) {
         private val ledger = NumericLedger(request.budget, request.cancellation, clock)
         private var admittedPass: NumericArena? = null
@@ -285,8 +286,7 @@ object ScientificEngine {
                         EvaluationIssue.UNRESOLVED_DOMAIN -> Attempt.Retry(ScientificFailureReason.DOMAIN_UNRESOLVED, e.span)
                     }
                 }
-                val candidate = if (forge == null) evaluated else forge(evaluated)
-                val result = candidate.result
+                val result = evaluated.result
                 val rounded = if (result is NumericCandidate.Enclosed) {
                     check(working != null)
                     pass.retain(4L * NumericUnits.RECORD + 6L * NumericUnits.REFERENCE)
@@ -296,10 +296,15 @@ object ScientificEngine {
                         return Attempt.Retry(ScientificFailureReason.ROUNDING_UNRESOLVED, tree.nodes.last().span)
                     }
                 } else null
+                pass.retain(NumericUnits.RECORD + 2L * NumericUnits.REFERENCE)
+                val computed = ScientificPassClaim(evaluated, rounded)
+                val claim = if (forge == null) computed else forge(computed)
 
                 val verifier = NumericArena(ledger, NumericLane.VERIFIER)
                 val unavailable = try {
-                    IndependentCertificateChecker(request, verifier).check(candidate, rounded)
+                    // The metadata publishes this pass's precision, so no other may be checked.
+                    verifyClaim(claim.candidate.workingDigits == working)
+                    IndependentCertificateChecker(request, verifier).check(claim.candidate, claim.rounded)
                     null
                 } catch (e: CheckUnavailable) {
                     e
@@ -312,7 +317,7 @@ object ScientificEngine {
                         ScientificFailureReason.CHECK_UNAVAILABLE, limit = detail(unavailable)))
 
                 pass.retain(5L * NumericUnits.RECORD + 20L * NumericUnits.REFERENCE)
-                val value = ScientificOutput(pass).build(result, rounded)
+                val value = ScientificOutput(pass).build(claim.candidate.result, claim.rounded)
                 val metadata = Metadata(request, working, number,
                     if (unavailable == null) ScientificCheckStatus.VERIFIED else ScientificCheckStatus.NOT_CHECKED,
                     unavailable?.let { detail(it) })

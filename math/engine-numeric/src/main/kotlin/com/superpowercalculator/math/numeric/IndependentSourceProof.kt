@@ -36,11 +36,18 @@ internal class IndependentSourceProof(private val request: ScientificRequest, pr
     }
 
     private fun literal(node: CheckedSourceNode, record: NodeEvidence) {
-        verifyClaim(record.rule == NumericRule.LITERAL &&
-            record.leftPromotion == null && record.rightPromotion == null && record.power == null)
+        verifyClaim(record.rule == NumericRule.LITERAL && record.leftPromotion == null &&
+            record.rightPromotion == null && record.power == null && record.nonsquare == null)
         val candidate = record.result
         if (candidate !is NumericCandidate.Exact) throw ScientificVerificationMismatch()
-        val value = candidate.value
+        // Claims about the value alone come first: a quota that runs out while the
+        // digits are rebuilt must not hide a value that is already disproved.
+        val numerator = candidate.value.numerator
+        val denominator = candidate.value.denominator
+        verifyClaim(numerator.signum() >= 0 && denominator.signum() > 0)
+        verifyClaim(ints.bits(numerator) <= ledger.budget.componentBits &&
+            ints.bits(denominator) <= ledger.budget.componentBits)
+        verifyClaim(ints.compare(ints.gcd(numerator, denominator), BigInteger.ONE) == 0)
         val raw = request.expression
         // Reconstruct in base-10 chunks, not the evaluator's normalized text/BigInteger(String).
         var coefficient = BigInteger.ZERO
@@ -66,12 +73,6 @@ internal class IndependentSourceProof(private val request: ScientificRequest, pr
             coefficient = ints.add(ints.multiply(coefficient, ints.powerOfTen(digits)),
                 smallInteger(chunk))
         }
-        val numerator = value.numerator
-        val denominator = value.denominator
-        verifyClaim(numerator.signum() >= 0 && denominator.signum() > 0)
-        verifyClaim(ints.bits(numerator) <= ledger.budget.componentBits &&
-            ints.bits(denominator) <= ledger.budget.componentBits)
-        verifyClaim(ints.compare(ints.gcd(numerator, denominator), BigInteger.ONE) == 0)
         // n/d = coefficient * 10^(written exponent - fractional digits).
         // Cross multiplication avoids evaluator reduction and does not require
         // an intermediate unreduced Rational to fit the retained component cap.

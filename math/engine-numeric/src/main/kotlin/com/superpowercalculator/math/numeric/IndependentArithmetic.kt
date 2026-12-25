@@ -40,7 +40,6 @@ internal class IndependentArithmetic(private val arena: NumericArena, private va
         claim(n.javaClass == BigInteger::class.java && d.javaClass == BigInteger::class.java)
         claim(d.signum() > 0)
         claim(magnitudeBits(n) <= ledger.budget.componentBits && magnitudeBits(d) <= ledger.budget.componentBits)
-        claim(ints.bits(n) <= ledger.budget.componentBits && ints.bits(d) <= ledger.budget.componentBits)
         claim(ints.compare(ints.gcd(n, d), BigInteger.ONE) == 0)
         return ratio(n, d)
     }
@@ -53,15 +52,14 @@ internal class IndependentArithmetic(private val arena: NumericArena, private va
         claim(scale in -4096..4351)
         val coefficient = decimal.unscaledValue()
         claim(coefficient.javaClass == BigInteger::class.java)
-        claim(magnitudeBits(coefficient) <= 851L)
-        val bits = ints.bits(coefficient)
         // 256 decimal digits occupy at most 851 bits.
-        claim(bits <= 851)
-        val digits = arena.primitive(bits.toLong()) { decimal.precision() }
+        val bits = magnitudeBits(coefficient)
+        claim(bits <= 851L)
+        val digits = arena.primitive(bits) { decimal.precision() }
         val adjusted = if (coefficient.signum() == 0) 0L else digits.toLong() - 1L - scale
         claim(digits in 1..w && adjusted in -4096L..4096L)
         claim(coefficient.signum() != 0 || scale == 0)
-        claim(endpoint.bits == bits.toLong() && endpoint.digits == digits && endpoint.adjusted == adjusted)
+        claim(endpoint.bits == bits && endpoint.digits == digits && endpoint.adjusted == adjusted)
         return if (scale >= 0) ratio(coefficient, ints.powerOfTen(scale))
             else ratio(ints.multiply(coefficient, ints.powerOfTen(-scale)), BigInteger.ONE)
     }

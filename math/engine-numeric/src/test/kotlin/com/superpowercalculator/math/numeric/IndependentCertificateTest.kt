@@ -112,6 +112,18 @@ class IndependentCertificateTest {
         expect<ScientificVerificationMismatch> { check(req, bad, null, ledger) }
     }
 
+    // Finding N08: with no quota left to rebuild the digits, a literal claim that its own value
+    // or attached evidence already disproves is still a mismatch, and only an honest one is unchecked.
+    @Test fun disprovedLiteralClaimIsNotReportedAsUnchecked() =
+        run("123456789012345678901234567890", budget = ScientificBudget(verifierOperations = 0)) { req, c, _, ledger ->
+            val r = c.evidence[0]
+            for (forged in listOf(altered(r, result = NumericCandidate.Exact(Rational.of(-1))),
+                altered(r, nonsquare = NonsquareWitness(RootComponent.NUMERATOR, BigInteger.ONE)))) {
+                expect<ScientificVerificationMismatch> { check(req, replace(c, 0, forged), null, ledger) }
+            }
+            expect<CheckUnavailable> { check(req, c, null, ledger) }
+        }
+
     @Test fun wrongExactArithmeticWithCorrectLiteralsIsRejected() = run("2+3") { req, c, _, ledger ->
         val bad = replace(c, c.evidence.lastIndex, altered(c.evidence.last(),
             result = NumericCandidate.Exact(Rational.of(6))))

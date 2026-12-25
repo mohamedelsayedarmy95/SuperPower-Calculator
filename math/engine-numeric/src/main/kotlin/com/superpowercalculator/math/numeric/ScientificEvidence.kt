@@ -5,7 +5,7 @@ import java.math.BigInteger
 
 /**
  * Evaluator candidates are not admitted scientific results. These records are
- * deliberately module-internal, and the future checker must treat every field
+ * deliberately module-internal, and the independent checker treats every field
  * as untrusted, including kind, links, spans, promotion bounds and step order.
  */
 internal sealed class NumericCandidate {
@@ -65,6 +65,15 @@ internal class ScientificPassCandidate(
 ) {
     val result: NumericCandidate get() = evidence.last().result
 }
+
+/**
+ * All that one pass asks the checker to confirm: its evidence and the rounding
+ * derived from it. Nothing in a claim is read for publication before the check.
+ */
+internal class ScientificPassClaim(
+    val candidate: ScientificPassCandidate,
+    val rounded: ScientificIntervals.Rounded?,
+)
 
 internal enum class EvaluationIssue {
     UNDEFINED, UNSUPPORTED_OPERATION, UNRESOLVED_DOMAIN,

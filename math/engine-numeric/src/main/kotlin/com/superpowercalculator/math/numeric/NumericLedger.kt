@@ -136,7 +136,7 @@ internal object NumericUnits {
 /**
  * Conservative scoped ownership: all returned numeric intermediates are charged until the
  * owner drops every reference and closes the arena. No early release on guessed liveness.
- * The future request coordinator must keep this arena live for all values that it retains.
+ * The request coordinator keeps an arena live for as long as it holds that arena's values.
  */
 internal class NumericArena(val ledger: NumericLedger, val lane: NumericLane) {
     private var owned = 0L

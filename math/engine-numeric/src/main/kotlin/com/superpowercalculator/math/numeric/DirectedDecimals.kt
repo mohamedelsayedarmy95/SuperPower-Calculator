@@ -32,7 +32,6 @@ internal class DirectedDecimals(private val arena: NumericArena, val working: In
 
     // For a negative two's-complement integer, bitLength differs from the
     // absolute magnitude only for a negative power of two. No abs allocation.
-    // BigInteger.getLowestSetBit(): API 1; include its descriptor in the final gate.
     private fun magnitudeBits(n: BigInteger): Long {
         val bits = n.bitLength()
         return bits.toLong() + if (n.signum() < 0 && n.getLowestSetBit() == bits) 1L else 0L

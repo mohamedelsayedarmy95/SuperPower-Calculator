@@ -237,14 +237,48 @@ class ScientificEngineTest {
         assertEquals(ScientificCheckStatus.NOT_CHECKED, b.metadata.checkStatus)
     }
 
-    private fun forgeExactThree(candidate: ScientificPassCandidate): ScientificPassCandidate {
-        val records = candidate.evidence.toMutableList()
-        val r = records.last()
-        records[records.lastIndex] = NodeEvidence(r.nodeIndex, r.kind, r.span, r.tokenSpan,
-            r.left, r.right, r.rule, NumericCandidate.Exact(Rational.of(3)), r.leftPromotion,
-            r.rightPromotion, r.power, r.nonsquare)
-        return ScientificPassCandidate(candidate.workingDigits, records)
+    private fun claim(c: ScientificPassClaim, records: List<NodeEvidence> = c.candidate.evidence,
+        working: Int? = c.candidate.workingDigits, rounded: ScientificIntervals.Rounded? = c.rounded) =
+        ScientificPassClaim(ScientificPassCandidate(working, records), rounded)
+
+    private fun lastRecord(c: ScientificPassClaim, result: NumericCandidate = c.candidate.result,
+        left: Int = c.candidate.evidence.last().left,
+        power: EnclosedPowerEvidence? = c.candidate.evidence.last().power,
+        nonsquare: NonsquareWitness? = c.candidate.evidence.last().nonsquare,
+        rounded: ScientificIntervals.Rounded? = c.rounded): ScientificPassClaim {
+        val r = c.candidate.evidence.last()
+        val forged = NodeEvidence(r.nodeIndex, r.kind, r.span, r.tokenSpan, left, r.right, r.rule,
+            result, r.leftPromotion, r.rightPromotion, power, nonsquare)
+        return claim(c, c.candidate.evidence.dropLast(1) + forged, rounded = rounded)
     }
+
+    private fun interval(c: ScientificPassClaim) =
+        (c.candidate.result as NumericCandidate.Enclosed).interval
+
+    private fun enclosed(lower: DirectedDecimals.Decimal, upper: DirectedDecimals.Decimal) =
+        NumericCandidate.Enclosed(ScientificIntervals.Interval(lower, upper))
+
+    /** Truthful size metadata, so that only the forged value itself is at fault. */
+    private fun endpoint(unscaled: BigInteger, scale: Int = 0): DirectedDecimals.Decimal {
+        val value = BigDecimal(unscaled, scale)
+        return DirectedDecimals.Decimal(value, unscaled.abs().bitLength().toLong(),
+            value.precision(), value.precision() - 1L - scale)
+    }
+
+    private fun assertMismatch(name: String, raw: String = "sqrt(2)",
+        mode: ScientificExactness = ScientificExactness.ALLOW_APPROXIMATE,
+        forge: (ScientificPassClaim) -> ScientificPassClaim) {
+        for (policy in ScientificVerification.entries) {
+            val outcome = ScientificEngine.evaluateWithClock(
+                request(raw, mode = mode, policy = policy), clock, forge)
+            val failed = outcome as? ScientificOutcome.Failure
+            assertEquals(name, ScientificFailureKind.ERROR, failed?.kind)
+            assertEquals(name, ScientificFailureReason.SCIENTIFIC_VERIFICATION_MISMATCH, failed?.reason)
+        }
+    }
+
+    private fun forgeExactThree(c: ScientificPassClaim) =
+        lastRecord(c, result = NumericCandidate.Exact(Rational.of(3)))
 
     @Test fun actualVerificationMismatchIsErrorUnderBothPolicies() {
         for (policy in ScientificVerification.entries) {
@@ -252,6 +286,93 @@ class ScientificEngineTest {
             failure(ScientificEngine.evaluateWithClock(req, clock, ::forgeExactThree),
                 ScientificFailureKind.ERROR, ScientificFailureReason.SCIENTIFIC_VERIFICATION_MISMATCH)
         }
+    }
+
+    // Finding N06: rounding used to read a forged candidate before the checker did, so some of
+    // these claims ended as an internal error, an unresolved rounding or a resource limit.
+    @Test fun forgedEvidenceIsAMismatchUnderBothPolicies() {
+        val two = endpoint(BigInteger.valueOf(2))
+        assertMismatch("no evidence") { claim(it, records = emptyList()) }
+        assertMismatch("missing final record") { claim(it, records = it.candidate.evidence.dropLast(1)) }
+        assertMismatch("repeated final record") {
+            claim(it, records = it.candidate.evidence + it.candidate.evidence.last()) }
+        assertMismatch("no working precision") { claim(it, working = null) }
+        assertMismatch("exact value for an irrational root") {
+            lastRecord(it, result = NumericCandidate.Exact(Rational.of(3)), rounded = null) }
+        assertMismatch("missing nonsquare witness") { lastRecord(it, nonsquare = null) }
+        assertMismatch("cyclic child link") { lastRecord(it, left = it.candidate.evidence.lastIndex) }
+        assertMismatch("child link out of range") { lastRecord(it, left = Int.MAX_VALUE) }
+        assertMismatch("enclosure for an exact sum", "1+1") { lastRecord(it, result = enclosed(two, two)) }
+        assertMismatch("enclosure in an exact-only request", "1+1", ScientificExactness.EXACT_ONLY) {
+            lastRecord(it, result = enclosed(two, two)) }
+        assertMismatch("precision in an exact-only request", "1+1", ScientificExactness.EXACT_ONLY) {
+            claim(it, working = 32) }
+    }
+
+    // Finding N06, continued: hostile endpoints reach only the checker's bounded preflight.
+    @Test fun forgedIntervalsAreMismatchesUnderBothPolicies() {
+        val one = BigInteger.ONE
+        assertMismatch("reversed interval") {
+            lastRecord(it, result = enclosed(interval(it).upper, interval(it).lower)) }
+        assertMismatch("interval too wide to round") {
+            lastRecord(it, result = enclosed(endpoint(one), endpoint(BigInteger.valueOf(2)))) }
+        assertMismatch("endpoint scale out of range") {
+            lastRecord(it, result = enclosed(endpoint(one, 9000), interval(it).upper)) }
+        assertMismatch("endpoint of 40000 bits") {
+            lastRecord(it, result = enclosed(interval(it).lower, endpoint(one.shiftLeft(40_000)))) }
+        assertMismatch("untrue endpoint size") {
+            val lower = interval(it).lower
+            val untrue = DirectedDecimals.Decimal(lower.value, lower.bits + 1L, lower.digits, lower.adjusted)
+            lastRecord(it, result = enclosed(untrue, interval(it).upper))
+        }
+        assertMismatch("unsound final power step", "sqrt(2)^3") {
+            val point = enclosed(interval(it).lower, interval(it).lower)
+            val proof = requireNotNull(it.candidate.evidence.last().power)
+            val step = proof.steps.last()
+            val forged = PowerStep(step.index, step.bitIndex, step.kind, point.interval)
+            lastRecord(it, result = point,
+                power = EnclosedPowerEvidence(proof.exponent, proof.steps.dropLast(1) + forged))
+        }
+    }
+
+    // Finding N06, continued: the rounding is part of the claim and can be forged like the rest.
+    @Test fun forgedRoundingClaimsAreMismatchesUnderBothPolicies() {
+        assertMismatch("missing rounding") { claim(it, rounded = null) }
+        assertMismatch("wrong display") {
+            val honest = requireNotNull(it.rounded)
+            val next = endpoint(honest.value.value.unscaledValue().add(BigInteger.ONE), honest.value.value.scale())
+            claim(it, rounded = ScientificIntervals.Rounded(next, honest.absoluteError))
+        }
+        for (error in listOf(BigInteger.ZERO, BigInteger.ONE)) assertMismatch("error of $error") {
+            claim(it, rounded = ScientificIntervals.Rounded(requireNotNull(it.rounded).value, endpoint(error))) }
+        assertMismatch("rounding for an exact result", "1+1") {
+            claim(it, rounded = ScientificIntervals.Rounded(endpoint(BigInteger.valueOf(2)), endpoint(BigInteger.ZERO))) }
+    }
+
+    // Finding N07: a claim for another scheduled precision was checked at that precision and
+    // then published under this pass's metadata.
+    @Test fun claimForAnotherScheduledPrecisionIsAMismatch() =
+        assertMismatch("precision 64 on the first P16 pass") { claim(it, working = 64) }
+
+    @Test fun lateCancellationAndDeadlineOutrankAProvenMismatch() {
+        var checks = 0
+        failure(ScientificEngine.evaluateWithClock(
+            request("1+1", cancellation = CancellationToken { checks++; false }), clock, ::forgeExactThree),
+            ScientificFailureKind.ERROR, ScientificFailureReason.SCIENTIFIC_VERIFICATION_MISMATCH)
+        val terminalCheck = checks
+        checks = 0
+        failure(ScientificEngine.evaluateWithClock(
+            request("1+1", cancellation = CancellationToken { ++checks >= terminalCheck }), clock, ::forgeExactThree),
+            ScientificFailureKind.CANCELLED, ScientificFailureReason.CANCELLED)
+        var calls = 0
+        failure(ScientificEngine.evaluateWithClock(request("1+1"), MonotonicClock { calls++; 0L }, ::forgeExactThree),
+            ScientificFailureKind.ERROR, ScientificFailureReason.SCIENTIFIC_VERIFICATION_MISMATCH)
+        val terminalCall = calls
+        calls = 0
+        val late = failure(ScientificEngine.evaluateWithClock(request("1+1"),
+            MonotonicClock { if (++calls >= terminalCall) 5_000_000_000L else 0L }, ::forgeExactThree),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals("DEADLINE", late.limit?.limit)
     }
 
     @Test fun testInjectionCannotIssueUncheckedAuthority() {
