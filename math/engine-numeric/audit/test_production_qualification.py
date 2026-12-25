@@ -29,40 +29,109 @@ FIXTURE_SIGNER = r"""
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Security
 $inputObject = [Console]::In.ReadToEnd() | ConvertFrom-Json
-$rsa = [Security.Cryptography.RSACng]::new(3072)
-try {
-    $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new(
-        'CN=B1 ephemeral host fixture', $rsa, [Security.Cryptography.HashAlgorithmName]::SHA256,
-        [Security.Cryptography.RSASignaturePadding]::Pkcs1)
-    $cert = $request.CreateSelfSigned([DateTimeOffset]::UtcNow.AddMinutes(-5), [DateTimeOffset]::UtcNow.AddHours(1))
-    try {
-        $data = [Convert]::FromBase64String($inputObject.payload)
-        $cms = [Security.Cryptography.Pkcs.SignedCms]::new(
-            [Security.Cryptography.Pkcs.ContentInfo]::new($data), -not $inputObject.attached)
-        $signer = [Security.Cryptography.Pkcs.CmsSigner]::new($cert)
-        $signer.DigestAlgorithm = [Security.Cryptography.Oid]::new('2.16.840.1.101.3.4.2.1')
-        $signer.IncludeOption = [Security.Cryptography.X509Certificates.X509IncludeOption]::EndCertOnly
-        $cms.ComputeSignature($signer)
-        @{ DER = [Convert]::ToBase64String($cert.RawData); Signature = [Convert]::ToBase64String($cms.Encode()) } |
-            ConvertTo-Json -Compress
-    } finally {
-        $cert.Dispose()
+$data = [Convert]::FromBase64String($inputObject.payload)
+$sha256 = '2.16.840.1.101.3.4.2.1'
+# Keys exist only in this process. No certificate store or key container is written.
+$main = [Security.Cryptography.RSACng]::new(3072)
+$other = [Security.Cryptography.RSACng]::new(3072)
+$small = [Security.Cryptography.RSACng]::new(2048)
+$curve = [Security.Cryptography.ECDsaCng]::new(384)
+$fixtures = @{}
+
+function New-Fixture-Cert($key, [int]$fromMinutes = -5, [int]$toMinutes = 60) {
+    $type = [Security.Cryptography.X509Certificates.CertificateRequest]
+    $hash = [Security.Cryptography.HashAlgorithmName]::SHA256
+    if ($key -is [Security.Cryptography.ECDsa]) {
+        $request = $type::new('CN=B1 ephemeral host fixture', $key, $hash)
+    } else {
+        $request = $type::new('CN=B1 ephemeral host fixture', $key, $hash,
+            [Security.Cryptography.RSASignaturePadding]::Pkcs1)
     }
-} finally {
-    $rsa.Dispose()
+    $now = [DateTimeOffset]::UtcNow
+    $request.CreateSelfSigned($now.AddMinutes($fromMinutes), $now.AddMinutes($toMinutes))
 }
+function New-Fixture-Signer($cert, [string]$digest = $sha256) {
+    $signer = [Security.Cryptography.Pkcs.CmsSigner]::new($cert)
+    $signer.DigestAlgorithm = [Security.Cryptography.Oid]::new($digest)
+    $signer.IncludeOption = [Security.Cryptography.X509Certificates.X509IncludeOption]::EndCertOnly
+    $signer
+}
+function New-Fixture-Message($signer, [bool]$attached = $false, [string]$type = '1.2.840.113549.1.7.1') {
+    $content = [Security.Cryptography.Pkcs.ContentInfo]::new([Security.Cryptography.Oid]::new($type), $data)
+    $cms = [Security.Cryptography.Pkcs.SignedCms]::new($content, -not $attached)
+    $cms.ComputeSignature($signer)
+    $cms
+}
+function Add-Fixture($name, $cms, $cert) {
+    $fixtures[$name] = @{ DER = [Convert]::ToBase64String($cert.RawData)
+                          Signature = [Convert]::ToBase64String($cms.Encode()) }
+}
+function Get-Der-Children([byte[]]$bytes) {
+    function Get-Der-Header([byte[]]$value, [int]$offset) {
+        $length = [int]$value[$offset + 1]; $size = 2
+        if ($length -band 0x80) {
+            $count = $length -band 0x7f; $length = 0
+            for ($i = 0; $i -lt $count; $i++) { $length = ($length * 256) + $value[$offset + 2 + $i] }
+            $size += $count
+        }
+        @($size, $length)
+    }
+    $top = Get-Der-Header $bytes 0
+    $at = $top[0]
+    while ($at -lt $top[0] + $top[1]) {
+        $child = Get-Der-Header $bytes $at
+        $total = $child[0] + $child[1]
+        , ([byte[]]$bytes[$at..($at + $total - 1)])
+        $at += $total
+    }
+}
+
+$cert = New-Fixture-Cert $main
+Add-Fixture 'good' (New-Fixture-Message (New-Fixture-Signer $cert)) $cert
+Add-Fixture 'attached' (New-Fixture-Message (New-Fixture-Signer $cert) $true) $cert
+Add-Fixture 'contentType' (New-Fixture-Message (New-Fixture-Signer $cert) $false '1.2.840.113549.1.9.16.1.4') $cert
+Add-Fixture 'sha1' (New-Fixture-Message (New-Fixture-Signer $cert '1.3.14.3.2.26')) $cert
+foreach ($case in @(@('expired', $main, -120, -60), @('notYetValid', $main, 60, 120),
+                    @('smallKey', $small, -5, 60), @('ecdsa', $curve, -5, 60))) {
+    $special = New-Fixture-Cert $case[1] $case[2] $case[3]
+    Add-Fixture $case[0] (New-Fixture-Message (New-Fixture-Signer $special)) $special
+}
+$signer = New-Fixture-Signer $cert
+[void]$signer.Certificates.Add((New-Fixture-Cert $other))
+Add-Fixture 'extraCertificate' (New-Fixture-Message $signer) $cert
+$signer = New-Fixture-Signer $cert
+[void]$signer.UnsignedAttributes.Add([Security.Cryptography.Pkcs.Pkcs9SigningTime]::new())
+Add-Fixture 'unsignedAttribute' (New-Fixture-Message $signer) $cert
+$two = New-Fixture-Message (New-Fixture-Signer $cert)
+$two.ComputeSignature((New-Fixture-Signer (New-Fixture-Cert $other)))
+Add-Fixture 'twoSigners' $two $cert
+# .NET cannot counter-sign with an in-memory key. Attach a real SignerInfo as the
+# counter-signature attribute so the decoder reports one counter-signer.
+$plain = (New-Fixture-Message (New-Fixture-Signer $cert)).Encode()
+$signedData = @(Get-Der-Children (@(Get-Der-Children $plain)[1]))[0]
+$signerInfo = @(Get-Der-Children (@(Get-Der-Children $signedData)[-1]))[0]
+$signer = New-Fixture-Signer $cert
+[void]$signer.UnsignedAttributes.Add([Security.Cryptography.AsnEncodedData]::new(
+    [Security.Cryptography.Oid]::new('1.2.840.113549.1.9.6'), [byte[]]$signerInfo))
+$counter = New-Fixture-Message $signer
+$check = [Security.Cryptography.Pkcs.SignedCms]::new()
+$check.Decode($counter.Encode())
+if ($check.SignerInfos[0].CounterSignerInfos.Count -ne 1) { throw 'Counter-signature fixture was not built.' }
+Add-Fixture 'counterSignature' $counter $cert
+$fixtures | ConvertTo-Json -Compress -Depth 3
 """
 
 
-def signed_fixture(raw, attached=False):
+def signed_fixtures(raw):
+    """Sign `raw` with ephemeral fixture-only signers: name -> (signature, certificate pin)."""
     encoded_script = base64.b64encode(FIXTURE_SIGNER.encode("utf-16-le")).decode("ascii")
-    request = guard.encoded({"payload": base64.b64encode(raw).decode("ascii"), "attached": attached})
+    request = guard.encoded({"payload": base64.b64encode(raw).decode("ascii")})
     result = subprocess.run([str(production.POWERSHELL), "-NoProfile", "-NonInteractive", "-EncodedCommand",
-                             encoded_script], input=request, capture_output=True, timeout=25, check=False)
+                             encoded_script], input=request, capture_output=True, timeout=120, check=False)
     if result.returncode:
         raise AssertionError(result.stderr.decode(errors="replace"))
-    data = json.loads(result.stdout)
-    return base64.b64decode(data["Signature"]), guard.sha(base64.b64decode(data["DER"]))
+    return {name: (base64.b64decode(item["Signature"]), guard.sha(base64.b64decode(item["DER"])))
+            for name, item in json.loads(result.stdout).items()}
 
 
 def order_fixture(stage=4):
@@ -83,7 +152,8 @@ class DirectorAuthorityTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.raw = guard.encoded(order_fixture())
-        cls.signature, cls.pin = signed_fixture(cls.raw)
+        cls.fixtures = signed_fixtures(cls.raw)
+        cls.signature, cls.pin = cls.fixtures["good"]
 
     def verify(self, raw, signature, pin):
         production.verify_cms(raw, signature, pin, ROOT / production.VERIFIER)
@@ -102,9 +172,72 @@ class DirectorAuthorityTest(unittest.TestCase):
             self.verify(self.raw + b"\n", self.signature, self.pin)
         with self.assertRaisesRegex(ValueError, "size"):
             self.verify(self.raw, b"", self.pin)
-        attached, pin = signed_fixture(self.raw, attached=True)
-        with self.assertRaisesRegex(ValueError, "verification failed"):
-            self.verify(self.raw, attached, pin)
+
+    def rejected(self, name):
+        signature, pin = self.fixtures[name]
+        with self.subTest(fixture=name), self.assertRaisesRegex(ValueError, "verification failed"):
+            self.verify(self.raw, signature, pin)
+
+    def test_attached_content_and_foreign_content_type_are_rejected(self):
+        self.rejected("attached")
+        self.rejected("contentType")
+
+    def test_certificate_outside_validity_is_rejected(self):
+        self.rejected("expired")
+        self.rejected("notYetValid")
+
+    def test_small_key_weak_digest_and_non_rsa_signer_are_rejected(self):
+        self.rejected("smallKey")
+        self.rejected("sha1")
+        self.rejected("ecdsa")
+
+    def test_extra_certificate_unsigned_attribute_and_second_signer_are_rejected(self):
+        self.rejected("extraCertificate")
+        self.rejected("unsignedAttribute")
+        self.rejected("counterSignature")
+        self.rejected("twoSigners")
+
+    def test_malformed_padded_and_truncated_envelopes_are_rejected(self):
+        indefinite = b"\x30\x80" + self.signature[4:] + b"\x00\x00"
+        for label, envelope in (("padded", self.signature + b"\x00\x00"), ("truncated", self.signature[:-9]),
+                                ("garbage", b"not a CMS envelope"), ("indefinite", indefinite)):
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, "verification failed"):
+                self.verify(self.raw, envelope, self.pin)
+
+    def test_only_the_canonical_order_bytes_are_accepted(self):
+        order = order_fixture()
+        principal = (order["executor"], order["executorSid"])
+        observed = datetime(2026, 12, 25, 15, tzinfo=timezone.utc)
+        variants = {
+            "pretty": json.dumps(order, sort_keys=True, indent=2).encode(),
+            "unsorted": json.dumps(dict(sorted(order.items(), reverse=True)), separators=(",", ":")).encode(),
+            "unicode escape": self.raw.replace(b'"DIRECTOR"', b'"\\u0044IRECTOR"'),
+            "slash escape": self.raw.replace(b"tmp/", b"tmp\\/"),
+            "trailing newline": self.raw + b"\n",
+            "byte order mark": b"\xef\xbb\xbf" + self.raw,
+            "utf-16": self.raw.decode().encode("utf-16"),
+        }
+        for label, raw in variants.items():
+            with self.subTest(label=label):
+                self.assertNotEqual(self.raw, raw)
+                self.assertEqual(order, json.loads(raw))  # same meaning, different bytes
+                with self.assertRaisesRegex(ValueError, "canonical"):
+                    production.validate_order(raw, 4, principal, observed)
+        nested = self.raw.replace(b'"subject":"Gradle-8.9"', b'"subject":"Gradle-8.9","subject":"Gradle-8.9"')
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            production.validate_order(nested, 4, principal, observed)
+
+    def test_ambiguous_field_types_are_rejected(self):
+        order = order_fixture()
+        principal = (order["executor"], order["executorSid"])
+        observed = datetime(2026, 12, 25, 15, tzinfo=timezone.utc)
+        risk = order["riskDisposition"]
+        for field, value in (("schema", True), ("schema", 1.0), ("stage", "4"), ("stage", 4.0),
+                             ("authorizationId", 7), ("executor", None), ("launchTree", 0),
+                             ("validFromUtc", 0), ("riskDisposition", ["BOUNDED_OFFLINE_ACCEPT"]),
+                             ("riskDisposition", {**risk, "decisionId": 7})):
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                production.validate_order(guard.encoded({**order, field: value}), 4, principal, observed)
 
     def test_scope_stage_actor_time_risk_workspace_and_digest(self):
         expected = order_fixture()

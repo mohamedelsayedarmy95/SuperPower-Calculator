@@ -18,7 +18,7 @@ from zipfile import ZipFile
 from api24_gate import AUDIT, MODULE, blob_id, read_policy, read_sources
 from qualification_capture import capture_classes, require_absent_output
 from qualification_guard import (CACHE_ENTRY, DISTRIBUTION, GIT, GUARD, WRAPPER, WRAPPER_JAR, child_environment,
-                                 encoded, file_digest, git, now, parse_object, read_control,
+                                 encoded, file_digest, git, now, parse_canonical, parse_object, read_control,
                                  require, safe_path, save_json, sha, snapshot)
 from qualification_plan import CLEANUP, HEX40, HEX64, OBSERVER, SUFFIX, WORKSPACE, validate_plan
 
@@ -35,7 +35,7 @@ SDK = Path(r"D:\Development\Android\Sdk")
 SYSTEM = Path(r"C:\Windows\System32")
 POWERSHELL = SYSTEM / "WindowsPowerShell/v1.0/powershell.exe"
 VERIFIER = "gradle/qualification/p05-b1-verify-director.ps1"
-VERIFIER_PIN = "e5fa1fefebe585d73de4ca4a645fffbf42ca986dee0e5dd25d8e0f8986c6c94e"
+VERIFIER_PIN = "bf21ead1251349cfa8aa3d5bb4fc49eca58804dc8dcc48e4e228992fd822ab87"
 BUILD_SETTINGS_PIN = "a6d4e44116173324ee6cb0f6065409e1c215c447668830b7e711f5244c495625"
 API_XML_PIN = "923f7e6367759e127679b6b5a4156ee801100e3cc07dc1d99cb811e791e45435"
 CLEANUP_PIN = "fc99acf4d8dd245c225671c8ee947ec6f67a9c0d1fa785606048c5fd96c39fa5"
@@ -87,7 +87,7 @@ def order_timestamp(value):
 
 def validate_order(raw, stage, principal, observed=None):
     """Check signed fields after signature verification. The SID is from Windows."""
-    order = parse_object(raw)
+    order = parse_canonical(raw, "Director order")
     require(set(order) == ORDER_FIELDS and type(order["schema"]) is int and order["schema"] == 1
             and order["kind"] == "DIRECTOR" and order["mission"] == MISSION, "invalid Director authority schema")
     require(type(order["stage"]) is int and order["stage"] == stage and stage in SUFFIX
@@ -427,12 +427,12 @@ def production(stage):
         require_unused(folder, order)
         plan = read_control(folder / "plan.json")
         argv, _ = validate_plan(plan, order)
-        require(plan == encoded(parse_object(plan)), "production plan must be canonical JSON")
+        parse_canonical(plan, "production plan")
         preflight = read_control(folder / "preflight.json")
         require(sha(preflight) == order["preflightSha256"], "preflight differs from signed authority")
         env = production_environment(os.environ)
         command = native_command(argv)
-        preflight_json = parse_object(preflight)
+        preflight_json = parse_canonical(preflight, "production preflight")
         installed, identities, sources = verify_integrity(order, preflight_json, command, env)
 
         def complete(start_ns, finish_ns):

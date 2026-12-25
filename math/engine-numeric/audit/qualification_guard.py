@@ -36,7 +36,7 @@ BLOCKED_OPTIONS = frozenset(("JAVA_OPTS", "GRADLE_OPTS", "JAVA_TOOL_OPTIONS", "J
 
 
 def encoded(data):
-    return json.dumps(data, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
 
 
 def sha(data):
@@ -71,6 +71,13 @@ def read_control(path):
 def parse_object(raw):
     data = json.loads(raw, object_pairs_hook=unique_pairs)
     require(isinstance(data, dict), "control input must be a JSON object")
+    return data
+
+
+def parse_canonical(raw, name):
+    """Accept only the single byte form `encoded` writes. Untrusted bytes are never rewritten."""
+    data = parse_object(raw)
+    require(raw == encoded(data), f"{name} must be canonical JSON")
     return data
 
 
