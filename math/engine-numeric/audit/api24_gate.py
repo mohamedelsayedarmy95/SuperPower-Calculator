@@ -810,14 +810,15 @@ def resolve_reference(known, platform, tag, owner, name, descriptor):
 
     Constructors are declared-only; field lookup is declaration, interfaces,
     then superclass. Unsupported/ambiguous hierarchy is refused, never accepted
-    because some other branch contains an allowed member. The actual CLI always
-    supplies the SDK index; None is used only for synthetic legacy fixtures.
+    because some other branch contains an allowed member.
     """
+    require(tag in (9, 10, 11) and (tag == 9) != descriptor.startswith("("),
+            f"descriptor differs from reference kind: {owner} {name} {descriptor}")
     key = (name, descriptor)
 
     def lookup(item):
         value = known.get(item)
-        if value is None and platform is not None:
+        if value is None:
             value = platform.get(item)
         return value
 
@@ -830,25 +831,11 @@ def resolve_reference(known, platform, tag, owner, name, descriptor):
         require(tag == 10 and name == "clone" and descriptor == "()Ljava/lang/Object;",
                 "unreviewed array member")
         return "java/lang/Object"
-    if platform is None:
-        # Synthetic fixtures have no installed SDK. Even here, never choose one
-        # arbitrary successful branch: a unique external boundary is required.
-        def synthetic(item, seen):
-            require(item not in seen, "cyclic hierarchy")
-            value = lookup(item)
-            if value is None or key in value.members:
-                return item
-            require(name != "<init>", f"undeclared constructor: {item} {descriptor}")
-            if value.superclass:
-                return synthetic(value.superclass, seen | {item})
-            found = {synthetic(x, seen | {item}) for x in value.interfaces}
-            require(len(found) == 1, "missing or ambiguous member")
-            return next(iter(found))
-        return synthetic(owner, set())
-
     item = need(owner)
     if name == "<init>":
-        require(tag == 10 and key in item.members, f"undeclared constructor: {owner} {descriptor}")
+        require(tag == 10 and not item.access & 0x0200 and descriptor.endswith(")V")
+                and key in item.members and not item.member_flags[key] & 0x0008,
+                f"undeclared or invalid constructor: {owner} {descriptor}")
         return owner
     require(name != "<clinit>", "class initializer reference")
     if tag == 9:
@@ -908,11 +895,33 @@ def resolve_reference(known, platform, tag, owner, name, descriptor):
     defaults = {x for x in maximal if not need(x).member_flags[key] & 0x0400}
     if len(defaults) == 1:
         return next(iter(defaults))
-    require(len(maximal) == 1, f"missing or ambiguous method: {owner} {name} {descriptor}")
-    return next(iter(maximal))
+    # JVMS 5.4.3.3/4 permits any eligible declaration at this step,
+    # including non-maximal ones. Refuse an open choice conservatively.
+    require(len(candidates) == 1, f"missing or ambiguous method: {owner} {name} {descriptor}")
+    return next(iter(candidates))
 
 
-def compiled_gate(directory, sources, policy, runtime, platform=None, annotations=None,
+def check_platform_reference(policy, platform, tag, owner, name, descriptor):
+    symbolic = f"{owner} {name} {descriptor}"
+    require(symbolic in policy.members, f"unreviewed platform reference: {symbolic}")
+    supplier = resolve_reference({}, platform, tag, owner, name, descriptor)
+    declared = f"{supplier} {name} {descriptor}"
+    require(declared in policy.members, f"unreviewed platform declaration: {declared} (from {symbolic})")
+    return {symbolic, declared}
+
+
+def reconcile_platform(policy, platform):
+    """Resolve every reviewed SDK member with the same rule used for class output."""
+    require(all(platform.get(owner) is not None for owner in policy.classes), "SDK policy class missing")
+    for entry in sorted(policy.members):
+        owner, name, descriptor = entry.split(" ")
+        klass = platform.get(owner)
+        require(klass is not None, f"SDK class missing: {owner}")
+        tag = 9 if not descriptor.startswith("(") else (11 if klass.access & 0x0200 else 10)
+        check_platform_reference(policy, platform, tag, owner, name, descriptor)
+
+
+def compiled_gate(directory, sources, policy, runtime, platform, annotations=None,
                   expected_output=None):
     """Check the full supplied output. A fresh sealed capture is mandatory in CLI mode."""
     classes, hashes = read_classes(directory, sources)
@@ -934,11 +943,10 @@ def compiled_gate(directory, sources, policy, runtime, platform=None, annotation
                 if direct not in reviewed:
                     unreviewed.add(direct)
                     continue
-                # Contracts are exact pinned module boundaries. For a platform
-                # symbolic reference verify its declaration in the SDK as well.
-                if direct not in policy.contracts and platform is not None:
-                    resolve_reference(known, platform, tag, owner, name, descriptor)
-                used.add(direct)
+                if direct in policy.contracts:
+                    used.add(direct)
+                else:
+                    used.update(check_platform_reference(policy, platform, tag, owner, name, descriptor))
                 continue
             supplier = resolve_reference(known, platform, tag, owner, name, descriptor)
             if supplier in classes:
@@ -1059,14 +1067,7 @@ def run(arguments):
             and capture["annotationsSha256"] == annotation_digest, "capture input identity differs")
     platform = PlatformClasses(arguments.sdk_jar, arguments.sdk_sha256)
     try:
-        require(all(platform.get(owner) is not None for owner in policy.classes), "SDK policy class missing")
-        # Reconcile exact descriptors including fields (SDK XML stores field names only).
-        for entry in policy.members:
-            owner, name, descriptor = entry.split(" ")
-            klass = platform.get(owner)
-            require(klass is not None, f"SDK class missing: {owner}")
-            tag = 9 if not descriptor.startswith("(") else (11 if klass.access & 0x0200 else 10)
-            resolve_reference({}, platform, tag, owner, name, descriptor)
+        reconcile_platform(policy, platform)
         hashes, used = compiled_gate(arguments.classes, sources, policy, runtime,
                                       platform, annotations, capture["outputs"])
     finally:

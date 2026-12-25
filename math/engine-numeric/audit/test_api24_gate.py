@@ -16,7 +16,7 @@ import zipfile
 from api24_gate import (AUDIT, MODULE, PACKAGE, ClassFile, blob_id, check_inventory, check_levels,
                         clean_source, compiled_gate, module_class, needed_rows, read_policy,
                         read_runtime, read_sources, seal, check_sites, site_locations,
-                        resolve_reference, run)
+                        PlatformClasses, reconcile_platform, resolve_reference, run)
 
 FOO = PACKAGE + "Foo"
 OBJECT_INIT = "java/lang/Object <init> ()V"
@@ -45,7 +45,7 @@ def needed(code, library=""):
 
 def class_file(name=FOO, source="Foo.kt", parent="java/lang/Object", declares=(), refers=(),
                mentions=(), constants=(), version=(61, 0), tail=b"", interfaces=(),
-               access=0x21, no_code=False, enum_annotation=None, inner_classes=()):
+               access=0x21, no_code=False, enum_annotation=None, inner_classes=(), fields=()):
     """Synthetic minimal reference-bearing class, never evidence of compiler output.
 
     Concrete fixture methods contain a structural Code attribute. This fixture
@@ -72,8 +72,8 @@ def class_file(name=FOO, source="Foo.kt", parent="java/lang/Object", declares=()
     this, above = class_constant(name), class_constant(parent) if parent else 0
     interface_table = b"".join(u2(class_constant(item)) for item in interfaces)
     methods = b""
-    for member, descriptor in declares:
-        flags = 0x0401 if access & 0x0200 else 1
+    for member, descriptor, *specified in declares:
+        flags = specified[0] if specified else (0x0401 if access & 0x0200 else 1)
         attributes = b""
         if not (flags & 0x0400) and not no_code:
             # A return of the descriptor's kind, with no references of its own.
@@ -83,6 +83,8 @@ def class_file(name=FOO, source="Foo.kt", parent="java/lang/Object", declares=()
             payload = u2(2) + u2(64) + struct.pack(">I", len(code)) + code + u2(0) + u2(0)
             attributes = attribute("Code", payload)
         methods += u2(flags) + u2(text(member)) + u2(text(descriptor)) + u2(int(bool(attributes))) + attributes
+    field_table = b"".join(u2(0x0001) + u2(text(member)) + u2(text(desc)) + u2(0)
+                           for member, desc in fields)
     for reference in refers:
         if len(reference) == 4:
             tag, owner, member, descriptor = reference
@@ -109,7 +111,7 @@ def class_file(name=FOO, source="Foo.kt", parent="java/lang/Object", declares=()
             payload += u2(class_constant(inner)) + u2(this) + u2(text(inner.rpartition("$")[2])) + u2(1)
         attributes.append(attribute("InnerClasses", payload))
     return (b"\xca\xfe\xba\xbe" + u2(version[1]) + u2(version[0]) + u2(len(pool) + 1) + b"".join(pool)
-            + u2(access) + u2(this) + u2(above) + u2(len(interfaces)) + interface_table + u2(0)
+            + u2(access) + u2(this) + u2(above) + u2(len(interfaces)) + interface_table + u2(len(fields)) + field_table
             + u2(len(declares)) + methods + u2(len(attributes)) + b"".join(attributes) + tail)
 
 
@@ -363,6 +365,16 @@ class ClassFileTest(unittest.TestCase):
 
 
 class CompiledGateTest(unittest.TestCase):
+    PLATFORM = {item.name: item for item in (
+        ClassFile(class_file("java/lang/Object", source=None, parent=None,
+                             declares=[("<init>", "()V"), ("hashCode", "()I")])),
+        ClassFile(class_file("java/lang/RuntimeException", source=None,
+                             declares=[("hashCode", "()I"), ("printStackTrace", "()V")])),
+        ClassFile(class_file("java/util/AbstractList", source=None,
+                             declares=[("removeLast", "()Ljava/lang/Object;")])),
+        ClassFile(class_file("java/math/BigDecimal", source=None,
+                             declares=[("divide", "(Ljava/math/BigDecimal;Ljava/math/MathContext;)Ljava/math/BigDecimal;")]))
+    )}
     SOURCES = {"Foo": "class Foo"}
     EQUAL = ("kotlin/jvm/internal/Intrinsics", "areEqual", "(Ljava/lang/Object;Ljava/lang/Object;)Z")
     KOTLIN_LIST = "kotlin/collections/AbstractMutableList"
@@ -380,7 +392,7 @@ class CompiledGateTest(unittest.TestCase):
                 path.write_bytes(data)
             return compiled_gate(Path(folder), sources or self.SOURCES, rules or policy(),
                                  self.RUNTIME if runtime is None else runtime,
-                                 platform=platform, expected_output=expected_output)
+                                 platform=self.PLATFORM if platform is None else platform, expected_output=expected_output)
 
     def refuse(self, pattern, *files, **options):
         with self.assertRaisesRegex(ValueError, pattern):
@@ -419,7 +431,7 @@ class CompiledGateTest(unittest.TestCase):
     def test_inheritance_is_followed_through_module_classes(self):
         child = class_file(FOO + "$Child", parent=FOO, refers=[(FOO + "$Child", "hashCode", "()I")])
         self.refuse("java/lang/Object hashCode", class_file(), child)
-        self.refuse("undeclared constructor", class_file(refers=[(FOO, "<init>", "(I)V")]))
+        self.refuse("undeclared or invalid constructor", class_file(refers=[(FOO, "<init>", "(I)V")]))
 
     def test_kotlin_library_class_does_not_hide_a_platform_member(self):
         """N01: the library declares getSize itself; it inherits removeLast from the platform."""
@@ -571,6 +583,7 @@ class ExactUseReviewTest(unittest.TestCase):
 class Ir03CompiledTest(unittest.TestCase):
     SOURCES = CompiledGateTest.SOURCES
     RUNTIME = CompiledGateTest.RUNTIME
+    PLATFORM = CompiledGateTest.PLATFORM
     run_gate = CompiledGateTest.run_gate
     refuse = CompiledGateTest.refuse
 
@@ -646,6 +659,85 @@ class Ir03CompiledTest(unittest.TestCase):
                                output_manifest=None, output_manifest_sha256=None, api_sha256=None)
         with self.assertRaisesRegex(ValueError, "requires reviewed API metadata"):
             run(args)
+
+
+    def test_symbolic_and_actual_sdk_declaration_are_both_required(self):
+        parent, child = "java/util/AbstractList", "java/util/ArrayList"
+        declarations = (
+            class_file("java/lang/Object", source=None, parent=None, declares=[("<init>", "()V")]),
+            class_file(parent, source=None, declares=[("size", "()I")], fields=[("count", "I")]),
+            class_file(child, source=None, parent=parent))
+        with tempfile.TemporaryDirectory() as folder:
+            jar = Path(folder) / "sdk.jar"
+            with zipfile.ZipFile(jar, "w") as archive:
+                for data in declarations:
+                    archive.writestr(ClassFile(data).name + ".class", data)
+            platform = PlatformClasses(jar, hashlib.sha256(jar.read_bytes()).hexdigest())
+            try:
+                for tag, name, desc in ((10, "size", "()I"), (9, "count", "I")):
+                    symbolic = f"{child} {name} {desc}"
+                    actual = f"{parent} {name} {desc}"
+                    output = class_file(refers=[(tag, child, name, desc)])
+                    incomplete = policy((OBJECT_INIT, symbolic))
+                    with self.subTest(name=name):
+                        self.refuse("unreviewed platform declaration", output, rules=incomplete, platform=platform)
+                        with self.assertRaisesRegex(ValueError, "unreviewed platform declaration"):
+                            reconcile_platform(incomplete, platform)
+                        exact = policy((OBJECT_INIT, symbolic, actual))
+                        reconcile_platform(exact, platform)
+                        self.assertEqual({symbolic, actual}, self.run_gate(output, rules=exact, platform=platform)[1])
+                with self.assertRaisesRegex(ValueError, "invalid constructor"):
+                    resolve_reference({}, platform, 10, child, "<init>", "()V")
+                with self.assertRaisesRegex(ValueError, "descriptor differs from reference kind"):
+                    resolve_reference({}, platform, 9, child, "size", "()I")
+                with self.assertRaisesRegex(ValueError, "method-reference kind"):
+                    resolve_reference({}, platform, 11, child, "size", "()I")
+            finally:
+                platform.close()
+
+    def test_abstract_redeclaration_does_not_hide_interface_ancestor(self):
+        iterator, local = "java/util/Iterator", FOO + "$Local"
+        platform = dict(self.PLATFORM)
+        platform[iterator] = ClassFile(class_file(
+            iterator, source=None, access=0x0601, declares=[("remove", "()V", 0x0001)]))
+        child = class_file(interfaces=[local], refers=[(10, FOO, "remove", "()V")])
+        redeclaration = class_file(local, access=0x0601, interfaces=[iterator], declares=[("remove", "()V")])
+        rules = policy(("java/util/Iterator hasNext ()Z",))
+        self.refuse("ambiguous method", child, redeclaration, platform=platform, rules=rules,
+                    sources={"Foo": "class Foo { interface Local }"})
+
+    def test_interface_fallback_requires_one_closed_resolution(self):
+        root = ClassFile(class_file("java/lang/Object", parent=None))
+        first, second, child = FOO + "$First", FOO + "$Second", FOO
+        declarations = {"java/lang/Object": root}
+        declarations[child] = ClassFile(class_file(child, interfaces=[first, second]))
+
+        def interface(name, flags, parents=()):
+            return ClassFile(class_file(name, access=0x0601, interfaces=parents,
+                                        declares=[("work", "()V", flags)]))
+
+        def resolve():
+            return resolve_reference(declarations, {}, 10, child, "work", "()V")
+
+        for others in (0x0401, 0x0009, 0x0002):
+            declarations[first] = interface(first, 0x0001)
+            declarations[second] = interface(second, others)
+            self.assertEqual(first, resolve())
+        declarations[second] = interface(second, 0x0001)
+        with self.assertRaisesRegex(ValueError, "ambiguous"):
+            resolve()
+        declarations[first] = interface(first, 0x0401)
+        declarations[second] = interface(second, 0x0009)
+        self.assertEqual(first, resolve())
+        declarations[second] = interface(second, 0x0401, [first])
+        with self.assertRaisesRegex(ValueError, "ambiguous"):
+            resolve()
+        declarations[first] = interface(first, 0x0401, [second])
+        with self.assertRaisesRegex(ValueError, "cyclic"):
+            resolve()
+        del declarations[second]
+        with self.assertRaisesRegex(ValueError, "missing class"):
+            resolve()
 
 
 class ApiLevelTest(unittest.TestCase):
