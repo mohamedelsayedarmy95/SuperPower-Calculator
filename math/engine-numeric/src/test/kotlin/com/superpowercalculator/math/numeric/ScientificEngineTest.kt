@@ -340,4 +340,16 @@ class ScientificEngineTest {
             .compareTo((s.value as ScientificValue.EnclosedReal).rounded))
     }
 
+
+    @Test fun roundedDecimalTextDoesNotClaimAchievedDigitCount() {
+        val a = success(run("sqrt(2)*sqrt(2)"))
+        val b = success(run("(sqrt(2)*sqrt(2)-2)^2+1"))
+        assertEquals("2.000000000000000", a.value.displayText)
+        assertEquals("1", b.value.displayText)
+        assertEquals(ScientificPrecision.P16, a.metadata.precision)
+        assertEquals(ScientificPrecision.P16, b.metadata.precision)
+        assertEquals(ScientificCheckStatus.VERIFIED, a.metadata.checkStatus)
+        assertEquals(ScientificCheckStatus.VERIFIED, b.metadata.checkStatus)
+    }
+
 }

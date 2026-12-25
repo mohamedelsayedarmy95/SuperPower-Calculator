@@ -129,9 +129,16 @@ internal class ScientificIntervals(private val arena: NumericArena, working: Int
     }
 
     /** Called only after exact-root recognition and exactness-mode handling. */
-    fun rootOfExact(a: Rational): Interval =
-        ordered(roots.endpoint(a, floor), roots.endpoint(a, ceil))
+    fun rootOfExact(a: Rational): Interval {
+        val bounds = roots.endpoints(a)
+        return ordered(bounds.lower, bounds.upper)
+    }
 
+    /**
+     * The absolute error is itself a retained decimal endpoint. Its exponent
+     * can reach the same 4096 ceiling before the value does (including a
+     * representable value near 2E-4000 at P100); report the honest limit.
+     */
     fun rounded(a: Interval, precision: Int): Rounded {
         val left = decimals.round(a.lower, precision, RoundingMode.HALF_EVEN)
         val right = decimals.round(a.upper, precision, RoundingMode.HALF_EVEN)

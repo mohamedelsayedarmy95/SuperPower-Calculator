@@ -49,37 +49,57 @@ internal class DirectedRoots(private val arena: NumericArena, private val decima
         return if (ints.compare(comparison.n, comparison.d) < 0) guess - 1 else guess
     }
 
-    private fun rootGrid(
-        n: BigInteger, d: BigInteger, decimalShift: Int, adjusted: Int, direction: RoundingMode,
-    ): DirectedDecimals.Decimal {
-        require(direction == RoundingMode.FLOOR || direction == RoundingMode.CEILING)
-        ledger.checkpoint()
-        if (n.signum() < 0) throw UndefinedArithmetic()
-        if (n.signum() == 0) return decimals.zero()
+    private class Grid(val y: BigInteger, val ratio: Ratio, val scale: Int)
+
+    internal class Bounds(val lower: DirectedDecimals.Decimal, val upper: DirectedDecimals.Decimal)
+
+    /** Positive input only; construct the grid and integer root exactly once. */
+    private fun grid(n: BigInteger, d: BigInteger, decimalShift: Int, adjusted: Int): Grid {
         // Integer division truncates toward zero: subtract one on the negative side
         // before dividing to obtain floor(adjusted / 2), including negative odd e.
         val half = (adjusted - if (adjusted < 0) 1 else 0) / 2
         val k = half - decimals.working + 1
         val ratio = scaled(n, d, decimalShift - 2 * k)
         val y = ints.floorRoot(ints.divide(ratio.n, ratio.d))
-        val coefficient = if (direction == RoundingMode.FLOOR) y else {
-            val square = ints.multiply(ints.multiply(y, y), ratio.d)
-            if (ints.compare(square, ratio.n) == 0) y else ints.add(y, BigInteger.ONE)
-        }
-        return decimals.round(decimals.decimal(coefficient, -k), decimals.working, direction)
+        arena.retain(NumericUnits.RECORD + 2L * NumericUnits.REFERENCE)
+        return Grid(y, ratio, -k)
     }
 
-    fun endpoint(value: Rational, direction: RoundingMode): DirectedDecimals.Decimal {
+    private fun lower(grid: Grid): DirectedDecimals.Decimal =
+        decimals.round(decimals.decimal(grid.y, grid.scale), decimals.working, RoundingMode.FLOOR)
+
+    private fun upper(grid: Grid): DirectedDecimals.Decimal {
+        val y = grid.y
+        val ratio = grid.ratio
+        val square = ints.multiply(ints.multiply(y, y), ratio.d)
+        val coefficient = if (ints.compare(square, ratio.n) == 0) y else ints.add(y, BigInteger.ONE)
+        return decimals.round(decimals.decimal(coefficient, grid.scale), decimals.working, RoundingMode.CEILING)
+    }
+
+    /** Both rational endpoints share the exponent, scaling and floor root. */
+    fun endpoints(value: Rational): Bounds {
+        ledger.checkpoint()
         if (value.numerator.signum() < 0) throw UndefinedArithmetic()
-        if (value.numerator.signum() == 0) return decimals.zero()
-        return rootGrid(value.numerator, value.denominator, 0,
-            exponent(value.numerator, value.denominator), direction)
+        if (value.numerator.signum() == 0) {
+            val zero = decimals.zero()
+            arena.retain(NumericUnits.RECORD + 2L * NumericUnits.REFERENCE)
+            return Bounds(zero, zero)
+        }
+        val grid = grid(value.numerator, value.denominator, 0, exponent(value.numerator, value.denominator))
+        val lo = lower(grid)
+        val hi = upper(grid)
+        arena.retain(NumericUnits.RECORD + 2L * NumericUnits.REFERENCE)
+        return Bounds(lo, hi)
     }
 
     fun endpoint(value: DirectedDecimals.Decimal, direction: RoundingMode): DirectedDecimals.Decimal {
+        require(direction == RoundingMode.FLOOR || direction == RoundingMode.CEILING)
         decimals.endpoint(value)
-        // The retained exponent and scale have already been checked; narrowing is bounded.
-        return rootGrid(value.value.unscaledValue(), BigInteger.ONE, -value.scale,
-            value.adjusted.toInt(), direction)
+        ledger.checkpoint()
+        if (value.sign < 0) throw UndefinedArithmetic()
+        if (value.sign == 0) return decimals.zero()
+        // Retained exponent and scale have been checked; narrowing is bounded.
+        val grid = grid(value.value.unscaledValue(), BigInteger.ONE, -value.scale, value.adjusted.toInt())
+        return if (direction == RoundingMode.FLOOR) lower(grid) else upper(grid)
     }
 }

@@ -110,8 +110,13 @@ class ScientificIntervalsTest {
         expect<ScientificIntervals.Unresolved> { m.divide(a, m.i("-1", "1")) }
     }
 
-    @Test fun rootGridMatchesHandSpecifiedSqrtTwoBounds() = run { m, _ ->
+    @Test fun rootGridMatchesHandSpecifiedSqrtTwoBounds() = run { m, ledger ->
+        val before = ledger.operations(NumericLane.EVALUATOR)
         val result = m.rootOfExact(Rational.of(2))
+        // Derived: exponent comparison 1, scaling 11, quotient 1,
+        // Newton 35 (7 iterations plus setup/certificate), lower round 1,
+        // upper bracket 4 and upper round 1 = 54. Not a measured run.
+        assertEquals(54, ledger.operations(NumericLane.EVALUATOR) - before)
         bounds("1.4142135623730950488016887242096", "1.4142135623730950488016887242097", result)
         assertTrue(result.lower.value.multiply(result.lower.value).compareTo(BigDecimal("2")) < 0)
         assertTrue(result.upper.value.multiply(result.upper.value).compareTo(BigDecimal("2")) > 0)
@@ -188,4 +193,10 @@ class ScientificIntervalsTest {
         }
         assertEquals(0L, ledger.heldUnits)
     }
+
+    @Test fun sharedExactRootEndpointsPreserveZeroAndNegativeDomain() = run { m, _ ->
+        bounds("0", "0", m.rootOfExact(Rational.ZERO))
+        expect<UndefinedArithmetic> { m.rootOfExact(Rational.of(-2)) }
+    }
+
 }

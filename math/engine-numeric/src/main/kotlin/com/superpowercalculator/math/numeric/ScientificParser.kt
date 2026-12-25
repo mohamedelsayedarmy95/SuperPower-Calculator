@@ -230,7 +230,7 @@ internal class ScientificParser(private val arena: NumericArena) {
                         node(if (kind == ScientificTokenKind.PERCENT) ScientificNodeKind.PERCENT
                             else ScientificNodeKind.FACTORIAL, token, join(nodes[child].span, token.span), child)
                     }
-                    else -> fail(ScientificDiagnosticCode.EXPECTED_OPERATOR, token.span)
+                    else -> error("unexpected token after operand classification")
                 }
             }
             i++

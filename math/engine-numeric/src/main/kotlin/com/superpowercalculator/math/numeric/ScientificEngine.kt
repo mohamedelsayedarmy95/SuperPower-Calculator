@@ -21,6 +21,7 @@ sealed class ScientificValue {
         abstract val absoluteErrorText: String
     }
 
+    /** Exact fraction text or the rounded decimal's text; digit count is not a precision claim. */
     abstract val displayText: String
 }
 

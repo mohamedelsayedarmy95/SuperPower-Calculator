@@ -13,7 +13,8 @@
     ],
     "DirectedRoots": [
       "BigInteger signum/bitLength; ONE",
-      "BigDecimal unscaledValue; RoundingMode"
+      "BigDecimal unscaledValue; RoundingMode",
+      "Shared grid/floor root for both exact rational endpoints, no new direct platform calls; 54-credit source-derived target for sqrt(2) at w32."
     ],
     "IndependentArithmetic": [
       "Object.getClass; BigInteger/BigDecimal class literals",
@@ -47,7 +48,8 @@
     ],
     "ScientificEngine": [
       "BigInteger.toString(); BigDecimal.toString(); String.length; Enum.name; Kotlin concatenation expected to lower to StringBuilder with -Xstring-concat=inline; compiled result NOT RUN; private sealed result classes",
-      "Internal JVM-synthetic test candidate injection seam; no public path, unchecked injected candidates refused; no new direct platform references. Kotlin Function1 lowering pending compiled scan."
+      "Internal JVM-synthetic test candidate injection seam; no public path, unchecked injected candidates refused; no new direct platform references. Kotlin Function1 lowering pending compiled scan.",
+      "Display text is not an achieved-precision claim; no change to numeric or textual semantics."
     ],
     "ScientificEvaluator": [
       "BigInteger signum/bitLength/intValue (<=10 bits)/longValue (<=63 bits); ZERO/ONE",
@@ -64,7 +66,8 @@
       "ExactRoot closed square/nonsquare result; precharged witness construction; no new direct platform calls."
     ],
     "ScientificIntervals": [
-      "RoundingMode FLOOR/CEILING/HALF_EVEN; no direct java.math arithmetic beyond wrapped helper"
+      "RoundingMode FLOOR/CEILING/HALF_EVEN; no direct java.math arithmetic beyond wrapped helper",
+      "rootOfExact consumes shared Bounds; retained absolute error uses same exponent cap; no new direct platform calls."
     ],
     "ScientificLexer": [
       "String length/charAt; ArrayList(int)/add/size",
@@ -74,10 +77,12 @@
       "String length/charAt; StringBuilder(int)/append(char)/length/toString; BigInteger(String)/bitLength; ZERO/ONE"
     ],
     "ScientificParser": [
-      "ArrayList(int)/add/get/remove(int)/size/isEmpty/iterator; List get/size; IntArray; Kotlin last/indices"
+      "ArrayList(int)/add/get/remove(int)/size/isEmpty/iterator; List get/size; IntArray; Kotlin last/indices",
+      "Unreachable EXPECTED_OPERATOR fallback now internal error; no new platform reference."
     ],
     "ScientificRequest": [
-      "String.length; enum and exception generated members pending compiled scan"
+      "String.length; enum and exception generated members pending compiled scan",
+      "Removed unreachable EXPECTED_OPERATOR enum member; no new platform reference."
     ]
   },
   "descriptorsByFile": {
