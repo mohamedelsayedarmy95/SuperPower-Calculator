@@ -25,7 +25,7 @@ internal class ScientificExact(private val arena: NumericArena) {
         val db = ints.bits(d)
         val cap = ledger.budget.componentBits
         // Component checking is based on actual reduced magnitudes (R-05).
-        ledger.checkLimit(NumericLimit.COMPONENT_BITS, cap, maxOf(nb, db))
+        ledger.sizeLimit(arena.lane, NumericLimit.COMPONENT_BITS, cap, maxOf(nb, db).toLong())
         // Rational.of does its own reduction and invariant check even on canonical inputs.
         // Charge its two gcds, two divisions, potential negations, and magnitude copies.
         return arena.primitive(maxOf(nb, db).toLong(), credits = 10) {

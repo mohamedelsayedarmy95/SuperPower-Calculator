@@ -58,6 +58,12 @@ internal class NumericLedger(
         hard(kind, cap.toLong(), measured, predicted)
     }
 
+    /** Size consumed solely by a verifier is unavailable, not a shared failure (R-04). */
+    fun sizeLimit(lane: NumericLane, kind: NumericLimit, cap: Int, measured: Long, predicted: Boolean = false) {
+        checkpoint()
+        if (measured > cap) laneLimit(lane, kind, cap, measured, predicted)
+    }
+
     fun charge(lane: NumericLane, count: Int = 1) {
         require(count >= 0)
         checkpoint()
