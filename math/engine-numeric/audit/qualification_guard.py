@@ -76,9 +76,9 @@ def parse_object(raw):
 
 def git(workspace, *args):
     environment = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
-    environment.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
-    command = [str(safe_path(GIT)), "--no-optional-locks", "-c", "core.fsmonitor=false",
-               "-C", str(workspace), *args]
+    environment.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_ATTR_NOSYSTEM="1")
+    command = [str(safe_path(GIT)), "--no-optional-locks", "--no-replace-objects",
+               "-c", "core.fsmonitor=false", "-c", f"core.attributesFile={os.devnull}", "-C", str(workspace), *args]
     completed = subprocess.run(command, env=environment, capture_output=True, timeout=12, check=False)
     require(completed.returncode == 0, f"Git preflight failed: {args[0]}")
     return completed.stdout.decode("utf-8", errors="strict")
@@ -105,7 +105,7 @@ def ensure_no_implicit_init(home):
                     "unauthorized Gradle init input")
 
 
-def distribution_digest(workspace, home):
+def distribution_inventory(workspace, home):
     # An offline flag does not stop wrapper bootstrap. Verify the actual cached
     # distribution against the separately bound extracted-file inventory.
     require(file_digest(workspace / WRAPPER_SETTINGS) == WRAPPER_SETTINGS_SHA256,
@@ -124,7 +124,11 @@ def distribution_digest(workspace, home):
         for name in names:
             child = parent / name
             files[child.relative_to(distribution).as_posix()] = file_digest(child)
-    return sha(encoded(files))
+    return files
+
+
+def distribution_digest(workspace, home):
+    return sha(encoded(distribution_inventory(workspace, home)))
 
 
 def snapshot(workspace, home):
@@ -259,13 +263,16 @@ def main(args):
         print(json.dumps(args[2:]), flush=True)
         if args[1] == "partial-failure":
             print("substitute partial output", flush=True)
+            print("substitute stderr output", file=sys.stderr, flush=True)
             return 7
         return 0
-    if len(args) != 3 or args[0] != "--substitute":
-        print("B1 production activation is blocked.", file=sys.stderr)
-        return 2
     try:
-        return substitute(int(args[1]), Path(args[2]))
+        if len(args) == 3 and args[0] == "--substitute":
+            return substitute(int(args[1]), Path(args[2]))
+        if len(args) == 2 and args[0] == "--production":
+            from production_qualification import production
+            return production(int(args[1]))
+        raise ValueError("B1 production activation is blocked or invocation is invalid")
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         print(f"B1 guard: {error}", file=sys.stderr)
         return 2
