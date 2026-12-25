@@ -93,7 +93,7 @@ No server component exists. No cloud database, sync service, AI API, or paid API
 
 ## 5. Proposed Module Catalog (P02 `:app` and P03 Kernel Created)
 
-Names are provisional pending Architecture Authority approval. The `:app` module was created in P02 and the three `:math:*` kernel modules marked CREATED in P03; all other items remain plans, not existing directories.
+Names are provisional pending Architecture Authority approval. The `:app` module was created in P02 and the three `:math:*` kernel modules marked CREATED in P03; all other items remain plans, not existing directories. The exception is `:math:engine-numeric`, which exists as a P05 B1 source candidate and has not been compiled.
 
 | Proposed module | Type | Responsibility | When justified | Status |
 |---|---|---|---|---|
@@ -103,7 +103,7 @@ Names are provisional pending Architecture Authority approval. The `:app` module
 | `:math:contracts` | Pure Kotlin/JVM | Canonical `Rational`, exact values, result states, error taxonomy, budget/cancellation contract, verification and trace types. Engine capability descriptors are not built | P03 | **CREATED** (Mission 06) |
 | `:math:parser` | Pure Kotlin/JVM | Lexer with three operator aliases, iterative shunting-yard parser, versioned AST, depth/size limits, diagnostics with source spans. Locale decimal separators are deferred | P03 | **CREATED** (Mission 06) |
 | `:math:engine-exact` | Pure Kotlin/JVM | Exact rational arithmetic, exact decimal rendering, independent verification and trace assembly behind contracts | P03–P04 | **CREATED** (Mission 06) |
-| `:math:engine-numeric` | Pure Kotlin/JVM | Approximate numeric functions (roots, exp/log, trig with domain/branch policy), precision/rounding rules | P04–P05 |
+| `:math:engine-numeric` | Pure Kotlin/JVM | Approximate numeric functions (roots, exp/log, trig with domain/branch policy), precision/rounding rules | P04–P05 | **SOURCE CANDIDATE** (P05 B1: arithmetic, integer powers and square roots; not compiled, not used by the app) |
 | `:math:verify` | Pure Kotlin/JVM | Independent-check strategies allowed by phase (interval/residual checks, exact cross-checks), explicit verification status; never mislabels numeric evidence as proof | P03+ |
 | `:math:algebra` / `:math:calculus` / `:math:solvers` | Pure Kotlin/JVM | Symbolic manipulation, differentiation, integration, equation solving, systems — split only when code justifies | P06+ |
 | `:math:linalg` / `:math:stats` / `:math:units` | Pure Kotlin/JVM | Linear algebra, statistics/probability, dimensional analysis/units — introduced per feature mission | P08–P09 |

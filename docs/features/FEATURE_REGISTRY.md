@@ -80,6 +80,18 @@ Corrected frozen source candidate `122584eab1b4f9aac56a364845227947ce2ccdb4` / `
 | B-003 | Immediate Skip / Back dismissal, reduced-motion non-animated startup, LTR artwork lock in RTL locales, and EN/AR copy parity | `SOURCE_IMPLEMENTED` | Static EN/AR parity check (`243` strings, `5` plurals) and authored `BrandingResourceContractTest` (`b17`..`b20`); Android RTL, keyboard, and TalkBack qualification `NOT RUN` |
 | B-004 | Non-packaged master brand artwork (`1254×1254`) and `512×512` Google Play store icon derivative under `docs/design/assets/branding/` | `SOURCE_IMPLEMENTED` | Byte-identical master relocation (`CBF0F915...`) and verified `512×512` PNG derivative; Google Play store review/submission not claimed |
 
+### 2.6 P05 B1 Numeric Kernel (source candidate, 2026-12-25)
+
+Module `:math:engine-numeric`, source candidate `2101b7cb2705e12bb7654438fb74c4cd0cc21244` / `8e2be5f27ee08ba300dd731923ed673f9178e26c`. Nothing has been compiled or run: 223 JUnit methods and 33 host tests of the audit gate are `NOT RUN`. The app does not use the module. [Closure report](../reports/CAL-P05-B1-SOVEREIGN-AUTONOMOUS-CLOSURE-02.md), [qualification protocol](../quality/P05-B1-LOCAL-QUALIFICATION-PROTOCOL.md).
+
+| ID | Capability | Status | Primary evidence & explicit limitations |
+|---|---|---|---|
+| N-001 | Lexer and parser for grammar `P05-EBNF-1`: decimal literals with an optional exponent such as `1.5e3`, `+ − × ÷ ^`, parentheses and `sqrt` | `SOURCE_IMPLEMENTED` | SRC, authored `ScientificSourceTest`. Other functions, constants, percent and factorial are recognized and answered with `UNSUPPORTED` |
+| N-002 | Arithmetic, integer powers and square roots: exact where possible, otherwise an outward-rounded enclosure with a result of 16, 34, 50 or 100 significant digits | `SOURCE_IMPLEMENTED` | SRC, authored `ScientificFoundationTest`, `ScientificIntervalsTest` and `ScientificEvaluatorTest`. No exponential, logarithmic or trigonometric function, no complex numbers |
+| N-003 | Independent check of the source text, every evaluation step and the displayed digits | `SOURCE_IMPLEMENTED` | SRC, authored `IndependentCertificateTest` with forged claims. A mismatch never yields a value. If the check exhausts its own budget, `REQUIRED` gives no value and `OPTIONAL` labels it `NOT_CHECKED`. Not a formal proof; relies on `java.math` like the evaluator |
+| N-004 | Resource budgets, logical workspace, cancellation and deadline for one request | `SOURCE_IMPLEMENTED` | SRC, authored `ScientificEngineTest`. The workspace is an accounting model, not a heap limit; heap peaks on a device `NOT RUN` |
+| N-005 | API 24 audit gate for this module (`math/engine-numeric/audit`) | `SOURCE_IMPLEMENTED` | Host tooling, 33 authored tests. The source scan and the compiled scan are `NOT RUN`, so R-06 is not accepted |
+
 Mission 04 recorded corrected-APK smoke as blocked during that mission. Mission 05 closed that specific check. The legacy and planned entries retain their recorded dispositions.
 
 ### 2.2 Legacy Web Prototype + Python Script Features (Unchanged from P00/P01)
@@ -566,8 +578,8 @@ All entries below are **PLANNED** roadmap capabilities or **UNSUPPORTED** in eve
 |---|---|---|---|---|
 | F-101 | Full expression parser, AST, parentheses, precedence | PARTIAL (kernel only, K-002) | P03–P04 | Not reachable from the app. In the legacy prototype it is unsupported and falsely advertised in the shortcuts modal |
 | F-102 | Exact integer/rational/decimal arithmetic; fractions; multiple result representations | PARTIAL (kernel only, K-001) | P03–P04 | Not reachable from the app. Legacy is binary double only |
-| F-103 | Arbitrary-precision arithmetic & precision controls | PLANNED | P03/P05 | No High-precision library selected/licensed yet |
-| F-104 | Scientific functions complete (inverse/hyperbolic, RAD/GRAD control, domain/branch semantics) | PLANNED | P04–P05 | Legacy partial and inaccurate at special angles |
+| F-103 | Arbitrary-precision arithmetic & precision controls | SOURCE_IMPLEMENTED (kernel part only, N-002) | P03/P05 | Not compiled and not reachable from the app. Results of 16 to 100 digits for arithmetic, integer powers and square roots. No library was added |
+| F-104 | Scientific functions complete (inverse/hyperbolic, RAD/GRAD control, domain/branch semantics) | PLANNED | P04–P05 | Only the square root exists in source (N-002). Legacy partial and inaccurate at special angles |
 | F-105 | Complex numbers | PLANNED | P05 | None exists |
 | F-106 | Variables, reuse, undo/redo, editable history | PARTIAL | P04 | Candidate only: undo/redo and typed session history host-JVM PASS; optional saved-history integration host-JVM/lint PASS (983), device pending. Session-only exact memory and variables (06D) have host-JVM evidence at Batch 09 (1,296 cases). Editing a past calculation as a new draft and saving named values (schema 2) are implemented in source at `9e59744d`, `NOT RUN`, independent review pending. No main promotion. |
 | F-107 | Equation solving (single/multiple/systems), inequalities | PLANNED | P06 | None exists; failure must return INCONCLUSIVE not NO_SOLUTION |
@@ -596,8 +608,8 @@ All entries below are **PLANNED** roadmap capabilities or **UNSUPPORTED** in eve
 |---|---|---|---|---|
 | F-141 | Arabic-Indic digit input | PARTIAL | P04 | U+0660–U+0669 implemented in source at `9e59744d` through two new version tuples; the older profiles still reject them. Tests `NOT RUN`, independent review pending, keyboard and drawing on a device `NOT RUN`. Other numerals and separators stay rejected. |
 | F-142 | Named constants, functions, angle modes | PLANNED | P05 | A call shape is reported `UNSUPPORTED` today |
-| F-143 | Approximate-value entry point and numeric engine | PLANNED | P05 | The approximate result type is declared and never produced |
-| F-144 | Scientific notation | PLANNED | P05 | Currently rejected |
+| F-143 | Approximate-value entry point and numeric engine | SOURCE_IMPLEMENTED (kernel part only, N-001 to N-004) | P05 | Not compiled and not reachable from the app. B1 has its own result types; the approximate type of the P03 contract is still never produced |
+| F-144 | Scientific notation | SOURCE_IMPLEMENTED (kernel part only, N-001) | P05 | Accepted by grammar `P05-EBNF-1`. The grammars the app uses still reject it |
 | F-145 | Implicit multiplication | PLANNED | P05 | Currently rejected; needs a new grammar version |
 | F-146 | n-ary syntax tree | PLANNED | P06 | Only if symbolic work shows it is useful |
 

@@ -451,3 +451,25 @@ Single guarded offline invocation executed once (`D-45/B10` **`CONSUMED`**) at l
 ## Batch 10 final independent acceptance — 2026-12-24 Cairo
 
 Neon independently reconciled all ER-01–12; GPT-6.2 accepts Batch 10 technical PASS at frozen R1 f6e7b45a5305db46c026e94aa950516b3d290cd7 / 33d1a8b4a11b7cc98cf2c2ea7811c02bef8cee32, tested launch 42000402e0b4109bf2c0f151a94e1407731deeb3. 1484/1484 tests, 89/89 fresh XML, zero compiler warnings/errors/failures/skips, both lint variants zero errors/fatals with historical OldTargetApi only; 121 current and 495 historical evidence rows, 598 pins, six locks, 42 protected paths. D-45/B10 consumed; prior failures preserved. [Independent acceptance and bounded disposition](../reports/CAL-P04-B10-INDEPENDENT-EVIDENCE-ACCEPTANCE.md). P04 implemented source/host-JVM/lint baseline accepted for sequencing only under existing physical deferral; full P04 PARTIAL, release NO-GO, P13/P14 and residuals mandatory. P05 not started/not authorized, precision/engine decisions and separate Director scope required. No additional Gradle or source review justified absent concrete new evidence.
+
+## P05 B1 numeric kernel: source candidate — 2026-12-25 Cairo
+
+Source `2101b7cb2705e12bb7654438fb74c4cd0cc21244` / `8e2be5f27ee08ba300dd731923ed673f9178e26c`. **No Gradle task, compiler, lint, test or audit script ran for this candidate.** Batch 10 stays the last executed evidence and does not cover it. This section replaces "P05 not started" in the entries above.
+
+| Suite | Batch 10, executed | Added, `NOT RUN` | Expected next |
+|---|---:|---:|---:|
+| `math/contracts/test` | 89 | 0 | 89 |
+| `math/parser/test` | 128 | 0 | 128 |
+| `math/engine-exact/test` | 611 | 0 | 611 |
+| `math/engine-numeric/test` | none | 223 | 223 |
+| `core/designsystem`, debug and release | 4 + 4 | 0 | 4 + 4 |
+| `app/testDebugUnitTest` | 324 | 0 | 324 |
+| `app/testReleaseUnitTest` | 324 | 0 | 324 |
+| **Runner cases** | **1,484** | **223** | **1,707** |
+| **XML reports** | **89** | **6** | **95** |
+
+The added figures count the authored `@Test` methods, none of them parameterized, and the test classes. They are a plan to compare against, not a result.
+
+Also `NOT RUN`: the 33 host tests of the API 24 audit gate, its source scan and compiled scan, the generation of the seventh lockfile, and every device check. R-06 stays open until the compiled scan passes.
+
+The author compared the source with a separate model kept outside the repository. That is analysis by the author, not a test run and not independent acceptance. [Qualification protocol](P05-B1-LOCAL-QUALIFICATION-PROTOCOL.md), [closure report](../reports/CAL-P05-B1-SOVEREIGN-AUTONOMOUS-CLOSURE-02.md), [independent verdict](../reports/CAL-P05-B1-SOURCE-CORRECTION-01-INDEPENDENT-REVIEW.md).

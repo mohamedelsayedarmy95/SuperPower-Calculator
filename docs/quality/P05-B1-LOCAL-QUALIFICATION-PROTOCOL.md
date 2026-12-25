@@ -1,0 +1,331 @@
+# P05-B1 LOCAL QUALIFICATION PROTOCOL
+
+**Document ID:** QUAL-P05-B1-001
+
+**Mission of origin:** CAL-P05-B1-SOVEREIGN-AUTONOMOUS-CLOSURE-02
+
+**Status:** PREPARED, NOT EXECUTED. This document authorizes nothing. Every stage below needs its own Director authority.
+
+---
+
+## 1. Purpose
+
+This protocol qualifies the B1 numeric kernel (`:math:engine-numeric`) on the development laptop. It answers three questions:
+
+1. Does the source compile without a warning, and do its 223 tests pass?
+2. Do the compiled classes use only reviewed platform members (R-06)?
+3. Do the 1,484 test cases of Batch 10 still pass?
+
+It cannot answer how the kernel behaves on a device, how fast it is or how much heap it needs. It also does not replace the review of the source by someone other than its author.
+
+## 2. What is qualified
+
+| Item | Value |
+|---|---|
+| Workspace | `D:\Job\calculator`, the only workspace |
+| Remote | `origin`, private repository `mohamedelsayedarmy95/SuperPower-Calculator` |
+| Branch | `engineering/p04-direct-batch-01` |
+| Source candidate | commit `2101b7cb2705e12bb7654438fb74c4cd0cc21244`, tree `8e2be5f27ee08ba300dd731923ed673f9178e26c` |
+| `math/engine-numeric/src` | tree `273b0095b6abe2b01d79236e3e9e6599c5e47d9b` |
+| `math/engine-numeric/audit` | tree `406efde432fa90dc4611087be1732523d51366bb` |
+| `math/engine-numeric/build.gradle.kts` | blob `dea9c5d007dd40348c91ccab234f9e51114eb875` |
+| Last qualified baseline | Batch 10, launch `42000402e0b4109bf2c0f151a94e1407731deeb3`, tree `b0710f16b080aff9898d60faaefa3271677a02d8` |
+| Protected `main` | `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0`, tree `9732cad41ebc09024fc87b28b205dd4346c8e7fe` |
+| Local checkout on 2026-12-25 | `7f991f7331e00ba6c7cfbfb7e9eb45a3aca4be12`, clean, 25 commits behind the source candidate |
+
+The **launch commit** is the exact commit that the Director's order names. Compared with the source candidate it may change only files under `docs/` and, from stage 4 on, add `math/engine-numeric/gradle.lockfile`. Any other difference is a different candidate, and this protocol must be bound to it again before use.
+
+## 3. Conditions before stage 1
+
+1. A reviewer who did not write packages 1 to 5 has accepted the source candidate.
+2. A Director's order names the stages, the executor and the launch commit. One order may cover several stages, and each stage can be used once. `D-45/B10` is consumed and covers nothing here.
+3. The Director has renewed the disposition of the build-tool advisories, `CVE-2026-53914` first, for exactly these Gradle runs. The dependency register requires this before any mission starts Gradle.
+4. The work costs nothing. It uses installed tools only: no download, no paid service, no GitHub Actions, no emulator, and no device before stage 6.
+
+## 4. Rules for every stage
+
+- Work in Windows PowerShell 5.1 in `D:\Job\calculator`, with `GRADLE_USER_HOME` set to `D:\Development\Caches\Gradle`, Gradle 8.9 from the wrapper, Temurin JDK 17.0.18 and the installed Python 3 (3.15.2 on 2026-12-25).
+- Write evidence to a new folder, `tmp/p05-b1-qualification/stage-N`. Git ignores `tmp/`. Never write into the folder of an earlier qualification.
+- Record the same facts before and after: HEAD, tree, branch, `git status --porcelain=v1 --untracked-files=all`, free bytes on C: and D:, the two remote branch heads, and the Actions state (0 runs, 0 workflows, disabled).
+- The working tree must be clean at the start. If it is not, stop and report. The owner of that work decides about it.
+- Never use `git stash`, `reset`, `clean`, `rebase`, a forced push or `gradlew clean`.
+- Do not start Gradle while a `java`, `javaw`, `gradle`, `kotlin`, `kotlinc`, `studio64` or `git` process runs. Report the process. Do not stop it.
+- Before each Gradle run, both drives need at least 2 GiB free. Batch 10 used 46,592,000 bytes on C: and 90,636,288 bytes on D:.
+- Keep raw logs unedited.
+- Never change source, tests, allowlist, lockfiles or pins to make a stage pass.
+
+## 5. Gradle command
+
+Every Gradle run starts with this prefix, unchanged since Batch 09. `<arguments>` differs by stage.
+
+```powershell
+.\gradlew.bat --offline --no-daemon --no-build-cache --no-configuration-cache --dependency-verification=strict --console=plain --info -I gradle/no-cache-cleanup.init.gradle.kts -I tmp/mission06-observe.init.gradle '-Dorg.gradle.caching=false' '-Dorg.gradle.configuration-cache=false' '-Djava.io.tmpdir=D:\Job\calculator\tmp\os-tmp' '-Pkotlin.incremental=false' <arguments>
+```
+
+Nobody types it by hand. A copy of the Batch 10 guard starts it, so that identity, cleanliness, processes and script hashes are checked first and the run can happen only once. Each copy may differ from the original in two places, the evidence folder and the run name. Each run also gets its own plan, authority and preflight file, because the guard checks their hashes. A reviewer compares each copy with its original before launch.
+
+| Harness file | SHA-256 |
+|---|---|
+| `tmp/p04-direct-batch-10-qualification/guard.ps1` | `85142774328dbd744ee566b92fbb4e6c2e4240dbfc029a236a366497842e9958` |
+| `gradle/no-cache-cleanup.init.gradle.kts` | `fc99acf4d8dd245c225671c8ee947ec6f67a9c0d1fa785606048c5fd96c39fa5` |
+| `tmp/mission06-observe.init.gradle` | `6a0886f8f83d6223ed3e90920bbc9a1b0140ec1012e5d37b0a0428120d43b545` |
+
+Every log must contain these three lines:
+
+```text
+SuperPower: shared-cache cleanup disabled for this invocation
+Mission 06: offline=true buildCache=false configurationCacheRequested=false
+Mission 06: no KAPT/KSP tasks in selected graph
+```
+
+A log line that reports a download fails the stage. If an artifact is missing, report its exact coordinate and stop. Never drop `--offline` or strict verification to get past it.
+
+## 6. Stages
+
+Expected values are predictions from reading the source, the scripts and earlier logs. None of them has been observed for this module.
+
+### Stage 1: synchronize the workspace
+
+This follows `GOV-SYNC-001`. Fetch, then check ancestry and incoming paths before anything moves.
+
+```powershell
+git fetch origin engineering/p04-direct-batch-01
+```
+
+```powershell
+git merge-base --is-ancestor HEAD <launch commit>
+```
+
+```powershell
+git diff --name-only 2101b7cb2705e12bb7654438fb74c4cd0cc21244 <launch commit>
+```
+
+```powershell
+git merge --ff-only <launch commit>
+```
+
+- Stop if the remote branch or `main` is not where the order says, if HEAD is not an ancestor, or if a file on disk has the path of an incoming new file. On 2026-12-25 there was no such file.
+- A fast-forward does not touch ignored folders (`tmp/`, `build/`, `.gradle/`) or `local.properties`.
+
+**Pass:** HEAD and tree equal the launch commit, the status is empty, and every identity in sections 2 and 7 matches. The four legacy files have the same SHA-256 as before.
+
+### Stage 2: audit gate without Gradle
+
+```powershell
+New-Item -ItemType Directory tmp\p05-b1-qualification\stage-2
+```
+
+```powershell
+cmd.exe /d /c "python -B -m unittest discover -s math/engine-numeric/audit -p test_api24_gate.py > tmp\p05-b1-qualification\stage-2\host-tests.log 2>&1"
+```
+
+```powershell
+cmd.exe /d /c "python -B math/engine-numeric/audit/api24_gate.py --api-versions D:\Development\Android\Sdk\platforms\android-36\data\api-versions.xml > tmp\p05-b1-qualification\stage-2\source-scan.log 2>&1"
+```
+
+**Pass:** both commands exit with 0. The first log reports `Ran 33 tests` and `OK`, with nothing skipped. The second log is exactly:
+
+```text
+SOURCE_GATE_PASS: 19 files; 160 rows; 82 platform members
+API_LEVELS_PASS: 923f7e6367759e127679b6b5a4156ee801100e3cc07dc1d99cb811e791e45435
+COMPILED_GATE_NOT_RUN; source names alone do not establish API 24 compatibility
+```
+
+This stage proves that the gate works as written and that the reviewed lists match the source. It does not prove API 24 compatibility.
+
+### Stage 3: seventh lockfile
+
+One Gradle run with these arguments:
+
+```text
+--write-locks :math:engine-numeric:dependencies
+```
+
+The `dependencies` task resolves every configuration of this one module. The three existing math lockfiles were written the same way (`tmp/mission06/B11-deps.log`).
+
+- **Expected file:** `math/engine-numeric/gradle.lockfile` with 19 coordinates, identical to the lockfiles of the other three math modules. The module has the same plugin and the same JUnit version, and a lockfile does not list project dependencies.
+- **Check:** `git hash-object math/engine-numeric/gradle.lockfile` prints `442de5663dae31573d83108f18103c7dab66e02f`. The file has 2,982 bytes in Git and 3,005 on disk, because Gradle writes Windows line endings.
+- The run also rewrites `settings-gradle.lockfile` with the same content. Its time stamp changes and its blob does not.
+- On 2026-12-25 all 19 coordinates were pinned, and their 38 pinned files were in the local cache with the pinned SHA-256.
+
+**Pass:** exit code 0, the three log lines of section 5, no download, the expected blob, every blob of section 7 unchanged, and exactly one new path in `git status`.
+
+Stop if the blob differs or if another file changes. Do not edit the lockfile. Do not use `--write-verification-metadata`, `--update-locks` or `--refresh-dependencies`. In an earlier mission the first lock run of a new module failed strict verification, because it asked for metadata files that were not pinned. If that happens here, the author aligns the versions and nobody adds a pin.
+
+After review, commit the lockfile with the record of this stage and nothing else. Commit and push need their own line in the order. That commit, or a later one that changes only `docs/`, is the launch commit of stages 4 and 5.
+
+### Stage 4: first compilation and compiled scan
+
+`math\engine-numeric\build\classes` must not exist. If it does, stop and find out what created it.
+
+One Gradle run with these arguments:
+
+```text
+-Pkotlin.compiler.execution.strategy=in-process --rerun-tasks :math:engine-numeric:compileKotlin :math:engine-numeric:compileTestKotlin
+```
+
+**Pass for the compilation:** exit code 0, the three log lines, five Kotlin compilations (main code of the four math modules, test code of this one), and no compiler warning or error in main or test code. One warning fails the stage, as it did in Batch 09.
+
+Then scan the classes that this run produced:
+
+```powershell
+$runtime = 'D:\Development\Caches\Gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-stdlib\2.1.0\85f8b81009cda5890e54ba67d64b5e599c645020\kotlin-stdlib-2.1.0.jar'
+```
+
+```powershell
+cmd.exe /d /c "python -B math/engine-numeric/audit/api24_gate.py --classes math/engine-numeric/build/classes/kotlin/main --runtime $runtime --api-versions D:\Development\Android\Sdk\platforms\android-36\data\api-versions.xml > tmp\p05-b1-qualification\stage-4\compiled-scan.log 2>&1"
+```
+
+**Pass for the scan:** exit code 0 and a last line that starts with `COMPILED_REFERENCE_PASS`. A reviewer explains every `NOT_USED` line or has the entry removed in a new candidate. The number of classes is not predicted.
+
+Keep a provenance record: launch commit and tree, start time of the run, compile log, the list of class files with size, time and SHA-256, the SHA-256 of `api-versions.xml` and of the library jar, and the printed `SOURCE_CLASS_SEAL_SHA256`. Every class file must be younger than the start of the run.
+
+Read two more things in the compiled output with the installed `javap`:
+
+- which constructors and methods a Java caller can see although Kotlin marks them internal, compared with section 7 of the threat model;
+- whether each generated method (accessor, bridge, enum helper) refers only to members that the scan listed.
+
+### Stage 5: full run
+
+One Gradle run with these arguments. They are those of Batch 10 plus the new test task.
+
+```text
+-Pkotlin.compiler.execution.strategy=in-process --rerun-tasks --continue :math:contracts:test :math:parser:test :math:engine-exact:test :math:engine-numeric:test :core:designsystem:testDebugUnitTest :core:designsystem:testReleaseUnitTest :app:testDebugUnitTest :app:testReleaseUnitTest :app:lintDebug :app:lintRelease
+```
+
+The preflight and reconciliation scripts of Batch 10 are copied to the new folder and bound to new values. Only these values change:
+
+| Value | Batch 10 | This run |
+|---|---|---|
+| Launch commit and frozen source | Batch 10 identities | launch commit of this stage and source candidate `2101b7cb…` |
+| Entry tasks | 9 | 10 |
+| Test cases and XML files | 1,484 in 89 | 1,707 in 95 |
+| Kotlin compilations | 14 | 16 |
+| Lockfiles | 6 | 7 |
+| Pins and components | 598 and 354 | unchanged |
+| Build files | 21, all unchanged | 23. The two new ones belong to the numeric module, and `settings.gradle.kts` has one new line, the include |
+| Protected paths | 42 | the same 42, unchanged. The author compared them on 2026-12-25 |
+| Task graph | 205 tasks | the same 205, and every additional task belongs to `:math:engine-numeric` |
+| Earlier evidence | 495 manifest rows | 616 rows, because the 121 rows of Batch 10 join them |
+
+The Batch 10 manifest has SHA-256 `299341ca7c12b84e26f0ac3df704d1a3f1a25ad876945b350518d59323970d16`.
+
+Expected result by suite:
+
+| Suite | Batch 10 | Expected cases | Expected XML files |
+|---|---:|---:|---:|
+| `:math:contracts:test` | 89 | 89 | 6 |
+| `:math:parser:test` | 128 | 128 | 10 |
+| `:math:engine-exact:test` | 611 | 611 | 27 |
+| `:math:engine-numeric:test` | none | 223 | 6 |
+| `:core:designsystem`, debug and release | 4 + 4 | 4 + 4 | 1 + 1 |
+| `:app:testDebugUnitTest` | 324 | 324 | 22 |
+| `:app:testReleaseUnitTest` | 324 | 324 | 22 |
+| **Total** | **1,484** | **1,707** | **95** |
+
+The 223 numeric cases are plain `@Test` methods, none parameterized: `IndependentCertificateTest` 53, `ScientificEngineTest` 51, `ScientificSourceTest` 37, `ScientificEvaluatorTest` 31, `ScientificIntervalsTest` 26, `ScientificFoundationTest` 25.
+
+**Pass:** all of the following hold.
+
+- Exit code 0, the three log lines, no download, no compiler warning or error in 16 compilations.
+- 1,707 cases pass, with no failure, error or skip. Every XML file is younger than the start of the run.
+- The Batch 10 cases are all there, with the same names and the same number of occurrences.
+- Both lint variants are fresh, with no error and no fatal finding. The only finding is the historical `OldTargetApi`, once per variant.
+- Every test named in section 8 is found in the XML and passed.
+- The compiled scan, run again on the new classes, passes. Its seal equals the seal of stage 4. If it does not, the two class lists are compared and the difference explained before anyone accepts the run.
+- Lockfiles, pins, protected paths, earlier manifests and the historical APK are unchanged.
+
+### Stage 6: physical device
+
+This stage follows `QUAL-DEV-001` and needs a separate order after stages 1 to 5 have passed. No emulator can stand in for it.
+
+- **Minimum version.** Only a device with API 24 can confirm the minimum version, because old Android versions have their own `java.math` implementation. The only device with recorded evidence so far is a HONOR JSN-L22 with API 29. Without an API 24 device this item stays `BLOCKED`.
+- **Test vehicle.** The kernel is not connected to the app, so there is nothing to install yet. Either block B4 brings an instrumented test, or a reviewed script turns the test classes into a dex file with the installed `d8` and runs them with `app_process`. The second way has not been tried.
+- **To record.** Everything `QUAL-DEV-001` section 3 asks for, plus the results of the 223 numeric tests, time and peak heap of the largest accepted expressions, the time from a cancellation to the end of the calculation, and one run with Arabic as the device language.
+- One device does not prove the others.
+
+## 7. Protected identities
+
+These Git blobs must be the same before and after every stage.
+
+| File | Blob |
+|---|---|
+| `app/gradle.lockfile` | `3432ab2cb4b8c85da7e85722a04e784bcc6ab1a0` |
+| `core/designsystem/gradle.lockfile` | `78656b776930609f465d67dc1b4de5cee0f7a294` |
+| `math/contracts/gradle.lockfile` | `442de5663dae31573d83108f18103c7dab66e02f` |
+| `math/parser/gradle.lockfile` | `442de5663dae31573d83108f18103c7dab66e02f` |
+| `math/engine-exact/gradle.lockfile` | `442de5663dae31573d83108f18103c7dab66e02f` |
+| `settings-gradle.lockfile` | `709a43f74f807462af96e6fa3dee48a1b4f9d7cb` |
+| `gradle/verification-metadata.xml` | `b6564678de3370c41a4413c9295e68d1c9244891` |
+| `gradle/libs.versions.toml` | `5321c60d67b5ceaaf5442caa8555c0dd194d7257` |
+| `gradle/wrapper/gradle-wrapper.properties` | `68e8816d71c98108f09712e252a7df785202e889` |
+| `gradle/wrapper/gradle-wrapper.jar` | `2c3521197d7c4586c843d1d3e9090525f1898cde` |
+| `build.gradle.kts` | `35bda2b3ffcf5cdab938a45e7047ab2fcdd1df38` |
+| `gradle.properties` | `00d21e04a8a4f34a01d672f75a01fa4e51091319` |
+| `settings.gradle.kts` | `96238b619ebdb459982f1d48b44f2148d88357d7` |
+| `app.js` | `b46e2b2686b41ab1fe43cc4d67701f3a878b29e6` |
+| `index.html` | `afdb88f1969cd40ca3cf2ec951b163eef69f9e64` |
+| `styles.css` | `baae9812cc176f458670acedc2c305cad096997b` |
+| `Untitled-1.py` | `a4911fb9afef5d5bd417e57e19f69953941d05b2` |
+
+Compare with `git hash-object <file>`. The lockfiles and the pin file have Windows line endings on disk, and this command applies the repository's text rules. The 598 pins are compared with the cached artifacts as in Batch 10.
+
+The root build scripts can change compiler options from outside the module. That is why they are bound here: the audit gate does not look at them.
+
+## 8. Tests to confirm by name
+
+A total can hide a missing test. The report of stage 5 lists the result of each of these.
+
+| Property | Tests |
+|---|---|
+| Cancellation wins over every other outcome | `everyInterruptionPointEndsWithoutAValue`, `immediateCancellationBeatsInputAndDeadlineLimits`, `cancellationPrecedesMalformedSyntaxAndInputLimit`, `cancellationAfterParseDiscardsPassBeforeArithmetic`, `cancellationBeforeIndependentCheckOverridesCandidate`, `cancellationAtLastCheckpointRejectsPreviouslyComputedResult`, `cancellationOverridesPreviouslyObservedHardFailure`, `lateCancellationAndDeadlineOutrankAProvenMismatch` |
+| The deadline ends a calculation without a value | `deadlineZeroFailsBeforeSyntax`, `deadlineCountsTheTimeSinceTheStart`, `deadlineAfterPrimitiveDiscardsResultAndReleasesReservation`, `deadlineAtLastCheckpointRejectsPreviouslyComputedResult`, `firstHardLimitSurvivesLaterDeadline`, `publicEntryUsesTheSystemClock` |
+| Ratified ceilings hold at the boundary | `budgetRejectsRaisedCaps`, `ledgerQuotasAdmitTheirCeilingAndRejectOneMore`, `eachEvaluatorQuotaIsReportedByItsOwnName`, `exactReducedComponentLimitBoundaryVectors`, `exponentAndComponentBoundariesHoldForBothSigns`, `decimalLimitsHoldAtTheirBoundaries`, `workspaceUnitsFollowTheRatifiedModel`, `zeroWorkspaceAndOutputHaveBoundedValueFreeFailure` |
+| Size is predicted before allocation | `predictedTemporaryLimitPrecedesAllocation`, `integerPredictionsFollowTheRatifiedBounds`, `predictionsCoverTheAlignedOperands` |
+| The checker's own limits never look like a mismatch | `eachCheckerQuotaOnlyMakesTheCheckUnavailable`, `verifierQuotaIsUnavailableNotMismatchOrSharedFailure`, `verifierIterationQuotaIsUnavailableAndPreservesSharedLedger`, `verifierBitQuotaIsUnavailableNotMismatch`, `partialVerifierQuotasDoNotMasqueradeAsMismatch`, `sharedWorkspaceFailureIsTerminalForVerifier`, `requestLimitsBindTheCheckerToo` |
+| A false claim is never published or called unavailable | `forgedEvidenceIsAMismatchUnderBothPolicies`, `forgedIntervalsAreMismatchesUnderBothPolicies`, `forgedRoundingClaimsAreMismatchesUnderBothPolicies`, `claimForAnotherScheduledPrecisionIsAMismatch`, `eachPresetAcceptsOnlyItsOwnSchedule`, `unexpectedInternalExceptionIsNeverCheckUnavailable`, `verifierUnavailableRequiredCannotIssueValue`, `verifierUnavailableOptionalIssuesExplicitlyUncheckedValueWithoutRetry` |
+
+These tests use a controlled clock and a scripted cancellation signal, except the one for the system clock. They show the order of outcomes. They do not measure how long a real cancellation takes.
+
+## 9. Result of a stage
+
+Use the statuses of `VERIFICATION_STANDARD.md`. A failed stage is `FAIL`, and its cause is named:
+
+| Cause | Example | Authority used | What follows |
+|---|---|---|---|
+| Not launched | dirty tree, moved branch, low disk space, competing process | no, status `BLOCKED` | remove the cause and start again under the same order |
+| Environment | Gradle cannot start, an artifact is missing offline | yes | report the exact cause, download nothing |
+| Compile error or warning | any `e:` or `w:` line | yes | back to the author, new candidate |
+| Audit gate | `GATE_FAIL`, or a `NOT_USED` line nobody can explain | yes | back to the author. Never add an entry only to pass |
+| Numeric tests | one of the 223 cases fails, errors, is skipped or is missing | yes | find the root cause first. An expected value changes only with independent proof |
+| Regression | a Batch 10 case is missing or does not pass | yes | stop work on P05 until it is explained |
+| Accounting | everything passes, but the counts differ from section 6 | yes | explain each difference. Correct a wrong prediction here, never in the evidence |
+| Evidence | missing log, overwritten file, changed earlier manifest | yes | the run cannot be accepted |
+| Interruption | power loss, closed window, killed process | yes | keep the partial evidence. What did not run is `NOT RUN` |
+
+A Gradle stage is used up when the guard writes its receipt, whatever happens afterwards. No stage is repeated without a new order.
+
+## 10. Stopping and going back
+
+- Stop at the first failed check. Later stages do not start.
+- Stage 1 needs no undo. If a later stage fails, leave the checkout where it is. Never move the branch back.
+- If stage 3 produces an unexpected lockfile, move that file into the evidence folder and confirm that the status is empty again. If the run changed an existing lockfile, copy the changed file into the evidence folder first. Then restore that one file with `git restore`, and only after a reviewer has confirmed that this run alone changed it.
+- Leave build output in place until the evidence has been accepted. Git ignores it.
+- Write one manifest per stage with the path, size and SHA-256 of every evidence file. Do not touch it afterwards.
+
+## 11. What may be claimed
+
+| After | May be claimed | Still open |
+|---|---|---|
+| Stage 1 | the workspace holds the launch commit | everything else |
+| Stage 2 | the reviewed lists match the source, and the gate passes its own tests | R-06 |
+| Stage 3 | the module's dependencies are locked without a new pin | compilation |
+| Stage 4 | the source compiles without a warning, and its classes use only reviewed members up to API 24 | test results |
+| Stage 5 | 1,707 cases pass on the host JVM, after independent reconciliation of the evidence | device behaviour, speed, heap use, release |
+| Stage 6 | the kernel works on the tested devices | every other device |
+
+No stage approves a release. Full P04 stays `PARTIAL` and production release stays `NO-GO` until their own gates close.
+
+## 12. Sources
+
+`GOV-SYNC-001`, `STORAGE_AND_TOOLCHAIN_POLICY.md` sections 3 and 4, `QUAL-DEV-001`, `VERIFICATION_STANDARD.md`, `DEPENDENCY_AND_LICENSE_REGISTER.md`, `math/engine-numeric/audit/README.md`, `P05-B1-RATIFICATION-CLARIFICATIONS.md`, and `docs/reports/CAL-P04-DIRECT-BATCH-10-LOCAL-QUALIFICATION.md`.
