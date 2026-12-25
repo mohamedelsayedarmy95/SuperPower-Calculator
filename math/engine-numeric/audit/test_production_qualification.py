@@ -20,7 +20,8 @@ import qualification_capture as capture
 import qualification_guard as guard
 from qualification_plan import PREFIX, SUFFIX, WORKSPACE
 from api24_gate import compiled_gate
-from test_api24_gate import CompiledGateTest, FOO, class_file, policy
+import test_api24_gate as audit_fixtures
+from test_api24_gate import FOO, class_file, policy
 
 ROOT = Path(guard.__file__).resolve().parents[3]
 FIXTURE_ROOT = Path(WORKSPACE) / "tmp"
@@ -386,7 +387,7 @@ class OutputCaptureTest(unittest.TestCase):
     def test_capture_inventory_round_trips_to_existing_compiled_reader(self):
         outputs = self.take()["outputs"]
         read = {"sources": {"Foo": "class Foo"}, "policy": policy(), "runtime": {},
-                "platform": CompiledGateTest.PLATFORM}
+                "platform": audit_fixtures.CompiledGateTest.PLATFORM}
         observed, _ = compiled_gate(self.directory, **read, expected_output=outputs)
         self.assertEqual(outputs, observed)
         tampered = {**outputs, FOO + ".class": "9" * 64}
