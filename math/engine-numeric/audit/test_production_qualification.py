@@ -255,6 +255,15 @@ class DirectorAuthorityTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate"):
             production.validate_order(self.raw[:-1] + b',"stage":4}', 4, principal, observed)
 
+    def test_validity_window_longer_than_one_day_is_rejected(self):
+        point = datetime(2026, 12, 25, 13, tzinfo=timezone.utc)
+        principal = (r"FIXTURE\host", "S-1-5-21-1-2-3-1000")
+        day = guard.encoded({**order_fixture(), "validUntilUtc": "2026-12-26T12:00:00Z"})
+        production.validate_order(day, 4, principal, point)
+        longer = guard.encoded({**order_fixture(), "validUntilUtc": "2026-12-26T12:00:01Z"})
+        with self.assertRaisesRegex(ValueError, "validity window exceeds"):
+            production.validate_order(longer, 4, principal, point)
+
     def test_production_entry_stays_closed_without_separately_provisioned_trust(self):
         with self.assertRaisesRegex(ValueError, "activation is blocked"):
             production.production(4)

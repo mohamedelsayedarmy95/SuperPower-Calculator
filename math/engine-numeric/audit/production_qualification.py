@@ -3,7 +3,7 @@
 import base64
 from contextlib import contextmanager
 import csv
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import io
 import os
 from pathlib import Path
@@ -47,6 +47,8 @@ CLASSES_ROOT = Path("math/engine-numeric/build/classes")
 CLASSES_PATH = CLASSES_ROOT / "kotlin/main"
 # Largest accepted disagreement between wall-clock and monotonic durations.
 CLOCK_TOLERANCE_NS = 1_000_000_000
+# A signed order is a short-lived permission for one stage.
+MAX_ORDER_VALIDITY = timedelta(hours=24)
 CONTROL_FILES = frozenset(("director.json", "director.p7s", "plan.json", "preflight.json"))
 HISTORICAL_ALTERNATE = ("com.android.tools.build:transform-api:2.0.0-deprecated-use-gradle-api/"
                         "transform-api-2.0.0-deprecated-use-gradle-api.jar")
@@ -110,8 +112,9 @@ def validate_order(raw, stage, principal, observed=None):
     require(order["receipt"] == f"tmp/p05-b1-qualification/stage-{stage}/invocation.receipt",
             "Director receipt path differs")
     point = datetime.now(timezone.utc) if observed is None else observed
-    require(order_timestamp(order["validFromUtc"]) <= point < order_timestamp(order["validUntilUtc"]),
-            "Director authority is outside its validity window")
+    valid_from, valid_until = order_timestamp(order["validFromUtc"]), order_timestamp(order["validUntilUtc"])
+    require(valid_until - valid_from <= MAX_ORDER_VALIDITY, "Director validity window exceeds one day")
+    require(valid_from <= point < valid_until, "Director authority is outside its validity window")
     for field, decision, subject in (("riskDisposition", "BOUNDED_OFFLINE_ACCEPT", "CVE-2026-53914"),
                                      ("distributionDisposition", "APPROVED_EXTRACTED_INVENTORY", "Gradle-8.9")):
         record = order[field]
