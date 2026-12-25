@@ -317,7 +317,7 @@ This register records foundation, governance, and P02 Android foundation decisio
 
 ---
 
-**Pre-B1 review disposition (2026-12-24).** Claude Opus 5.6 accepted the direction with eight mandatory pre-B1 conditions. Author's [proposed amendment 0.2](../mathematics/P05-SCIENTIFIC-NUMERICAL-ARCHITECTURE-B1-AMENDMENT.md) narrows B1 to bounded real arithmetic and sqrt, separates scientific contracts/budgets, and specifies verification, grammar and API gates. [Adjudication](../reports/CAL-P05-SOVEREIGN-SCIENTIFIC-ARCHITECTURE-01-REVIEW-ADJUDICATION.md). ADR-0026 remains PROPOSED pending focused non-author review and Director ratification; no implementation or dependency authorization.
+**Pre-B1 review disposition (2026-12-24).** Claude Opus 5.6 accepted the direction with eight mandatory pre-B1 conditions. Author's [proposed amendment 0.2](../mathematics/P05-SCIENTIFIC-NUMERICAL-ARCHITECTURE-B1-AMENDMENT.md) narrows B1 to bounded real arithmetic and sqrt, separates scientific contracts/budgets, and specifies verification, grammar and API gates. [Adjudication](../reports/CAL-P05-SOVEREIGN-SCIENTIFIC-ARCHITECTURE-01-REVIEW-ADJUDICATION.md). ADR-0026 remains PROPOSED. Focused non-author review subsequently accepted amendment 0.2.0 with explicit nonblocking residuals; [final seven clarifications](../mathematics/P05-B1-RATIFICATION-CLARIFICATIONS.md) recommended by author, [review intake](../reports/CAL-P05-PRE-B1-AMENDMENT-FOCUSED-INDEPENDENT-REVIEW-ADJUDICATION.md). Director ratification and separate B1 implementation/dependency authorization remain pending. No further design review recommended.
 
 ---
 
