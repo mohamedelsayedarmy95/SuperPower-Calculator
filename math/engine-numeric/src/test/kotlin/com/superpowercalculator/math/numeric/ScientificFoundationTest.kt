@@ -7,6 +7,10 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.math.BigInteger
 
+/**
+ * Findings A01 to A11 are listed in docs/reports/CAL-P05-B1-SOURCE-CORRECTION-01.md, findings
+ * N01 to N10 in docs/reports/CAL-P05-B1-SOURCE-CORRECTION-01-INDEPENDENT-REVIEW.md.
+ */
 class ScientificFoundationTest {
     private val stoppedClock = MonotonicClock { 0L }
 
@@ -106,6 +110,7 @@ class ScientificFoundationTest {
         assertEquals(2147483648L, failure.measured)
     }
 
+    // Finding A05: an irrational root carries the witness that the checker needs.
     @Test fun rootExactnessAndNegativeDomain() = run { arena ->
         val exact = ScientificExact(arena)
         assertEquals(Rational.of(9, 4), (exact.exactRoot(Rational.of(81, 16)) as ExactRoot.Square).value)

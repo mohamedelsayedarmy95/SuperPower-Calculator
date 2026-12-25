@@ -7,6 +7,10 @@ import org.junit.Test
 import java.math.BigDecimal
 import java.math.BigInteger
 
+/**
+ * Findings A01 to A11 are listed in docs/reports/CAL-P05-B1-SOURCE-CORRECTION-01.md, findings
+ * N01 to N10 in docs/reports/CAL-P05-B1-SOURCE-CORRECTION-01-INDEPENDENT-REVIEW.md.
+ */
 class ScientificIntervalsTest {
     private val clock = MonotonicClock { 0L }
 
@@ -110,6 +114,7 @@ class ScientificIntervalsTest {
         expect<ScientificIntervals.Unresolved> { m.divide(a, m.i("-1", "1")) }
     }
 
+    // Finding A10: both endpoints share one decimal grid and one integer root.
     @Test fun rootGridMatchesHandSpecifiedSqrtTwoBounds() = run { m, ledger ->
         val before = ledger.operations(NumericLane.EVALUATOR)
         val result = m.rootOfExact(Rational.of(2))
@@ -194,6 +199,7 @@ class ScientificIntervalsTest {
         assertEquals(0L, ledger.heldUnits)
     }
 
+    // Finding A10: the shared root keeps the zero and the negative domain rules.
     @Test fun sharedExactRootEndpointsPreserveZeroAndNegativeDomain() = run { m, _ ->
         bounds("0", "0", m.rootOfExact(Rational.ZERO))
         expect<UndefinedArithmetic> { m.rootOfExact(Rational.of(-2)) }

@@ -10,6 +10,10 @@ import java.math.BigInteger
 import java.math.MathContext
 import java.math.RoundingMode
 
+/**
+ * Findings A01 to A11 are listed in docs/reports/CAL-P05-B1-SOURCE-CORRECTION-01.md, findings
+ * N01 to N10 in docs/reports/CAL-P05-B1-SOURCE-CORRECTION-01-INDEPENDENT-REVIEW.md.
+ */
 class ScientificEngineTest {
     private val clock = MonotonicClock { 0L }
 
@@ -280,6 +284,7 @@ class ScientificEngineTest {
     private fun forgeExactThree(c: ScientificPassClaim) =
         lastRecord(c, result = NumericCandidate.Exact(Rational.of(3)))
 
+    // Finding A04: a disproved claim is an ERROR, whatever the verification policy.
     @Test fun actualVerificationMismatchIsErrorUnderBothPolicies() {
         for (policy in ScientificVerification.entries) {
             val req = request("1+1", policy = policy)
@@ -375,6 +380,7 @@ class ScientificEngineTest {
         assertEquals("DEADLINE", late.limit?.limit)
     }
 
+    // Findings A04 and A11: a replaced claim never becomes an unchecked value.
     @Test fun testInjectionCannotIssueUncheckedAuthority() {
         val req = request("1+1", policy = ScientificVerification.OPTIONAL,
             budget = ScientificBudget(verifierOperations = 0))
@@ -382,6 +388,7 @@ class ScientificEngineTest {
             ScientificFailureKind.INCONCLUSIVE, ScientificFailureReason.CHECK_UNAVAILABLE)
     }
 
+    // Finding A04: an internal failure is not an unavailable check.
     @Test fun unexpectedInternalExceptionIsNeverCheckUnavailable() {
         for (policy in ScientificVerification.entries) {
             val req = request("1+1", policy = policy)
@@ -391,6 +398,7 @@ class ScientificEngineTest {
         }
     }
 
+    // Finding A04: rounding vectors.
     @Test fun roundingAmbiguityExhaustsScheduleWithoutWrongValue() {
         for (raw in listOf("sqrt(2)*sqrt(2)-2", "sqrt(2)*sqrt(2)*0.50000000000000025",
             "(sqrt(2)*sqrt(2)-2)+1.0000000000000005",
@@ -399,11 +407,13 @@ class ScientificEngineTest {
         }
     }
 
+    // Finding A04: domain vector.
     @Test fun squareRootOfUnresolvedSignRemainsValueFree() {
         failure(run("sqrt(sqrt(2)*sqrt(2)-2)"),
             ScientificFailureKind.INCONCLUSIVE, ScientificFailureReason.DOMAIN_UNRESOLVED)
     }
 
+    // Findings A04 and A06: scale vector. At P100 the exponent of the error bound passes the limit.
     @Test fun extremeScaleVectorAcrossEveryPrecisionPreset() {
         val raw = "(sqrt(2)/10^1000/10^1000)^2"
         for (p in listOf(ScientificPrecision.P16, ScientificPrecision.P34, ScientificPrecision.P50)) {
@@ -419,6 +429,7 @@ class ScientificEngineTest {
         assertEquals(4115L, f.limit?.measured)
     }
 
+    // Finding A04: component vectors.
     @Test fun exactReducedComponentLimitBoundaryVectors() {
         val s = success(run("10^1000*10^1000*10^466"))
         assertEquals(ScientificCheckStatus.VERIFIED, s.metadata.checkStatus)
@@ -433,6 +444,7 @@ class ScientificEngineTest {
         assertEquals(8196L, f.limit?.measured)
     }
 
+    // Finding A04: power and exponent vectors.
     @Test fun exactPowerAndWrittenExponentRefuseWithActualMeasurements() {
         val power = failure(run("1.0041667^360"),
             ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
@@ -446,6 +458,7 @@ class ScientificEngineTest {
         assertEquals(2466L, literal.limit?.measured)
     }
 
+    // Finding A04: large power vector.
     @Test fun p100LargePowerMatchesIndependentExactOracle() {
         val s = success(run("sqrt(2)^1000", ScientificPrecision.P100))
         assertEquals(ScientificCheckStatus.VERIFIED, s.metadata.checkStatus)
@@ -453,6 +466,7 @@ class ScientificEngineTest {
         assertEquals(0, target.compareTo((s.value as ScientificValue.EnclosedReal).rounded))
     }
 
+    // Finding A05: twenty irrational roots must stay within the checker's quota.
     @Test fun twentyIrrationalRootsAtP34MatchIndependentOracle() {
         val raw = (2..24).filter { it !in listOf(4, 9, 16) }.joinToString("+") { "sqrt(" + it + ")" }
         val s = success(run(raw, ScientificPrecision.P34))
@@ -461,7 +475,7 @@ class ScientificEngineTest {
             .compareTo((s.value as ScientificValue.EnclosedReal).rounded))
     }
 
-
+    // Finding A09: neither trailing zeros nor a short text states a number of achieved digits.
     @Test fun roundedDecimalTextDoesNotClaimAchievedDigitCount() {
         val a = success(run("sqrt(2)*sqrt(2)"))
         val b = success(run("(sqrt(2)*sqrt(2)-2)^2+1"))
@@ -473,4 +487,128 @@ class ScientificEngineTest {
         assertEquals(ScientificCheckStatus.VERIFIED, b.metadata.checkStatus)
     }
 
+    // The exact value is 5 - 1.25 * 10^(-2k) and smaller terms, so it needs 2k + 18 working digits.
+    @Test fun everyScheduledPrecisionIsUsedOnlyWhenNeeded() {
+        fun raw(k: Int) = "(sqrt(10^${2 * k}+1)-10^$k)*10^${k + 1}"
+        for ((k, working, passes) in listOf(Triple(20, 64, 2), Triple(40, 128, 3), Triple(100, 256, 4))) {
+            val s = success(run(raw(k)))
+            assertEquals("5.000000000000000", s.value.displayText)
+            assertEquals(working, s.metadata.workingDigits)
+            assertEquals(passes, s.metadata.passes)
+        }
+        failure(run(raw(150)), ScientificFailureKind.INCONCLUSIVE, ScientificFailureReason.ROUNDING_UNRESOLVED)
+    }
+
+    @Test fun nearPerfectSquaresNeverGainExactAuthority() {
+        val square = success(run("sqrt((10^40+1)^2)")).value as ScientificValue.ExactReal
+        assertEquals(Rational.of(BigInteger.TEN.pow(40).add(BigInteger.ONE), BigInteger.ONE), square.rational)
+        for (raw in listOf("sqrt((10^40+1)^2+1)", "sqrt((10^40+1)^2-1)", "sqrt(1/((10^40+1)^2+1))")) {
+            val s = success(run(raw))
+            assertTrue(raw, s.value is ScientificValue.EnclosedReal)
+            assertEquals(raw, ScientificCheckStatus.VERIFIED, s.metadata.checkStatus)
+        }
+    }
+
+    // Adding an enclosed zero makes the first three values exact ties at sixteen digits.
+    @Test fun roundedTextHandlesTiesCarriesAndSigns() {
+        for ((raw, text) in listOf(
+            "0/sqrt(2)+1.0000000000000005" to "1.000000000000000",
+            "0/sqrt(2)+1.0000000000000015" to "1.000000000000002",
+            "0/sqrt(2)-1.0000000000000015" to "-1.000000000000002",
+            "sqrt(99.9999999999999999999)" to "10.00000000000000",
+            "-sqrt(2)" to "-1.414213562373095",
+            "sqrt(2)/10^1000" to "1.414213562373095E-1000")) {
+            val v = success(run(raw)).value as ScientificValue.EnclosedReal
+            assertEquals(raw, text, v.displayText)
+            assertTrue(raw, v.lower.compareTo(v.upper) <= 0)
+            assertTrue(raw, v.absoluteError.compareTo(v.rounded.subtract(v.lower).abs()) >= 0)
+            assertTrue(raw, v.absoluteError.compareTo(v.rounded.subtract(v.upper).abs()) >= 0)
+        }
+        for ((raw, text) in listOf("1/3-1" to "-2/3", "1/(-3)" to "-1/3", "-0" to "0", "0.5-1/2" to "0")) {
+            assertEquals(raw, text, (success(run(raw)).value as ScientificValue.ExactReal).displayText)
+        }
+    }
+
+    @Test fun exponentAndComponentBoundariesHoldForBothSigns() {
+        for (raw in listOf("2^1000", "2^-1000", "sqrt(2)^-1000",
+            "-(2^1000)*(2^1000)^7*2^191", "-1/((2^1000)^8*2^191)")) {
+            assertEquals(raw, ScientificCheckStatus.VERIFIED, success(run(raw)).metadata.checkStatus)
+        }
+        // BigInteger.bitLength gives 8192 for -2^8192, whose magnitude has 8193 bits.
+        for ((raw, limit, measured) in listOf(
+            Triple("2^1001", "EXPONENT", 1001L), Triple("2^-1001", "EXPONENT", 1001L),
+            Triple("sqrt(2)^1001", "EXPONENT", 1001L),
+            Triple("-(2^1000)*(2^1000)^7*2^192", "COMPONENT_BITS", 8193L),
+            Triple("1/((2^1000)^8*2^192)", "COMPONENT_BITS", 8193L))) {
+            val f = failure(run(raw), ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+            assertEquals(raw, limit, f.limit?.limit)
+            assertEquals(raw, measured, f.limit?.measured)
+        }
+    }
+
+    private fun assertLimited(raw: String, limit: String, ceiling: Long, budget: ScientificBudget) {
+        success(run(raw))
+        val f = failure(run(raw, budget = budget),
+            ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+        assertEquals(limit, f.limit?.limit)
+        assertEquals(limit, ceiling, f.limit?.ceiling)
+    }
+
+    @Test fun eachEvaluatorQuotaIsReportedByItsOwnName() {
+        assertLimited("1+2", "INPUT", 2, ScientificBudget(inputUnits = 2))
+        assertLimited("123", "DIGITS", 2, ScientificBudget(literalDigits = 2))
+        assertLimited("1e11", "EXPONENT", 10, ScientificBudget(exponentMagnitude = 10))
+        assertLimited("1+2", "TOKENS", 2, ScientificBudget(tokens = 2))
+        assertLimited("((1))", "GROUPING", 1, ScientificBudget(groupingDepth = 1))
+        assertLimited("-1", "AST_DEPTH", 1, ScientificBudget(astDepth = 1))
+        assertLimited("1+2", "AST_NODES", 2, ScientificBudget(astNodes = 2))
+        assertLimited("2^8", "COMPONENT_BITS", 8, ScientificBudget(componentBits = 8))
+        assertLimited("15*17", "TEMPORARY_BITS", 8, ScientificBudget(temporaryBits = 8))
+        assertLimited("1+2", "WORKING_DIGITS", 31, ScientificBudget(workingDigits = 31))
+        assertLimited("1+2", "OPERATIONS", 0, ScientificBudget(evaluatorOperations = 0))
+        assertLimited("1+2", "ITERATIONS", 0, ScientificBudget(evaluatorIterations = 0))
+        assertLimited("1+2", "WORKSPACE", 0, ScientificBudget(workspaceUnits = 0))
+        assertLimited("1+2", "DEADLINE", 0, ScientificBudget(deadlineMillis = 0))
+        assertLimited("1+2", "OUTPUT", 0, ScientificBudget(outputUnits = 0))
+    }
+
+    @Test fun eachCheckerQuotaOnlyMakesTheCheckUnavailable() {
+        for ((limit, budget) in listOf("OPERATIONS" to ScientificBudget(verifierOperations = 0),
+            "ITERATIONS" to ScientificBudget(verifierIterations = 0),
+            "TEMPORARY_BITS" to ScientificBudget(verifierBits = 0))) {
+            for (raw in listOf("1+2", "sqrt(2)")) {
+                val required = failure(run(raw, budget = budget),
+                    ScientificFailureKind.INCONCLUSIVE, ScientificFailureReason.CHECK_UNAVAILABLE)
+                assertEquals(limit, required.limit?.limit)
+                val optional = success(run(raw, policy = ScientificVerification.OPTIONAL, budget = budget))
+                assertEquals(ScientificCheckStatus.NOT_CHECKED, optional.metadata.checkStatus)
+                assertEquals(limit, optional.metadata.checkUnavailable?.limit)
+                assertEquals(success(run(raw)).value.displayText, optional.value.displayText)
+            }
+        }
+    }
+
+    @Test fun everyInterruptionPointEndsWithoutAValue() {
+        val raw = "1/3+sqrt(2)"
+        var readings = 0
+        success(ScientificEngine.evaluateWithClock(
+            request(raw, cancellation = CancellationToken { readings++; false }), clock))
+        assertTrue(readings > 0)
+        for (stop in 1..readings) {
+            var seen = 0
+            failure(ScientificEngine.evaluateWithClock(
+                request(raw, cancellation = CancellationToken { ++seen >= stop }), clock),
+                ScientificFailureKind.CANCELLED, ScientificFailureReason.CANCELLED)
+        }
+        readings = 0
+        success(ScientificEngine.evaluateWithClock(request(raw), MonotonicClock { readings++; 0L }))
+        // The first reading is the start time itself.
+        for (stop in 2..readings) {
+            var seen = 0
+            val f = failure(ScientificEngine.evaluateWithClock(request(raw),
+                MonotonicClock { if (++seen >= stop) 5_000_000_000L else 0L }),
+                ScientificFailureKind.RESOURCE_LIMIT, ScientificFailureReason.RESOURCE_LIMIT)
+            assertEquals("DEADLINE", f.limit?.limit)
+        }
+    }
 }

@@ -8,6 +8,10 @@ import org.junit.Test
 import java.math.BigDecimal
 import java.math.BigInteger
 
+/**
+ * Findings A01 to A11 are listed in docs/reports/CAL-P05-B1-SOURCE-CORRECTION-01.md, findings
+ * N01 to N10 in docs/reports/CAL-P05-B1-SOURCE-CORRECTION-01-INDEPENDENT-REVIEW.md.
+ */
 class IndependentCertificateTest {
     private val clock = MonotonicClock { 0L }
 
@@ -167,6 +171,7 @@ class IndependentCertificateTest {
         expect<ScientificVerificationMismatch> { check(req, bad, null, ledger) }
     }
 
+    // Finding A05: a perfect square has no valid nonsquare witness.
     @Test fun perfectSquareCannotBeDowngradedToIrrationalRoot() = run("sqrt(4)") { req, c, m, ledger ->
         for ((component, floor) in listOf(RootComponent.NUMERATOR to 1L, RootComponent.NUMERATOR to 2L,
             RootComponent.DENOMINATOR to 0L, RootComponent.DENOMINATOR to 1L)) {
@@ -246,6 +251,15 @@ class IndependentCertificateTest {
         expect<ScientificVerificationMismatch> { check(req, c, forged, ledger) }
     }
 
+    @Test fun roundingTieCannotBeClaimedForTheOddNeighbour() =
+        run("0/sqrt(2)+1.0000000000000005") { req, c, m, ledger ->
+            val even = requireNotNull(round(req, c, m))
+            assertEquals(0, even.value.value.compareTo(BigDecimal.ONE))
+            check(req, c, even, ledger)
+            val odd = ScientificIntervals.Rounded(decimal(m, "1.000000000000001"), even.absoluteError)
+            expect<ScientificVerificationMismatch> { check(req, c, odd, ledger) }
+        }
+
     @Test fun verifierQuotaIsUnavailableNotMismatchOrSharedFailure() =
         run("sqrt(2)", budget = ScientificBudget(verifierOperations = 0)) { req, c, m, ledger ->
             val rounded = round(req, c, m)
@@ -292,6 +306,7 @@ class IndependentCertificateTest {
             ledger.checkpoint()
         }
 
+    // Finding A05: a witness costs two squares and two comparisons, not a second root search.
     @Test fun largeNonsquareWitnessesAreIndependentlyVerified() {
         for (raw in listOf("sqrt(1e999)", "sqrt(1e-999)", "sqrt(2/3)", "sqrt(4/3)", "sqrt(3/4)"))
             good(raw)
@@ -299,6 +314,7 @@ class IndependentCertificateTest {
         good(List(20) { term }.joinToString("+"))
     }
 
+    // Finding A05: a root record without its proof is refused.
     @Test fun missingOrInvalidNonsquareWitnessIsRejected() = run("sqrt(2)") { req, c, m, ledger ->
         val r = c.evidence.last()
         val rounded = round(req, c, m)
@@ -310,6 +326,7 @@ class IndependentCertificateTest {
         }
     }
 
+    // Finding A05: the witness must name the component that is not a square.
     @Test fun nonsquareWitnessMustIdentifyActualNonsquareComponent() = run("sqrt(4/3)") { req, c, m, ledger ->
         val r = c.evidence.last()
         assertEquals(RootComponent.DENOMINATOR, requireNotNull(r.nonsquare).component)
@@ -318,12 +335,14 @@ class IndependentCertificateTest {
         expect<ScientificVerificationMismatch> { check(req, bad, round(req, c, m), ledger) }
     }
 
+    // Finding A05: a witness belongs to an irrational root only.
     @Test fun nonsquareWitnessOnNonRootNodeIsRejected() = run("1+2") { req, c, _, ledger ->
         val bad = replace(c, c.evidence.lastIndex, altered(c.evidence.last(),
             nonsquare = NonsquareWitness(RootComponent.NUMERATOR, BigInteger.ONE)))
         expect<ScientificVerificationMismatch> { check(req, bad, null, ledger) }
     }
 
+    // Finding A07: a claim's size is checked before any arithmetic on it.
     @Test fun oversizedForgedClaimsAreMismatchBeforeVerifierAllocation() {
         val budget = ScientificBudget(componentBits = 1000, verifierBits = 1000)
         val ledger = NumericLedger(budget, clock = clock)
@@ -365,6 +384,7 @@ class IndependentCertificateTest {
         assertEquals(0L, ledger.heldUnits)
     }
 
+    // Finding A04: a certificate may be wider than the best enclosure if it is sound.
     @Test fun widerButSoundRootCertificateCanVerify() = run("sqrt(2)") { req, candidate, m, ledger ->
         val actual = (candidate.result as NumericCandidate.Enclosed).interval
         val ten = BigDecimal.TEN
@@ -381,6 +401,7 @@ class IndependentCertificateTest {
         check(req, widenedCandidate, widerRounded, ledger)
     }
 
+    // Finding A04: a quota that ends in the middle of a proof leaves the result unchecked.
     @Test fun partialVerifierQuotasDoNotMasqueradeAsMismatch() =
         run("1/3+sqrt(2)") { req, candidate, m, ledger ->
             val rounded = requireNotNull(round(req, candidate, m))
