@@ -333,15 +333,14 @@ def require_stage_files(stage):
         require_absent_output(ROOT / CLASSES_ROOT)
 
 
-def verify_integrity(order, preflight, command, environment):
-    """Reconcile actual bytes with the signed order and standalone preflight."""
-    stage = order["stage"]
+def measure_inputs(stage, command, environment, expected_git_config=None):
+    """Read this host's actual launch inputs, for preparing an order and for checking one."""
     require_stage_files(stage)
+    # Compare a signed Git config digest before Git reads the worktree.
     git_config = inspect_git_configuration(ROOT)
-    require(preflight.get("gitConfigSha256") == git_config, "canonical Git config digest differs")
+    require(expected_git_config in (None, git_config), "canonical Git config digest differs")
     require_build_configuration(ROOT, GRADLE_USER_HOME, SDK)
     commit, tree, inputs = snapshot(ROOT, GRADLE_USER_HOME)
-    require((commit, tree) == (order["launchCommit"], order["launchTree"]), "actual launch commit/tree differs")
     require(inputs[CLEANUP] == CLEANUP_PIN and inputs[WRAPPER_JAR] == WRAPPER_JAR_PIN,
             "preserved cleanup or wrapper JAR differs")
     installed, identities, sources = artifact_inputs()
@@ -351,15 +350,25 @@ def verify_integrity(order, preflight, command, environment):
               "wrapperSha256": inputs[WRAPPER], "distributionSha256": inputs["distribution"],
               "environmentSha256": sha(encoded(environment)), "commandSha256": sha(encoded(command)),
               "executablesSha256": sha(encoded(executables))}
-    require(all(values[key] == order[key] for key in values), "signed executable, environment or input identity differs")
-    require(preflight == {"schema": 1, "status": "PASS", "workspace": WORKSPACE, "stage": stage,
-                          "launchCommit": commit, "launchTree": tree, "inputSha256": sha(encoded(inputs)),
-                          "executables": executables, "artifactInputs": installed,
-                          "gitConfigSha256": git_config, "cachedPinsSha256": sha(encoded(cached_pins)),
-                          "excludedCachedAlternates": cached_pins["excluded"]}, "signed preflight differs from actual inputs")
+    preflight = {"schema": 1, "status": "PASS", "workspace": WORKSPACE, "stage": stage,
+                 "launchCommit": commit, "launchTree": tree, "inputSha256": sha(encoded(inputs)),
+                 "executables": executables, "artifactInputs": installed,
+                 "gitConfigSha256": git_config, "cachedPinsSha256": sha(encoded(cached_pins)),
+                 "excludedCachedAlternates": cached_pins["excluded"]}
     require(all(shutil.disk_usage(drive).free >= 2 * 1024**3 for drive in ("C:\\", "D:\\")),
             "qualification disk space below protocol minimum")
     require_no_competing_processes(windows_query("tasklist.exe", "/fo", "csv", "/nh"))
+    return values, preflight, installed, identities, sources
+
+
+def verify_integrity(order, preflight, command, environment):
+    """Reconcile actual bytes with the signed order and standalone preflight."""
+    values, measured, installed, identities, sources = measure_inputs(
+        order["stage"], command, environment, preflight.get("gitConfigSha256"))
+    require((measured["launchCommit"], measured["launchTree"]) == (order["launchCommit"], order["launchTree"]),
+            "actual launch commit/tree differs")
+    require(all(values[key] == order[key] for key in values), "signed executable, environment or input identity differs")
+    require(preflight == measured, "signed preflight differs from actual inputs")
     return installed, identities, sources
 
 
