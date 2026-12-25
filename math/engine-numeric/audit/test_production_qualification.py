@@ -179,6 +179,7 @@ class DirectorAuthorityTest(unittest.TestCase):
         with self.subTest(fixture=name), self.assertRaisesRegex(ValueError, "verification failed"):
             self.verify(self.raw, signature, pin)
 
+    # Regression for PG09-NB02.
     def test_attached_content_and_foreign_content_type_are_rejected(self):
         self.rejected("attached")
         self.rejected("contentType")
@@ -187,17 +188,20 @@ class DirectorAuthorityTest(unittest.TestCase):
         self.rejected("expired")
         self.rejected("notYetValid")
 
+    # Regression for PG09-NB02.
     def test_small_key_weak_digest_and_non_rsa_signer_are_rejected(self):
         self.rejected("smallKey")
         self.rejected("sha1")
         self.rejected("ecdsa")
 
+    # Regression for PG09-NB02.
     def test_extra_certificate_unsigned_attribute_and_second_signer_are_rejected(self):
         self.rejected("extraCertificate")
         self.rejected("unsignedAttribute")
         self.rejected("counterSignature")
         self.rejected("twoSigners")
 
+    # Regression for PG09-NB02.
     def test_malformed_padded_and_truncated_envelopes_are_rejected(self):
         indefinite = b"\x30\x80" + self.signature[4:] + b"\x00\x00"
         for label, envelope in (("padded", self.signature + b"\x00\x00"), ("truncated", self.signature[:-9]),
@@ -205,6 +209,7 @@ class DirectorAuthorityTest(unittest.TestCase):
             with self.subTest(label=label), self.assertRaisesRegex(ValueError, "verification failed"):
                 self.verify(self.raw, envelope, self.pin)
 
+    # Regression for PG09-NB01.
     def test_only_the_canonical_order_bytes_are_accepted(self):
         order = order_fixture()
         principal = (order["executor"], order["executorSid"])
@@ -228,6 +233,7 @@ class DirectorAuthorityTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate"):
             production.validate_order(nested, 4, principal, observed)
 
+    # Regression for PG09-NB01.
     def test_ambiguous_field_types_are_rejected(self):
         order = order_fixture()
         principal = (order["executor"], order["executorSid"])
@@ -500,6 +506,7 @@ class ProductionReceiptTest(unittest.TestCase):
         self.assertTrue((self.folder / "evidence-inventory.json").is_file())
 
 
+# Regressions for PG09-NB03 (checks repeated before the receipt).
 class LaunchStateTest(unittest.TestCase):
     """The last checks before the receipt, against a real fixture repository."""
 
@@ -639,6 +646,7 @@ class LaunchStateTest(unittest.TestCase):
             clock.now.return_value = later
             self.refused("outside its validity window")
 
+    # Regression for PG09-NB04.
     def test_any_compiled_class_tree_blocks_compile_stages(self):
         self.write(self.project / "math/engine-numeric/build/classes/kotlin/test/Stale.class")
         self.refused("output tree is already present")
@@ -671,6 +679,7 @@ class StageLogTest(unittest.TestCase):
                 production.require_stage_log(self.folder)
 
 
+# Regression for PG09-NB04.
 class ClockTest(unittest.TestCase):
     SECOND = 1_000_000_000
 

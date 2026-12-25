@@ -85,6 +85,7 @@ class QualificationGuardTest(unittest.TestCase):
                                str(CANDIDATE / guard.GUARD), "-Mode", mode, "-Stage", "4",
                                "-Fixture", str(self.fixture)], capture_output=True, text=True, timeout=40)
 
+    # Regression for CAP10-F01 (inherited PATHEXT).
     def test_environment_identity_is_independent_of_the_launch_shell(self):
         # Windows PowerShell 5.1 appends .CPL to PATHEXT; other shells do not.
         inherited = {"SystemRoot": r"C:\Windows", "PATHEXT": ".COM;.EXE;.BAT;.CMD"}

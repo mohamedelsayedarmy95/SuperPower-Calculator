@@ -113,6 +113,7 @@ class ControlPackageTest(unittest.TestCase):
             with self.subTest(expected=expected):
                 self.assertIn(expected, text)
 
+    # PG09-NB05.
     def test_task_graph_record_must_match_its_own_digest(self):
         record = self.root / builder.GRAPHS
         record.parent.mkdir(parents=True)

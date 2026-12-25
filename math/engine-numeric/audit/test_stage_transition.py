@@ -11,6 +11,7 @@ import stage_transition as transition
 from qualification_plan import WORKSPACE
 
 
+# PG09-NB04: stage five needs an absent class tree without losing stage four output.
 class StageTransitionTest(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="pg-move-", dir=Path(WORKSPACE) / "tmp")
