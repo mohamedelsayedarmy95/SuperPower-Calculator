@@ -295,3 +295,13 @@ register are summarized in the [CAP-12 report](../reports/CAL-P05-B1-CAP12-FOCUS
 - No dependency, pin, lockfile or distribution changed. The recommendation to move to Gradle 8.14.9 and
   Kotlin 2.4.21 is in the [decision package](../reports/CAL-P05-B1-CAP12-TOOLCHAIN-DECISION-PACKAGE.md)
   and is not approved.
+
+## Release runtime inventory — 2026-12-29 (review pending)
+
+[SBOM](../release/SBOM-release-runtime.cdx.json): 81 components in `releaseRuntimeClasspath`, all Apache-2.0;
+55 ship a file and carry its pinned SHA-256. No shipped artifact contains a NOTICE or LICENSE file, so the
+Apache-2.0 text has to be added to the app before release (P14).
+
+Gradle pins the `.module` file rather than the POM for 72 of them. Their cached POMs matched the publisher's
+checksum over HTTPS (70 SHA-256, 2 SHA-1) and are recorded in `tools/release/release-pom-pins.json`.
+No dependency, pin in `verification-metadata.xml` or lockfile changed.

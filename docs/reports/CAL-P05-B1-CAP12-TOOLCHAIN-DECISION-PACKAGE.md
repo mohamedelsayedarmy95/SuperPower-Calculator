@@ -69,3 +69,21 @@ No 9.x release is a coherent choice today. The 9.x releases inside the Kotlin 2.
 | 5 | Stage 4 graph: record 25 tasks as the prediction; discovery stays a separate order | record as predicted (D6) |
 
 No decision here waives a risk, creates a key or authorizes a Gradle run by itself.
+
+## Amendment — 2026-12-29 (supersedes "keep AGP 8.7.3" above)
+
+Author: Claude Sonnet 5.6. The recommendation above did not check the Google Play target API rule. That was an omission.
+
+**ملخص:** يشترط Google Play منذ 31 أغسطس 2026 أن يستهدف أي تطبيق جديد API 36، وانتهت مهلة التمديد في 1 نوفمبر 2026. التطبيق يستهدف 35، واستهداف 36 يحتاج AGP 8.9.1 أو أحدث. التوصية المعدلة: ترقية واحدة تشمل AGP من خط 8.13 و`compileSdk`/`targetSdk` 36، بدلاً من ترقيتين.
+
+| Fact | Source (read 2026-12-29) |
+|---|---|
+| New apps and updates must target API 36 from 2026-08-31; extension to 2026-11-01 | developer.android.com/google/play/requirements/target-sdk |
+| Minimum AGP for API 36 is 8.9.1; for 36.1 it is 8.13.0 | developer.android.com/build/releases/about-agp |
+| AGP 8.10 needs Gradle 8.11.1; AGP 8.12 and 8.13 need Gradle 8.13 | same page |
+| KGP 2.4.21 supports AGP 8.5.2–9.3.1 | the compatibility table cited above |
+| SDK platform 36 and build tools 36.0.0 are already installed; the shared cache also holds AGP 8.10.1 and 8.12.0 (completeness not checked) | local inventory |
+
+**Amended option B:** Gradle 8.14.9, KGP 2.4.21, **AGP 8.13 line, compileSdk 36, targetSdk 36**, JDK 17, minSdk 24. Exact patch versions and digests are pinned when downloads are authorized.
+
+Added consequences: the API 36 behavior changes (edge-to-edge, large-screen orientation and resizing, back navigation) need source review and device testing; advisories of the new AGP dependency graph are not assessed; the Stage 5 predicted graph may change and stays a prediction.

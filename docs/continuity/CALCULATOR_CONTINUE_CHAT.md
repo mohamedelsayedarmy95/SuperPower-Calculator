@@ -1446,3 +1446,22 @@ Supersedes the 2026-12-25 unsealed statement that the distribution holds no KAPT
 - **Task graphs:** 1, 25 and 216, all predicted, none observed.
 - **Security state:** `PRODUCTION_ENABLED=False`, `DIRECTOR_CERT_SHA256=None`; no key or certificate exists. Release **NO-GO**.
 - **Continue autonomously:** product completion matrix for P00–P16, then independent authorized roadmap work.
+
+---
+
+## Completion matrix, release SBOM and toolchain amendment — 2026-12-29 Cairo
+
+Claude Sonnet 5.6, continuing under the full-product mandate.
+
+- [Product completion matrix](../roadmap/PRODUCT_COMPLETION_MATRIX.md): every approved requirement with status, evidence and blocker. Percent is approved P04 scope but rejected by the grammar; its semantics need ratification.
+- [Release runtime SBOM](../release/SBOM-release-runtime.cdx.json) and [its tool](../../tools/release/README.md): 81 components, all Apache-2.0; 12 host tests. Raw logs `tmp/p14-sbom-evidence`. Independent review pending.
+- **Correction** to the CAP-12 [toolchain recommendation](../reports/CAL-P05-B1-CAP12-TOOLCHAIN-DECISION-PACKAGE.md): Google Play requires target API 36, which needs AGP 8.9.1 or later. The amended option moves AGP to the 8.13 line and `compileSdk`/`targetSdk` to 36 in the same change.
+
+## CURRENT RESUME HERE
+
+**Latest operative checkpoint — 2026-12-29 Cairo.** Read the entire continuity, AGENTS.md, binding governance and reports before any change; verify the actual repository and evidence. The identity, candidate, security state, physical-device and standing constraints of the two preceding checkpoints still hold.
+
+- **Awaiting:** non-author review of CAP-12 (`0efd6ab..568f20ea`) and of the SBOM tool; Director decisions in the amended decision package.
+- **Open Director questions:** (1) toolchain and downloads; (2) whether the four pure-Kotlin modules may be compiled and unit-tested with the pinned Kotlin 2.1.0 compiler and JUnit 4 outside Gradle, as substitute evidence (**not authorized**; matrix section 9); (3) percent semantics.
+- **Until answered:** no Gradle, no Kotlin compilation, `PRODUCTION_ENABLED=False`, no key or certificate. Release **NO-GO**.
+- **Next executable without a blocker:** source audits for untrue controls and permissions (G4, G6); B2 and P06 architecture drafts for review.
