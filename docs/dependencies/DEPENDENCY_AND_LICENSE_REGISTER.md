@@ -280,3 +280,18 @@ The harness cannot exclude a hostile local principal. The choices are a bounded 
 Retrieved directly on 2026-12-25 from the CVE record, GitHub and NVD: CWE-502, "unsafe deserialization in the build cache metadata", affected before 2.4.20. Scores are recorded separately: JetBrains/GitHub **6.7 Medium** `CVSS:3.1/AV:L/AC:H/PR:H/UI:N/S:C/C:H/I:L/A:L`; NVD's own analysis **9.8 Critical** `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (earlier records here called it secondary). CISA SSVC: no known exploitation, not automatable, total technical impact.
 
 The fix commit linked by GitHub (`bf51df665b458fda7c3eaf436c4d88dc119d7ec6`, KT-86604) changes only `kapt-base`, restricting what is deserialized from the KAPT incremental cache. In this build no annotation-processing artifact is pinned or cached, and no KAPT base class is in any of the 187 pinned jars or the distribution jars. With offline, strict verification and unchanged pins, the vulnerable code cannot be loaded at configuration or execution time. This rests on the linked commit being the whole fix. KGP 2.1.0 is **not patched**; a stable fixed line exists (2.4.20 and 2.4.21, documented as supporting Gradle 7.6.3–9.7.0 and AGP 8.5.2–9.3.1).
+
+## CAP-12 advisory refresh — 2026-12-28 (no disposition granted)
+
+Public coordinates only were sent to the OSV database. Full results and the machine-readable
+register are summarized in the [CAP-12 report](../reports/CAL-P05-B1-CAP12-FOCUSED-REMEDIATION-REPORT.md);
+`gradle/qualification/p05-b1-advisory-register.json` lists the 98 advisories an order now binds.
+
+- Pinned graph: 354 components, 598 pins; 16 affected components and 62 IDs, unchanged. All are build tools.
+- **First audit of libraries bundled in the Gradle 8.9 distribution:** 140 third-party JARs, 151 coordinates,
+  11 affected (jackson-core, jackson-databind, guava, commons-lang, commons-lang3, eddsa, bcpg, bcprov,
+  plexus-utils, JGit, jsoup), 29 IDs. Applicability to this build was not assessed.
+- `org.gradle:gradle-core:8.9`: 16 advisories, unchanged.
+- No dependency, pin, lockfile or distribution changed. The recommendation to move to Gradle 8.14.9 and
+  Kotlin 2.4.21 is in the [decision package](../reports/CAL-P05-B1-CAP12-TOOLCHAIN-DECISION-PACKAGE.md)
+  and is not approved.

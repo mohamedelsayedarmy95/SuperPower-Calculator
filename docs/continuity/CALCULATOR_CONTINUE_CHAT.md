@@ -1424,3 +1424,25 @@ The latest candidate is `33b8ea77a6444337543f6335147988cc99c90ff6` / `b88a85ce25
 - **Remaining:** accepted R1; toolchain, risk, custody and activation decisions and reviews; stage 1 guarded sync; stage 2 host/source gate; stage 3 seventh lockfile; stage 4 first compilation with compiled API24 scan and javap; stage 5 full run (predicted 1709 cases, 95 XML, 16 compilations, dual lint, fresh scan); stage 6 device; P13 and P14. Release **NO-GO**.
 - **Physical constraint:** USB physical device only, separately authorized; notify the Director in Arabic before connecting the Huawei/HONOR JSN-L22 (last known Android 10/API 29, arm64-v8a). API 24 hardware gap remains. No emulator, AVD or system image.
 - **Constraints:** zero cost, no GitHub Actions, no destructive Git, no shared cache change. Preserve all historical content, evidence, legacy files and working features.
+
+---
+
+## CAL-P05-B1-CAP10-FOCUSED-REMEDIATION-12 — 2026-12-28 Cairo
+
+Claude Sonnet 5.6 (replacing Sol as executor, on the Director's full-product mandate CAL-SOVEREIGN-DUET-COMPLETE-PRODUCT-ENGINEERING-01 Rev 2.0). [Report](../reports/CAL-P05-B1-CAP12-FOCUSED-REMEDIATION-REPORT.md) and [toolchain decision package](../reports/CAL-P05-B1-CAP12-TOOLCHAIN-DECISION-PACKAGE.md).
+
+CAP11 F01–F09 are remediated at source and host scope on `568f20eac11039346851afc6bc3ec0923f0acfce` / `934d247074553f2368bc180d9ba7f7595761b187`: 187/187 Python in Windows PowerShell and Git Bash, 16/16 Groovy, SDK source gate PASS, preservation matched. **Independent acceptance pending.** No Gradle, compilation, download, key or activation. Evidence `tmp/p05-b1-cap12-evidence`, 230 rows, manifest `9de8513b84df137783a86fb0fd3f50d3ca7ee36d7f7a7ce0022990cd89b24533`.
+
+Supersedes the 2026-12-25 unsealed statement that the distribution holds no KAPT classes: it holds six KAPT-named diagnostic and utility classes; none of the classes changed by the CVE fix is in any scanned archive.
+
+## CURRENT RESUME HERE
+
+**Latest operative checkpoint — 2026-12-28 Cairo, after CAP-12.** Read the entire continuity, AGENTS.md, binding governance and reports before any change; verify the actual repository and evidence. The identity, baseline, physical-device and standing constraints of the preceding checkpoint still hold.
+
+- **Candidate:** `568f20eac11039346851afc6bc3ec0923f0acfce`; later commits change only `docs/`. Canonical checkout `7f991f7331e00ba6c7cfbfb7e9eb45a3aca4be12`, clean and behind. Main `61ee1ba199c08bfb70926bfa16fdd3ce8e88fda0`.
+- **Immediate next:** non-author focused review of `0efd6ab..568f20ea` (brief in report section 6; Neon recommended), then GPT-6.2 adjudication. CAP11 findings are remediated by their author and not yet accepted.
+- **Director decisions requested:** toolchain (recommended: Gradle 8.14.9 with Kotlin 2.4.21, AGP 8.7.3), authorized downloads, where qualification runs, signing kept disabled, Stage 4 graph recorded as predicted. Until then D1 and D3 stay HOLD: no Gradle, including `--dry-run`.
+- **Open risk:** any authenticated local account can write the shared Gradle user home, including the daemon registry (TD-CAP12-01). Nothing was changed.
+- **Task graphs:** 1, 25 and 216, all predicted, none observed.
+- **Security state:** `PRODUCTION_ENABLED=False`, `DIRECTOR_CERT_SHA256=None`; no key or certificate exists. Release **NO-GO**.
+- **Continue autonomously:** product completion matrix for P00–P16, then independent authorized roadmap work.

@@ -191,7 +191,7 @@ cmd.exe /d /c "python -B -m unittest discover -s math/engine-numeric/audit -p te
 cmd.exe /d /c "python -B math/engine-numeric/audit/api24_gate.py --api-versions D:\Development\Android\Sdk\platforms\android-36\data\api-versions.xml --api-sha256 923f7e6367759e127679b6b5a4156ee801100e3cc07dc1d99cb811e791e45435 > tmp\p05-b1-qualification\stage-2\source-scan.log 2>&1"
 ```
 
-**Pass:** both commands exit with 0. The first log reports `Ran 186 tests` and `OK`, with nothing skipped. The second log is exactly:
+**Pass:** both commands exit with 0. The first log reports `Ran 187 tests` and `OK`, with nothing skipped. The second log is exactly:
 
 ```text
 SOURCE_GATE_PASS: 19 files; 161 rows; 1695 reviewed uses; 82 platform members
