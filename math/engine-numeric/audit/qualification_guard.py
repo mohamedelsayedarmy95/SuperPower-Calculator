@@ -31,6 +31,13 @@ PROBE_FLAGS = ("-I", "-S", "-B")
 ENV_KEYS = ("SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATH",
             "JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "USERPROFILE",
             "LOCALAPPDATA", "PROGRAMDATA")
+# Ignored paths that Gradle itself writes, one build folder per module. Their
+# bytes are bound into the measured inputs; nothing here deletes them.
+BUILD_STATE_ROOTS = (".gradle", ".kotlin", "build", "app/build", "core/designsystem/build",
+                     "math/contracts/build", "math/parser/build", "math/engine-exact/build",
+                     "math/engine-numeric/build")
+# Ignored data that no build step reads. Any other ignored file stops the run.
+INERT_IGNORED_ROOTS = ("tmp", ".idea")
 # Fixed rather than inherited: Windows PowerShell appends .CPL, so an inherited
 # value would tie the signed environment identity to the launching shell.
 PATHEXT = ".COM;.EXE;.BAT;.CMD"
@@ -71,8 +78,14 @@ def read_control(path):
     return raw
 
 
+def refuse_number(literal):
+    raise ValueError(f"control numbers must be whole numbers: {literal}")
+
+
 def parse_object(raw):
-    data = json.loads(raw, object_pairs_hook=unique_pairs)
+    # No control field is fractional, and 1.0 must never stand in for 1.
+    data = json.loads(raw, object_pairs_hook=unique_pairs, parse_float=refuse_number,
+                      parse_constant=refuse_number)
     require(isinstance(data, dict), "control input must be a JSON object")
     return data
 
@@ -88,7 +101,8 @@ def git(workspace, *args):
     environment = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
     environment.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_ATTR_NOSYSTEM="1")
     command = [str(safe_path(GIT)), "--no-optional-locks", "--no-replace-objects",
-               "-c", "core.fsmonitor=false", "-c", f"core.attributesFile={os.devnull}", "-C", str(workspace), *args]
+               "-c", "core.fsmonitor=false", "-c", f"core.attributesFile={os.devnull}",
+               "-c", f"core.excludesFile={os.devnull}", "-C", str(workspace), *args]
     completed = subprocess.run(command, env=environment, capture_output=True, timeout=12, check=False)
     require(completed.returncode == 0, f"Git preflight failed: {args[0]}")
     return completed.stdout.decode("utf-8", errors="strict")
@@ -141,13 +155,35 @@ def distribution_digest(workspace, home):
     return sha(encoded(distribution_inventory(workspace, home)))
 
 
-def require_no_ignored_build_configuration(workspace):
+def under(name, roots):
+    return any(name.startswith(root + "/") for root in roots)
+
+
+def is_build_configuration(name):
+    name = name.lower()
+    return (name.endswith((".gradle", ".gradle.kts", "/gradle.properties", "/local.properties"))
+            or name == "gradle.properties" or name.startswith(("buildsrc/", "build-logic/", "gradle/")))
+
+
+def workspace_state(workspace):
+    """Digest of what a clean `git status` does not compare with the commit.
+
+    Status says nothing about ignored files or index-flagged entries, so both
+    are checked here, whichever ignore rule hid a file.
+    """
+    entries = git(workspace, "ls-files", "-z", "-v").split("\0")[:-1]
+    require(all(entry.startswith("H ") for entry in entries), "tracked file hidden by an index flag")
+    state = {}
     ignored = git(workspace, "ls-files", "-z", "--others", "--ignored", "--exclude-standard")
-    for path in ignored.split("\0")[:-1]:
-        name = path.lower()
-        config = (name.endswith((".gradle", ".gradle.kts", "/gradle.properties", "/local.properties"))
-                  or name == "gradle.properties" or name.startswith(("buildsrc/", "build-logic/", "gradle/")))
-        require(not config or name.startswith("tmp/"), "unauthorized ignored build configuration")
+    for name in ignored.split("\0")[:-1]:
+        if under(name, INERT_IGNORED_ROOTS) or name == "local.properties":
+            continue  # local.properties has its own content rule and digest
+        require(under(name, BUILD_STATE_ROOTS) and not is_build_configuration(name),
+                f"concealed input (unauthorized ignored build configuration or file): {name}")
+        state[name] = file_digest(workspace / windows_relative(name))
+    exclude = workspace / git(workspace, "rev-parse", "--git-path", "info/exclude").strip()
+    state[".git/info/exclude"] = file_digest(exclude) if os.path.lexists(exclude) else None
+    return sha(encoded(state))
 
 
 def snapshot(workspace, home):
@@ -162,7 +198,7 @@ def snapshot(workspace, home):
     require({GUARD, WORKER, CONTRACT, OBSERVER, CLEANUP, WRAPPER, WRAPPER_SETTINGS,
              WRAPPER_JAR} <= inputs.keys(),
             "mandatory tracked input missing")
-    require_no_ignored_build_configuration(workspace)
+    inputs["workspaceState"] = workspace_state(workspace)
     ensure_no_implicit_init(home)
     for label, path in (("projectLocalProperties", workspace / "local.properties"),
                         ("userGradleProperties", home / "gradle.properties")):

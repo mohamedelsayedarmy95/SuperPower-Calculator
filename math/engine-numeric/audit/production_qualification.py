@@ -17,10 +17,11 @@ from zipfile import ZipFile
 
 from api24_gate import AUDIT, MODULE, blob_id, read_policy, read_sources
 from qualification_capture import capture_classes, require_absent_output
+from director_records import DECISIONS, RECORD_FILES, REGISTER, require_records
 from qualification_guard import (CACHE_ENTRY, DISTRIBUTION, GIT, GUARD, WRAPPER, WRAPPER_JAR, child_environment,
                                  distribution_digest, encoded, ensure_no_implicit_init, file_digest, git, now,
                                  parse_canonical, parse_object, read_control, require,
-                                 require_no_ignored_build_configuration, safe_path, save_json, sha, snapshot)
+                                 safe_path, save_json, sha, snapshot, workspace_state)
 from qualification_plan import CLEANUP, HEX40, HEX64, OBSERVER, SUFFIX, WORKSPACE, validate_plan
 
 # Provision only via a separately reviewed change after the Director supplies
@@ -36,7 +37,7 @@ SDK = Path(r"D:\Development\Android\Sdk")
 SYSTEM = Path(r"C:\Windows\System32")
 POWERSHELL = SYSTEM / "WindowsPowerShell/v1.0/powershell.exe"
 VERIFIER = "gradle/qualification/p05-b1-verify-director.ps1"
-VERIFIER_PIN = "bf21ead1251349cfa8aa3d5bb4fc49eca58804dc8dcc48e4e228992fd822ab87"
+VERIFIER_PIN = "9f0f392ce845972c2b55767da1820502706e04f7754fa613a77c024d0f238a08"
 BUILD_SETTINGS_PIN = "a6d4e44116173324ee6cb0f6065409e1c215c447668830b7e711f5244c495625"
 API_XML_PIN = "923f7e6367759e127679b6b5a4156ee801100e3cc07dc1d99cb811e791e45435"
 CLEANUP_PIN = "fc99acf4d8dd245c225671c8ee947ec6f67a9c0d1fa785606048c5fd96c39fa5"
@@ -49,7 +50,7 @@ CLASSES_PATH = CLASSES_ROOT / "kotlin/main"
 CLOCK_TOLERANCE_NS = 1_000_000_000
 # A signed order is a short-lived permission for one stage.
 MAX_ORDER_VALIDITY = timedelta(hours=24)
-CONTROL_FILES = frozenset(("director.json", "director.p7s", "plan.json", "preflight.json"))
+CONTROL_FILES = frozenset(("director.json", "director.p7s", "plan.json", "preflight.json")) | RECORD_FILES
 HISTORICAL_ALTERNATE = ("com.android.tools.build:transform-api:2.0.0-deprecated-use-gradle-api/"
                         "transform-api-2.0.0-deprecated-use-gradle-api.jar")
 HISTORICAL_ALTERNATE_SHA256 = "e8b4151ae1679f1abe7a14ee371ac9b3c651ae7b63290d1f586bdd0f78face9a"
@@ -61,7 +62,7 @@ IDENTITIES = ("planSha256", "preflightSha256", "guardSha256", "observerSha256",
               "executablesSha256", "commandSha256")
 ORDER_FIELDS = {*IDENTITIES, "schema", "kind", "mission", "stage", "authorizationId", "workspace",
                 "executor", "executorSid", "launchCommit", "launchTree", "validFromUtc", "validUntilUtc",
-                "receipt", "riskDisposition", "distributionDisposition"}
+                "receipt", *DECISIONS}
 
 
 def exact_path(path):
@@ -115,15 +116,21 @@ def validate_order(raw, stage, principal, observed=None):
     valid_from, valid_until = order_timestamp(order["validFromUtc"]), order_timestamp(order["validUntilUtc"])
     require(valid_until - valid_from <= MAX_ORDER_VALIDITY, "Director validity window exceeds one day")
     require(valid_from <= point < valid_until, "Director authority is outside its validity window")
-    for field, decision, subject in (("riskDisposition", "BOUNDED_OFFLINE_ACCEPT", "CVE-2026-53914"),
-                                     ("distributionDisposition", "APPROVED_EXTRACTED_INVENTORY", "Gradle-8.9")):
+    for field, (_, decision, subject) in DECISIONS.items():
         record = order[field]
-        require(isinstance(record, dict) and set(record) == {"decision", "subject", "decisionId"}
+        require(isinstance(record, dict) and set(record) == {"decision", "subject", "decisionId", "recordSha256"}
                 and record["decision"] == decision and record["subject"] == subject
                 and isinstance(record["decisionId"], str)
-                and re.fullmatch(r"[A-Za-z0-9_./:-]{1,128}", record["decisionId"]),
+                and re.fullmatch(r"[A-Za-z0-9_./:-]{1,128}", record["decisionId"])
+                and isinstance(record["recordSha256"], str) and HEX64.fullmatch(record["recordSha256"]),
                 f"Director {field} missing or outside scope")
     return order
+
+
+def require_canonical_workspace(script):
+    """Path equality on Windows ignores case; the signed workspace does not."""
+    require(str(Path.cwd()) == WORKSPACE and str(Path(script).resolve().parents[3]) == WORKSPACE
+            and str(exact_path(ROOT)) == WORKSPACE, "wrong canonical production workspace")
 
 
 def windows_query(tool, *args):
@@ -352,6 +359,7 @@ def measure_inputs(stage, command, environment, expected_git_config=None):
               "executablesSha256": sha(encoded(executables))}
     preflight = {"schema": 1, "status": "PASS", "workspace": WORKSPACE, "stage": stage,
                  "launchCommit": commit, "launchTree": tree, "inputSha256": sha(encoded(inputs)),
+                 "workspaceStateSha256": inputs["workspaceState"],
                  "executables": executables, "artifactInputs": installed,
                  "gitConfigSha256": git_config, "cachedPinsSha256": sha(encoded(cached_pins)),
                  "excludedCachedAlternates": cached_pins["excluded"]}
@@ -368,7 +376,8 @@ def verify_integrity(order, preflight, command, environment):
     require((measured["launchCommit"], measured["launchTree"]) == (order["launchCommit"], order["launchTree"]),
             "actual launch commit/tree differs")
     require(all(values[key] == order[key] for key in values), "signed executable, environment or input identity differs")
-    require(preflight == measured, "signed preflight differs from actual inputs")
+    # Bytes, not values: Python holds True == 1 == 1.0.
+    require(encoded(preflight) == encoded(measured), "signed preflight differs from actual inputs")
     return installed, identities, sources
 
 
@@ -387,7 +396,6 @@ def require_launch_state(folder, principal, controls, order, preflight, command,
                  (CLEANUP, order["cleanupSha256"]), (WRAPPER, order["wrapperSha256"]),
                  (WRAPPER_JAR, WRAPPER_JAR_PIN))), "tracked launch input changed before spawn")
     require_build_configuration(ROOT, GRADLE_USER_HOME, SDK)
-    require_no_ignored_build_configuration(ROOT)
     ensure_no_implicit_init(GRADLE_USER_HOME)
     ensure_no_implicit_init(GRADLE_DISTRIBUTION)
     require(inspect_git_configuration(ROOT) == preflight["gitConfigSha256"],
@@ -399,6 +407,7 @@ def require_launch_state(folder, principal, controls, order, preflight, command,
     require(sha(encoded(command)) == order["commandSha256"]
             and sha(encoded(env)) == order["environmentSha256"], "launch command or environment changed")
     require_stage_files(stage)
+    require(workspace_state(ROOT) == preflight["workspaceStateSha256"], "workspace inputs changed before spawn")
     require_unused(folder, order)
     require(all(read_control(folder / name) == contents for name, contents in controls),
             "authorization inputs changed before spawn")
@@ -475,8 +484,8 @@ def execute_once(folder, order, command, env, workspace, complete):
 def production(stage):
     """Production entry has no caller-selected inputs other than the exact stage."""
     require(PRODUCTION_ENABLED and DIRECTOR_CERT_SHA256, "B1 production activation is blocked")
-    require(stage in SUFFIX and exact_path(ROOT) == Path.cwd()
-            and str(Path(__file__).resolve().parents[3]) == WORKSPACE, "wrong canonical production workspace")
+    require(stage in SUFFIX, "unknown stage")
+    require_canonical_workspace(__file__)
     folder = exact_path(ROOT / "tmp/p05-b1-qualification" / f"stage-{stage}")
     with workspace_writer_lock(folder.parent):
         signed = read_control(folder / "director.json")
@@ -484,6 +493,8 @@ def production(stage):
         verify_cms(signed, signature, DIRECTOR_CERT_SHA256, ROOT / VERIFIER)
         principal = windows_principal()
         order = validate_order(signed, stage, principal)
+        records = {name: read_control(folder / name) for name in sorted(RECORD_FILES)}
+        require_records(order, records, read_control(exact_path(ROOT / REGISTER)))
         require_unused(folder, order)
         plan = read_control(folder / "plan.json")
         argv, _ = validate_plan(plan, order)
@@ -514,7 +525,7 @@ def production(stage):
                 require(blob_id(read_control(exact_path(lock))) == LOCK_BLOB, "unexpected seventh lockfile")
 
         controls = (("director.json", signed), ("director.p7s", signature), ("plan.json", plan),
-                    ("preflight.json", preflight))
+                    ("preflight.json", preflight), *records.items())
         require_launch_state(folder, principal, controls, order, preflight_json, command, env)
         env.update(CALCULATOR_B1_PLAN=str(folder / "plan.json"), CALCULATOR_B1_PLAN_SHA256=order["planSha256"])
         return execute_once(folder, order, command, env, ROOT, complete)

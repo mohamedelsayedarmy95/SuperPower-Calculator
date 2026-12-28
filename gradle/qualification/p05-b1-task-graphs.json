@@ -19,22 +19,29 @@
    "unresolved": []
   },
   "4": {
-   "confidence": "MEDIUM - derived from wiring rules; no compile-only graph has ever been recorded",
-   "count": 16,
+   "confidence": "MEDIUM-HIGH - derived from observed classpaths and installed bytecode; this graph has never run",
+   "count": 25,
    "evidence": [
-    "Batch 10 log line 3480: parser:compileKotlin reads contracts build/classes, not the jar",
-    "Gradle 8.9 DefaultJvmPluginServices.configureClassesDirectoryVariant and DefaultSourceSet.compiledBy",
-    "Kotlin 2.1.0 DefaultKotlinCompilationFriendPathsResolver (archives task output as friend module, default true)"
+    "Batch 10 log: parser:compileKotlin transforms contracts.jar (line 3528); engine-exact:compileKotlin transforms parser.jar (line 4649)",
+    "Batch 10 log line 3480 (classes directory) belongs to contracts:compileTestKotlin, a test compile",
+    "kotlin-gradle-plugin-2.1.0-gradle85.jar sha256 caafc71157634bf7864f44026f5a63d256881c1cd9711456325266a53bafe728: DefaultFriendArtifactResolver resolves KotlinTarget.getArtifactsTaskName",
+    "math/*/build.gradle.kts project dependencies"
    ],
-   "rationale": "Dependencies contribute their classes variant (built by compileKotlin and compileJava only). Numeric test compile needs its own classes and, as a friend path, its own jar.",
-   "sha256": "c4ae395754f0107e012b2f6e9eb42043f83e8500db0b4ce5089afb802e536b30",
+   "rationale": "A downstream compile reads each upstream project's JAR, so contracts, parser and engine-exact each contribute their packaging closure. Numeric adds the same closure for itself, because its test compile takes its own JAR as a friend path, and compileTestKotlin.",
+   "sha256": "98af8a36348246b1d6373677c6919928d792238373d8b70c9381656d8c7fc695",
    "tasks": [
     ":math:contracts:checkKotlinGradlePluginConfigurationErrors",
+    ":math:contracts:classes",
     ":math:contracts:compileJava",
     ":math:contracts:compileKotlin",
+    ":math:contracts:jar",
+    ":math:contracts:processResources",
     ":math:engine-exact:checkKotlinGradlePluginConfigurationErrors",
+    ":math:engine-exact:classes",
     ":math:engine-exact:compileJava",
     ":math:engine-exact:compileKotlin",
+    ":math:engine-exact:jar",
+    ":math:engine-exact:processResources",
     ":math:engine-numeric:checkKotlinGradlePluginConfigurationErrors",
     ":math:engine-numeric:classes",
     ":math:engine-numeric:compileJava",
@@ -43,8 +50,11 @@
     ":math:engine-numeric:jar",
     ":math:engine-numeric:processResources",
     ":math:parser:checkKotlinGradlePluginConfigurationErrors",
+    ":math:parser:classes",
     ":math:parser:compileJava",
-    ":math:parser:compileKotlin"
+    ":math:parser:compileKotlin",
+    ":math:parser:jar",
+    ":math:parser:processResources"
    ],
    "unresolved": [
     "Exact equality has not been checked against a real Gradle task graph."

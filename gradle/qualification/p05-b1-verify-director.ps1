@@ -2,20 +2,61 @@
 # trusted pin from reviewed source, never from an authorization file.
 $ErrorActionPreference = 'Stop'
 
-# The .NET decoder ignores bytes after the envelope and accepts indefinite
-# lengths. Require exactly one definite-length SEQUENCE and nothing else.
-function Test-SingleDerElement([byte[]]$Bytes) {
-    if ($Bytes.Length -lt 2 -or $Bytes[0] -ne 0x30) { return $false }
-    $length = [long]$Bytes[1]
+function ConvertFrom-Hex([string]$Hex) {
+    return , [byte[]]@(for ($i = 0; $i -lt $Hex.Length; $i += 2) { [Convert]::ToByte($Hex.Substring($i, 2), 16) })
+}
+
+# One DER element with a minimal definite length.
+function New-Der([byte]$Tag, [byte[]]$Content) {
+    $length = [Collections.Generic.List[byte]]::new()
+    if ($Content.Length -lt 0x80) {
+        $length.Add([byte]$Content.Length)
+    } else {
+        for ($rest = $Content.Length; $rest -gt 0; $rest = $rest -shr 8) { $length.Insert(0, [byte]($rest -band 0xFF)) }
+        $length.Insert(0, [byte](0x80 -bor $length.Count))
+    }
+    return , [byte[]](@($Tag) + $length.ToArray() + $Content)
+}
+
+# Offsets of one element. Used only on the certificate, after its pin matched.
+function Get-DerElement([byte[]]$Bytes, [int]$Offset) {
+    $length = [int]$Bytes[$Offset + 1]
     $header = 2
     if ($length -ge 0x80) {
-        $count = [int]($length - 0x80)
-        if ($count -lt 1 -or $count -gt 3 -or $Bytes.Length -lt 2 + $count) { return $false }
-        $length = [long]0
-        for ($i = 0; $i -lt $count; $i++) { $length = $length * 256 + $Bytes[2 + $i] }
+        $count = $length - 0x80
+        $length = 0
+        for ($i = 0; $i -lt $count; $i++) { $length = $length * 256 + $Bytes[$Offset + 2 + $i] }
         $header += $count
     }
-    return ($header + $length) -eq $Bytes.Length
+    return @{ Tag = $Bytes[$Offset]; Start = $Offset; Content = $Offset + $header; End = $Offset + $header + $length }
+}
+
+# The signer identifier: the issuer name and serial number exactly as the
+# certificate encodes them.
+function Get-IssuerAndSerial([byte[]]$Certificate) {
+    $body = Get-DerElement $Certificate (Get-DerElement $Certificate 0).Content
+    $serial = Get-DerElement $Certificate $body.Content
+    if ($serial.Tag -eq 0xA0) { $serial = Get-DerElement $Certificate $serial.End }
+    $algorithm = Get-DerElement $Certificate $serial.End
+    $issuer = Get-DerElement $Certificate $algorithm.End
+    $content = [byte[]]($Certificate[$issuer.Start..($issuer.End - 1)] + $Certificate[$serial.Start..($serial.End - 1)])
+    return , (New-Der 0x30 $content)
+}
+
+# The only envelope the reviewed signing helper produces: detached data, SHA-256,
+# one certificate, no revocation list, one signer named by issuer and serial, no
+# signed or unsigned attributes, rsaEncryption. Every length is minimal.
+function Get-ApprovedEnvelope([byte[]]$Certificate, [byte[]]$SignatureValue) {
+    $version = ConvertFrom-Hex '020101'
+    $sha256 = ConvertFrom-Hex '300d06096086480165030402010500'
+    $rsa = ConvertFrom-Hex '300d06092a864886f70d0101010500'
+    $detachedData = ConvertFrom-Hex '300b06092a864886f70d010701'
+    $signedDataType = ConvertFrom-Hex '06092a864886f70d010702'
+    $signer = New-Der 0x30 ($version + (Get-IssuerAndSerial $Certificate) + $sha256 + $rsa +
+        (New-Der 0x04 $SignatureValue))
+    $signedData = New-Der 0x30 ($version + (New-Der 0x31 $sha256) + $detachedData +
+        (New-Der 0xA0 $Certificate) + (New-Der 0x31 $signer))
+    return , (New-Der 0x30 ($signedDataType + (New-Der 0xA0 $signedData)))
 }
 
 try {
@@ -31,35 +72,15 @@ try {
     }
     $body = [Convert]::FromBase64String($request.payload)
     $signature = [Convert]::FromBase64String($request.signature)
-    if (-not (Test-SingleDerElement $signature)) { throw 'Malformed or padded envelope.' }
-    # Read the envelope on its own first. An object built around the caller's
-    # content reports that content type and detached flag, not the message's.
-    $envelope = [System.Security.Cryptography.Pkcs.SignedCms]::new()
-    $envelope.Decode($signature)
-    if ($envelope.ContentInfo.ContentType.Value -cne '1.2.840.113549.1.7.1' -or
-        $envelope.ContentInfo.Content.Length -ne 0) {
-        throw 'Expected detached data content.'
-    }
-    if ($envelope.SignerInfos.Count -ne 1 -or $envelope.Certificates.Count -ne 1) {
-        throw 'Expected one signer and one embedded certificate.'
-    }
+    # One certificate and one signature of any accepted RSA size fit well inside.
+    if ($signature.Length -gt 16384) { throw 'Oversized envelope.' }
     $content = [System.Security.Cryptography.Pkcs.ContentInfo]::new($body)
     $cms = [System.Security.Cryptography.Pkcs.SignedCms]::new($content, $true)
     $cms.Decode($signature)
-    $signer = $cms.SignerInfos[0]
-    $cert = $signer.Certificate
-    if ($null -eq $cert -or $signer.CounterSignerInfos.Count -ne 0 -or $signer.UnsignedAttributes.Count -ne 0) {
-        throw 'Unexpected CMS signer structure.'
-    }
-    if ([Convert]::ToBase64String($cert.RawData) -cne
-        [Convert]::ToBase64String($envelope.Certificates[0].RawData)) {
-        throw 'The embedded certificate is not the signer certificate.'
-    }
-    # SHA-256 with RSA PKCS#1 v1.5, under either identifier CMS permits.
-    if ($signer.DigestAlgorithm.Value -cne '2.16.840.1.101.3.4.2.1' -or
-        @('1.2.840.113549.1.1.1', '1.2.840.113549.1.1.11') -cnotcontains $signer.SignatureAlgorithm.Value -or
-        $cert.GetKeyAlgorithm() -cne '1.2.840.113549.1.1.1' -or $cert.PublicKey.Key.KeySize -lt 3072) {
-        throw 'Unapproved CMS signer or algorithm.'
+    if ($cms.Certificates.Count -ne 1) { throw 'Expected one embedded certificate.' }
+    $cert = $cms.Certificates[0]
+    if ($cert.GetKeyAlgorithm() -cne '1.2.840.113549.1.1.1' -or $cert.PublicKey.Key.KeySize -lt 3072) {
+        throw 'Unapproved signer key.'
     }
     $sha = [Security.Cryptography.SHA256]::Create()
     try {
@@ -71,6 +92,16 @@ try {
     $now = [DateTime]::UtcNow
     if ($cert.NotBefore.ToUniversalTime() -gt $now -or $cert.NotAfter.ToUniversalTime() -lt $now) {
         throw 'Director certificate is outside validity.'
+    }
+    # The .NET decoder tolerates many encodings of one message. Rebuild the single
+    # approved encoding around the signature value and require identical bytes.
+    $width = ($cert.PublicKey.Key.KeySize + 7) -shr 3
+    if ($signature.Length -le $width) { throw 'Truncated envelope.' }
+    $value = [byte[]]::new($width)
+    [Array]::Copy($signature, $signature.Length - $width, $value, 0, $width)
+    $approved = Get-ApprovedEnvelope $cert.RawData $value
+    if ([Convert]::ToBase64String($approved) -cne [Convert]::ToBase64String($signature)) {
+        throw 'Envelope differs from the approved CMS profile.'
     }
     # Pin the exact Director certificate and verify the detached bytes.
     # Do not use the machine trust store as an alternate Director authority.

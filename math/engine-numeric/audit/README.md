@@ -18,6 +18,8 @@
 | stage_transition.py / test_stage_transition.py | Non-destructive move of stage 4 class output before stage 5 |
 | control_package.py / test_control_package.py | Unsigned plan, preflight, order and approval summary; no signing, activation or launch |
 | test_director_signing.py | Host tests of `gradle/qualification/p05-b1-director-sign.ps1` with in-memory fixture keys |
+| director_records.py / test_director_records.py | The three decision records an order binds: scope, toolchain, register digest and stages |
+| test_director_envelope.py | The verifier accepts only the envelope structure the reviewed signer emits |
 
 ## Source-side proof
 

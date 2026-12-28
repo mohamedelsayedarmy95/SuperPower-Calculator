@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -152,6 +153,78 @@ class QualificationGuardTest(unittest.TestCase):
         launcher = self.home / guard.CACHE_ENTRY / guard.DISTRIBUTION / "lib/gradle-launcher-8.9.jar"
         launcher.write_bytes(b"changed inert fixture")
         self.rejected("bound preflight inputs differ")
+
+    def add_file(self, relative, content="fixture"):
+        path = self.project / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8", newline="\n")
+        return path
+
+    def inputs(self):
+        return guard.snapshot(self.project, self.home)[2]
+
+    # Regression for CAP11-F04.
+    def test_inputs_concealed_by_a_local_exclude_are_rejected(self):
+        with (self.project / ".git/info/exclude").open("a", encoding="utf-8") as exclude:
+            exclude.write("\nHidden*\nhidden*\n*-hidden.xml\n__pycache__/\n*.pro\nlibs/\n")
+        for relative in ("app/src/main/java/Hidden.kt", "math/parser/src/test/kotlin/Hidden.kt",
+                         "math/engine-numeric/src/main/java/Hidden.java", "app/src/main/res/values/hidden.xml",
+                         "app/src/debug/AndroidManifest-hidden.xml", "core/designsystem/src/main/resources/hidden",
+                         "app/hidden-rules.pro", "app/libs/hidden.jar", "buildSrc/Hidden.kt",
+                         "math/engine-numeric/audit/__pycache__/qualification_plan.cpython-315.pyc"):
+            path = self.add_file(relative)
+            with self.subTest(relative), self.assertRaisesRegex(ValueError, "concealed input"):
+                self.inputs()
+            path.unlink()
+        self.inputs()
+
+    # Regression for CAP11-F04.
+    def test_inputs_concealed_by_a_user_level_ignore_file_are_rejected(self):
+        profile = self.fixture / "profile"
+        (profile / "git").mkdir(parents=True)
+        (profile / "git/ignore").write_text("Hidden.kt\n", encoding="utf-8", newline="\n")
+        self.add_file("app/src/main/java/Hidden.kt")
+        with patch.dict(os.environ, {"XDG_CONFIG_HOME": str(profile)}):
+            with self.assertRaisesRegex(ValueError, "dirty|concealed input"):
+                self.inputs()
+
+    # Regression for CAP11-F04.
+    def test_an_index_flag_cannot_hide_a_changed_tracked_file(self):
+        for flag in ("--assume-unchanged", "--skip-worktree"):
+            wrapper = self.project / guard.WRAPPER
+            original = wrapper.read_bytes()
+            fixture_git(self.project, "update-index", flag, guard.WRAPPER)
+            wrapper.write_text("changed behind the index", encoding="utf-8")
+            with self.subTest(flag), self.assertRaisesRegex(ValueError, "index flag"):
+                self.inputs()
+            wrapper.write_bytes(original)
+            fixture_git(self.project, "update-index", flag.replace("--", "--no-"), guard.WRAPPER)
+        self.inputs()
+
+    # Regression for CAP11-F04.
+    def test_known_local_state_is_preserved_and_bound_into_the_inputs(self):
+        with (self.project / ".git/info/exclude").open("a", encoding="utf-8") as exclude:
+            exclude.write("\nbuild/\n.gradle/\n.kotlin/\n.idea/\ntmp/\n")
+        before = self.inputs()
+        for relative in ("tmp/evidence.log", ".idea/workspace.xml"):
+            self.add_file(relative)
+        self.assertEqual(before, self.inputs())
+        for relative in ("app/build/state.bin", ".gradle/8.9/state.bin", ".kotlin/sessions/state"):
+            earlier = self.inputs()
+            path = self.add_file(relative)
+            with self.subTest(relative):
+                self.assertNotEqual(earlier, self.inputs())
+            self.assertTrue(path.is_file())
+        earlier = self.inputs()
+        self.add_file(".git/info/exclude", "tmp/\nbuild/\n.gradle/\n.kotlin/\n.idea/\n")
+        self.assertNotEqual(earlier, self.inputs())
+
+    # Regression for CAP11-F04.
+    def test_every_included_module_has_its_build_folder_listed(self):
+        settings = (CANDIDATE / "settings.gradle.kts").read_text(encoding="utf-8")
+        modules = re.findall(r'^include\("(:[^"]+)"\)', settings, re.MULTILINE)
+        self.assertEqual({"build", ".gradle", ".kotlin", *(m[1:].replace(":", "/") + "/build" for m in modules)},
+                         set(guard.BUILD_STATE_ROOTS))
 
     def test_missing_wrapper_cache_marker(self):
         (self.home / guard.CACHE_ENTRY / "gradle-8.9-bin.zip.ok").unlink()

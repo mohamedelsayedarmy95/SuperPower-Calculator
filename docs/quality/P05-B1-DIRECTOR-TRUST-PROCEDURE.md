@@ -59,19 +59,21 @@ variable, a command-line argument or a file next to the order.
 
 ## 5. Sign one order
 
-1. The control-package tool writes `plan.json`, `preflight.json` and `director.json` for one
-   stage, plus an approval summary (see the qualification protocol). The order is **unsigned**.
-2. Read the summary. Check stage, launch commit and tree, validity window, both decision
-   identifiers, the task list and the order SHA-256.
-3. In the signing context, from the repository root (for option A, from the folder holding the
-   script and the order file):
+1. Write the three decision records described in section 5A of the qualification protocol.
+2. The control-package tool writes `plan.json`, `preflight.json`, copies of the records and
+   `director.json` for one stage, plus an approval summary. The order is **unsigned**.
+3. Read the summary. Check stage, launch commit and tree, validity window, the three records,
+   the advisory register identifiers, the task list and the order SHA-256.
+4. In the signing context, from the repository root (for option A, from a folder holding the
+   script, the order file and the three records; the script reads them from the order's folder):
 
 ```powershell
 powershell -NoProfile -File gradle\qualification\p05-b1-director-sign.ps1 -OrderPath <path-to>\director.json -Thumbprint $cert.Thumbprint
 ```
 
-The script shows the order and its SHA-256, asks you to type the authorization id, writes
-`director.p7s` beside the order and never overwrites. It refuses to run without an interactive
+The script checks the order's exact form and each record's digest, shows both with the
+SHA-256 of the order, the certificate and itself, asks you to type the authorization id,
+checks expiry again, writes `director.p7s` beside the order and never overwrites. It refuses to run without an interactive
 console. Do not edit `director.json`: any change, including reformatting, is rejected.
 
 ## 6. Verify the signature before launch

@@ -2,6 +2,7 @@
 
 import base64
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -15,6 +16,7 @@ import unittest
 from zipfile import ZipFile
 from unittest.mock import patch
 
+import director_records
 import production_qualification as production
 import qualification_capture as capture
 import qualification_guard as guard
@@ -135,18 +137,37 @@ def signed_fixtures(raw):
             for name, item in json.loads(result.stdout).items()}
 
 
+def record_fixtures(order, **changes):
+    """Fixture decision records for one order. None of these is an approval."""
+    register = (ROOT / director_records.REGISTER).read_bytes()
+    built = {}
+    for field, (name, decision, subject) in director_records.DECISIONS.items():
+        about = order["distributionSha256"] if field == "distributionDisposition" else guard.sha(register)
+        record = {"schema": 1, "kind": "DIRECTOR_DECISION", "mission": order["mission"], "decision": decision,
+                  "subject": subject, "decisionId": f"fixture-{name.split('-')[0]}", "subjectSha256": about,
+                  "toolchain": director_records.TOOLCHAIN, "stages": [3, 4, 5]}
+        built[name] = guard.encoded({**record, **changes})
+    return built
+
+
+def with_records(order, records=None):
+    """The order naming the given records, or fixture records made for it."""
+    records = records or record_fixtures(order)
+    return {**order, **{field: {"decision": decision, "subject": subject,
+                                "decisionId": json.loads(records[name])["decisionId"],
+                                "recordSha256": guard.sha(records[name])}
+                        for field, (name, decision, subject) in director_records.DECISIONS.items()}}
+
+
 def order_fixture(stage=4):
-    return {**dict.fromkeys(production.IDENTITIES, "0" * 64), "schema": 1, "kind": "DIRECTOR",
-            "mission": production.MISSION, "stage": stage, "workspace": WORKSPACE,
-            "launchCommit": "a" * 40, "launchTree": "b" * 40,
-            "executor": r"FIXTURE\host", "executorSid": "S-1-5-21-1-2-3-1000",
-            "authorizationId": "677f65e2-330f-43d8-aaf7-e0f96a030767", "validFromUtc": "2026-12-25T12:00:00Z",
-            "validUntilUtc": "2026-12-25T20:00:00Z",
-            "receipt": f"tmp/p05-b1-qualification/stage-{stage}/invocation.receipt",
-            "riskDisposition": {"decision": "BOUNDED_OFFLINE_ACCEPT", "subject": "CVE-2026-53914",
-                                "decisionId": "fixture-risk-only"},
-            "distributionDisposition": {"decision": "APPROVED_EXTRACTED_INVENTORY", "subject": "Gradle-8.9",
-                                        "decisionId": "fixture-cache-only"}}
+    return with_records({
+        **dict.fromkeys(production.IDENTITIES, "0" * 64), "schema": 1, "kind": "DIRECTOR",
+        "mission": production.MISSION, "stage": stage, "workspace": WORKSPACE,
+        "launchCommit": "a" * 40, "launchTree": "b" * 40,
+        "executor": r"FIXTURE\host", "executorSid": "S-1-5-21-1-2-3-1000",
+        "authorizationId": "677f65e2-330f-43d8-aaf7-e0f96a030767", "validFromUtc": "2026-12-25T12:00:00Z",
+        "validUntilUtc": "2026-12-25T20:00:00Z",
+        "receipt": f"tmp/p05-b1-qualification/stage-{stage}/invocation.receipt"})
 
 
 class DirectorAuthorityTest(unittest.TestCase):
@@ -242,7 +263,9 @@ class DirectorAuthorityTest(unittest.TestCase):
         for field, value in (("schema", True), ("schema", 1.0), ("stage", "4"), ("stage", 4.0),
                              ("authorizationId", 7), ("executor", None), ("launchTree", 0),
                              ("validFromUtc", 0), ("riskDisposition", ["BOUNDED_OFFLINE_ACCEPT"]),
-                             ("riskDisposition", {**risk, "decisionId": 7})):
+                             ("riskDisposition", {**risk, "decisionId": 7}),
+                             ("riskDisposition", {**risk, "recordSha256": "A" * 64}),
+                             ("advisoryDisposition", {k: v for k, v in risk.items() if k != "recordSha256"})):
             with self.subTest(field=field, value=value), self.assertRaises(ValueError):
                 production.validate_order(guard.encoded({**order, field: value}), 4, principal, observed)
 
@@ -255,6 +278,7 @@ class DirectorAuthorityTest(unittest.TestCase):
                              ("validUntilUtc", "2026-12-25T14:00:00Z"), ("kind", "MOCK_ONLY"),
                              ("workspace", "D:\\unapproved"), ("commandSha256", "bad"),
                              ("riskDisposition", {}), ("distributionDisposition", {}),
+                             ("advisoryDisposition", expected["riskDisposition"]),
                              ("receipt", "../invocation.receipt"), ("authorizationId", "duplicate")):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 production.validate_order(guard.encoded({**expected, field: value}), 4, principal, observed)
@@ -377,10 +401,44 @@ class ProductionPathTest(unittest.TestCase):
                 production.classify_cache_candidates(coordinate, {pin}, {pin: jar, excluded: jar})
 
     def test_signed_preflight_rejects_changed_wrapper_observer_cleanup_and_distribution(self):
+        with self.measured_host() as (order, preflight, command, env, approved, installed):
+            for changed in (None, *approved):
+                snapshot = approved if changed is None else {**approved, changed: "a"*64}
+                with patch.object(production, "snapshot",
+                                  return_value=(order["launchCommit"], order["launchTree"], snapshot)):
+                    if changed is None:
+                        self.assertEqual(installed, production.verify_integrity(order, preflight, command, env)[0])
+                    else:
+                        with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, "differs"):
+                            production.verify_integrity(order, preflight, command, env)
+
+    # Regression for CAP11-F09.
+    def test_preflight_values_must_keep_their_exact_types(self):
+        with self.measured_host() as (order, preflight, command, env, approved, _):
+            with patch.object(production, "snapshot",
+                              return_value=(order["launchCommit"], order["launchTree"], approved)):
+                production.verify_integrity(order, preflight, command, env)
+                for label, changes in (("boolean schema", {"schema": True}), ("float schema", {"schema": 1.0}),
+                                       ("float stage", {"stage": 4.0}), ("null status", {"status": None})):
+                    with self.subTest(label), self.assertRaises(ValueError):
+                        production.verify_integrity(order, {**preflight, **changes}, command, env)
+
+    # Regression for CAP11-F09.
+    def test_control_files_refuse_non_finite_and_fractional_numbers(self):
+        for raw in (b'{"a":NaN}', b'{"a":Infinity}', b'{"a":-Infinity}', b'{"a":1.0}', b'{"a":1e999}',
+                    b'{"a":[{"b":2.5}]}'):
+            for parse in (guard.parse_object, lambda value: guard.parse_canonical(value, "fixture")):
+                with self.subTest(raw=raw), self.assertRaisesRegex(ValueError, "whole numbers"):
+                    parse(raw)
+        self.assertEqual({"a": 1, "b": True}, guard.parse_canonical(b'{"a":1,"b":true}', "fixture"))
+
+    @contextmanager
+    def measured_host(self):
+        """A signed order and preflight over a substitute host measurement."""
         installed = dict.fromkeys(("apiSha256", "sdkSha256", "runtimeSha256", "annotationsSha256"), "9"*64)
         approved = {guard.GUARD: "1"*64, production.OBSERVER: "2"*64, guard.WRAPPER: "3"*64,
                     production.CLEANUP: production.CLEANUP_PIN, guard.WRAPPER_JAR: production.WRAPPER_JAR_PIN,
-                    "distribution": "4"*64}
+                    "distribution": "4"*64, "workspaceState": "5"*64}
         command = production.native_command(PREFIX + SUFFIX[4])
         env, binaries = {"PATH": "fixture"}, {"java": "8"*64}
         order = {**order_fixture(), "guardSha256": approved[guard.GUARD],
@@ -391,6 +449,7 @@ class ProductionPathTest(unittest.TestCase):
         preflight = {"schema": 1, "status": "PASS", "workspace": WORKSPACE, "stage": 4,
                      "launchCommit": order["launchCommit"], "launchTree": order["launchTree"],
                      "inputSha256": guard.sha(guard.encoded(approved)), "executables": binaries,
+                     "workspaceStateSha256": approved["workspaceState"],
                      "artifactInputs": installed, "gitConfigSha256": "fixture-git",
                      "cachedPinsSha256": guard.sha(guard.encoded({"approved": {}, "excluded": {}})),
                      "excludedCachedAlternates": {}}
@@ -402,15 +461,7 @@ class ProductionPathTest(unittest.TestCase):
                 return_value=[["fixture.exe", "1", "Console", "1", "1 K"]]), patch.object(
                 production, "executable_inventory", return_value=binaries), patch.object(
                 production.shutil, "disk_usage", return_value=shutil._ntuple_diskusage(10**12, 0, 10**12)):
-            for changed in (None, *approved):
-                snapshot = approved if changed is None else {**approved, changed: "a"*64}
-                with patch.object(production, "snapshot",
-                                  return_value=(order["launchCommit"], order["launchTree"], snapshot)):
-                    if changed is None:
-                        self.assertEqual(installed, production.verify_integrity(order, preflight, command, env)[0])
-                    else:
-                        with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, "differs"):
-                            production.verify_integrity(order, preflight, command, env)
+            yield order, preflight, command, env, approved, installed
 
 
 class ProductionReceiptTest(unittest.TestCase):
@@ -518,13 +569,13 @@ class LaunchStateTest(unittest.TestCase):
         self.folder = root / "stage-4"
         for path in (self.project, sdk, self.folder):
             path.mkdir()
-        for relative in (guard.GUARD, production.OBSERVER, production.CLEANUP, guard.WRAPPER,
-                         guard.WRAPPER_SETTINGS, guard.WRAPPER_JAR, "gradle.properties"):
+        for relative in (guard.GUARD, guard.WORKER, guard.CONTRACT, production.OBSERVER, production.CLEANUP,
+                         guard.WRAPPER, guard.WRAPPER_SETTINGS, guard.WRAPPER_JAR, "gradle.properties"):
             destination = self.project / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / relative, destination)
         lock = self.project / "math/engine-numeric/gradle.lockfile"
-        lock.parent.mkdir(parents=True)
+        lock.parent.mkdir(parents=True, exist_ok=True)
         lock.write_bytes(b"inert reviewed lock\n")
         (self.project / ".gitignore").write_text("local.properties\nrogue.gradle\nbuild/\n",
                                                  encoding="utf-8", newline="\n")
@@ -563,9 +614,12 @@ class LaunchStateTest(unittest.TestCase):
                           (production.CLEANUP, "cleanupSha256"), (guard.WRAPPER, "wrapperSha256")):
             self.order[key] = guard.file_digest(self.project / path)
         self.preflight = {"executables": dict(self.binaries),
-                          "gitConfigSha256": production.inspect_git_configuration(self.project)}
+                          "gitConfigSha256": production.inspect_git_configuration(self.project),
+                          "workspaceStateSha256": guard.workspace_state(self.project)}
+        self.order = with_records(self.order)
         self.controls = (("director.json", guard.encoded(self.order)), ("director.p7s", b"fixture signature"),
-                         ("plan.json", b"fixture plan"), ("preflight.json", b"fixture preflight"))
+                         ("plan.json", b"fixture plan"), ("preflight.json", b"fixture preflight"),
+                         *record_fixtures(self.order).items())
         for name, content in self.controls:
             (self.folder / name).write_bytes(content)
 
@@ -611,6 +665,21 @@ class LaunchStateTest(unittest.TestCase):
     def test_ignored_build_script_appearing_late(self):
         self.write(self.project / "rogue.gradle")
         self.refused("ignored build configuration")
+
+    # Regression for CAP11-F04.
+    def test_concealed_source_and_changed_build_state_appearing_late(self):
+        with (self.project / ".git/info/exclude").open("a", encoding="utf-8") as exclude:
+            exclude.write("\nHidden.kt\n")
+        hidden = self.project / "app/src/main/java/Hidden.kt"
+        self.write(hidden)
+        self.refused("concealed input")
+        hidden.unlink()
+        self.refused("workspace inputs changed")  # the exclude file itself changed
+
+    # Regression for CAP11-F04.
+    def test_build_state_changed_after_preflight(self):
+        self.write(self.project / "app/build/state.bin")
+        self.refused("workspace inputs changed")
 
     def test_launch_commit_moved(self):
         fixture_git(self.project, "commit", "--allow-empty", "-m", "moved")
