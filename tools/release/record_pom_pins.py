@@ -1,92 +1,139 @@
-"""Record SHA-256 digests for release POMs that the verification metadata does not pin.
-
-Gradle pins the .module file, not the POM, where both exist, yet the license is in the
-POM. A cached POM is recorded only if it matches the checksum its publisher serves over
-HTTPS. Only public coordinates leave the machine; nothing is downloaded to disk.
-"""
+"""Record auxiliary POM SHA-256 pins after approved publisher checksum confirmation."""
 import argparse
 import hashlib
 import json
+import re
+import ssl
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
-# Run with python -I: only this script's own folder is added to the import path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sbom  # noqa: E402
+from safe_inputs import (InventoryError, ReadBudget, MAX_POM, MAX_COMPONENTS, MAX_PARENTS,
+                         cache_copies, coordinate, digest_text, publisher_url)
 
-GOOGLE = "https://dl.google.com/dl/android/maven2"
-CENTRAL = "https://repo1.maven.org/maven2"
-GOOGLE_GROUPS = ("androidx.", "com.android", "com.google.android")
+PREFIXES = {"dl.google.com": "/dl/android/maven2/", "repo1.maven.org": "/maven2/"}
+
+
+def approved_url(url):
+    try:
+        p = urllib.parse.urlsplit(url)
+        if (url != p.geturl() or p.scheme != "https" or p.hostname not in PREFIXES or p.netloc != p.hostname
+                or p.query or p.fragment or not p.path.startswith(PREFIXES[p.hostname])
+                or not re.fullmatch(r"/[A-Za-z0-9_.+/-]+\.pom\.sha(?:1|256)", p.path)
+                or any(part in ("", ".", "..") for part in p.path[1:].split("/"))):
+            raise InventoryError("unapproved publisher checksum URL")
+        return p
+    except ValueError as error:
+        raise InventoryError("invalid publisher URL") from error
+
+
+class PublisherRedirect(urllib.request.HTTPRedirectHandler):
+    max_redirections = 3
+    max_repeats = 1
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        old, new = approved_url(req.full_url), approved_url(newurl)
+        if old.hostname != new.hostname or old.path != new.path:
+            raise InventoryError("publisher redirect changes checksum identity")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def parse_checksum(data, length):
+    if len(data) > 256:
+        raise InventoryError("oversized publisher checksum")
+    try:
+        value = data.decode("ascii").strip(" \t\r\n").lower()
+    except UnicodeError as error:
+        raise InventoryError("invalid publisher checksum encoding") from error
+    return digest_text(value, length)
 
 
 def fetch_checksum(url, attempts=4):
-    """Return the published digest, or None where the publisher has no such file."""
-    for attempt in range(1, attempts + 1):
+    path = approved_url(url).path
+    if type(attempts) is not int or not 1 <= attempts <= 4:
+        raise InventoryError("invalid retry limit")
+    length = 64 if path.endswith(".sha256") else 40
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), PublisherRedirect(),
+                                         urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    for attempt in range(attempts):
         try:
-            with urllib.request.urlopen(url, timeout=30) as response:
-                return response.read(256).decode("ascii").split()[0].lower()
+            with opener.open(url, timeout=15) as response:
+                if response.geturl() != url or response.status != 200:
+                    raise InventoryError("unexpected publisher response identity or status")
+                return parse_checksum(response.read(257), length)
         except urllib.error.HTTPError as error:
-            if error.code == 404:
+            if error.code == 404 and error.geturl() == url:
                 return None
-            raise
-        except OSError:  # dropped connections and timeouts
-            if attempt == attempts:
-                raise
-            time.sleep(2 * attempt)
+            raise InventoryError("publisher HTTP failure") from error
+        except OSError as error:
+            if isinstance(getattr(error, "reason", error), ssl.SSLError) or attempt + 1 == attempts:
+                raise InventoryError("publisher connection failed") from error
+            time.sleep(2 * (attempt + 1))
 
 
-def pom_url(coordinate):
-    group, name, version = coordinate
-    repository = GOOGLE if group.startswith(GOOGLE_GROUPS) else CENTRAL
-    return f"{repository}/{group.replace('.', '/')}/{name}/{version}/{name}-{version}.pom"
-
-
-def confirmed(cache, coordinate, fetch):
-    """Return the cached POM the publisher vouches for, with the checksum URL used."""
-    _, name, version = coordinate
-    copies = [path.read_bytes() for path in sorted(cache.joinpath(*coordinate).glob(f"*/{name}-{version}.pom"))]
-    for algorithm in ("sha256", "sha1"):
-        url = f"{pom_url(coordinate)}.{algorithm}"
+def confirmed(cache, key, fetch, budget=None):
+    budget = budget or ReadBudget()
+    _, name, version = coordinate(key)
+    paths = cache_copies(cache, key, f"{name}-{version}.pom")
+    for algorithm, length in (("sha256", 64), ("sha1", 40)):
+        url = publisher_url(key, algorithm)
+        approved_url(url)
         published = fetch(url)
         if published is None:
             continue
-        for data in copies:
-            if hashlib.new(algorithm, data).hexdigest() == published:
+        digest_text(published, length)
+        for path in paths:
+            data, sha256 = budget.read(path, MAX_POM)
+            if (sha256 if algorithm == "sha256" else hashlib.sha1(data).hexdigest()) == published:
                 return data, url
-        break
-    raise sbom.InventoryError(f"{':'.join(coordinate)}: publisher does not confirm the cached POM")
+        break  # A present stronger checksum mismatch is not permission to fall back.
+    raise InventoryError(f"{':'.join(key)}: publisher does not confirm the cached POM")
 
 
 def record(lockfile, metadata, cache, fetch):
-    pins = sbom.load_pins(metadata)
-    pinned = sbom.PinnedCache(cache, pins)
-    queue, records = sbom.locked_coordinates(lockfile), {}
-    while queue:
-        coordinate = queue.pop(0)
-        _, name, version = coordinate
-        if f"{name}-{version}.pom" in pins.get(coordinate, {}):
-            data = pinned.read(coordinate, f"{name}-{version}.pom")[0]
-        else:
-            data, url = confirmed(Path(cache), coordinate, fetch)
-            records[":".join(coordinate)] = {"sha256": hashlib.sha256(data).hexdigest(), "confirmedBy": url}
-        parent = sbom.unlicensed_parent(data, ":".join(coordinate))
-        if parent and parent not in queue and ":".join(parent) not in records:
-            queue.append(parent)
+    budget = ReadBudget()
+    pins = sbom.load_pins(metadata, budget)
+    pinned = sbom.PinnedCache(cache, pins, budget)
+    records, parents = {}, {}
+
+    def visit(key, chain=()):
+        if key in chain or len(chain) > MAX_PARENTS:
+            raise InventoryError("POM parent cycle or depth limit")
+        if key not in parents:
+            if len(parents) >= MAX_COMPONENTS:
+                raise InventoryError("POM traversal limit")
+            _, name, version = key
+            if f"{name}-{version}.pom" in pins.get(key, {}):
+                data = pinned.read(key, f"{name}-{version}.pom")[0]
+            else:
+                data, url = confirmed(cache, key, fetch, budget)
+                records[":".join(key)] = {"sha256": hashlib.sha256(data).hexdigest(), "confirmedBy": url}
+            parents[key] = sbom.unlicensed_parent(data, ":".join(key))
+        if parents[key] is not None:
+            visit(parents[key], (*chain, key))
+
+    for key in sbom.locked_coordinates(lockfile, budget):
+        visit(key)
     return records
 
 
 def main(argv):
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--lockfile", "--metadata", "--cache", "--output"):
         parser.add_argument(option, required=True, type=Path)
-    arguments = parser.parse_args(argv)
-    records = record(arguments.lockfile, arguments.metadata, arguments.cache, fetch_checksum)
-    document = json.dumps(dict(sorted(records.items())), indent=1) + "\n"
-    arguments.output.write_text(document, encoding="utf-8", newline="\n")
-    print(f"{len(records)} POM digests -> {arguments.output}")
+    args = parser.parse_args(argv)
+    try:
+        records = record(args.lockfile, args.metadata, args.cache, fetch_checksum)
+        with args.output.open("x", encoding="utf-8", newline="\n") as output:
+            output.write(json.dumps(dict(sorted(records.items())), indent=1) + "\n")
+    except (InventoryError, OSError) as error:
+        parser.exit(2, f"POM confirmation refused: {error}\n")
+    print(f"{len(records)} POM digests -> {args.output}")
 
 
 if __name__ == "__main__":
