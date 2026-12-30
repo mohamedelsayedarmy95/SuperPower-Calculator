@@ -1542,3 +1542,13 @@ Muse submitted a proposed five-file correction to the release tooling against c9
 ## CURRENT RESUME HERE
 
 The preceding operative checkpoints remain binding. Latest activity: Muse release-tooling correction proposal reviewed but not integrated; request a corrected exact-base patch and focused regression evidence before serialized integration. Other authorized non-overlapping engineering lanes may continue. Public repository status unchanged; do not publish sensitive details. No additional execution, sync, dependency, signing, activation or release authority. Production remains NO-GO.
+
+---
+
+## Release inventory tooling — author-side remediation and integration, 2026-12-30 Cairo
+
+[Bounded implementation report](../reports/CAL-SOVEREIGN-RELEASE-INVENTORY-REMEDIATION-GPT-01.md). Director authorized GPT-6.2 to resolve the unavailable Muse patch handoff. GPT-6.2 authored a replacement implementation from verified current base 0c10c5d8efbe5f8f96aa3e97fda568645badaf3e, preserving the intervening continuity-only commit. Source candidate 9e238b86cb607167e7a31e1867500cc0bf1af4c9 / a3349a28c19077192b68481f8ac982aa030c5b2d; six release-tool paths changed, including a shared validation module. The original Muse patch remains unavailable; its code and reported tests are not attributed to this candidate. GPT-6.2 ran 29/29 isolated synthetic Python 3.13.5 tests on Linux, zero failures/errors/skips, and verified exact tested Git blob identities. Historical SBOM, POM pins, dependency verification, locks, production source and legacy files unchanged. **IMPLEMENTED AND HOST-TESTED — INDEPENDENT ACCEPTANCE PENDING.** Public checkpoint contains no private operational evidence.
+
+## CURRENT RESUME HERE
+
+The preceding CAP-13, remote/local coordination and Director decision checkpoints remain binding, except that the release-tooling implementation candidate is now prepared for integration. Review current live branch and the linked report; do not use an unavailable Muse patch. GPT-6.2 is author of the new tooling and cannot independently accept it. Neon or another non-author reviews the exact six-path delta; Helium performs authorized Windows verification and historical SBOM scratch regeneration after controlled synchronization. Linux author tests PASS 29/29; Windows reparse behavior, real-cache historical byte comparison, publisher network fetch and all Gradle/Android qualification NOT RUN. Any ambiguity/refusal must be investigated, not bypassed. Preserve prior historical inventory. No change to other outstanding engineering gates or authority, no local sync performed by GPT-6.2, no additional cost/CI, no production authorization. Public repository; keep sensitive details private. Release NO-GO.
